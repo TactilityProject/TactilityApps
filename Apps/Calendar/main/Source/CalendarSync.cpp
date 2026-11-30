@@ -1,5 +1,7 @@
 #include "CalendarSync.h"
 
+#include <AppLocalisation.h>
+
 #include <app/paths.h>
 #include <esp_http_client.h>
 #include <tactility/error.h>
@@ -73,7 +75,7 @@ bool makeFullCalendarReport(char* report, size_t size, char* error, size_t error
         "<c:filter><c:comp-filter name=\"VCALENDAR\"><c:comp-filter name=\"VEVENT\"/>"
         "</c:comp-filter></c:filter></c:calendar-query>");
     if (written < 0 || static_cast<size_t>(written) >= size) {
-        copyText(error, errorSize, "Could not create the full-calendar CalDAV request.");
+        copyText(error, errorSize, tr("Could not create the full-calendar CalDAV request."));
         return false;
     }
     return true;
@@ -84,20 +86,20 @@ bool makeUpcomingWindow(char* startText, size_t startSize,
                         char* error, size_t errorSize) {
     const time_t now = time(nullptr);
     if (now < 1735689600) {
-        copyText(error, errorSize, "Set the device clock before syncing.");
+        copyText(error, errorSize, tr("Set the device clock before syncing."));
         return false;
     }
     const time_t end = now + 30 * 24 * 60 * 60;
     tm startUtc {};
     tm endUtc {};
     if (gmtime_r(&now, &startUtc) == nullptr || gmtime_r(&end, &endUtc) == nullptr) {
-        copyText(error, errorSize, "Could not read the device clock.");
+        copyText(error, errorSize, tr("Could not read the device clock."));
         return false;
     }
 
     if (strftime(startText, startSize, "%Y%m%dT%H%M%SZ", &startUtc) == 0 ||
         strftime(endText, endSize, "%Y%m%dT%H%M%SZ", &endUtc) == 0) {
-        copyText(error, errorSize, "Could not format the sync date range.");
+        copyText(error, errorSize, tr("Could not format the sync date range."));
         return false;
     }
     return true;
@@ -121,7 +123,7 @@ bool makeUpcomingReport(char* report, size_t size,
         "</c:comp-filter></c:comp-filter></c:filter></c:calendar-query>",
         windowStart, windowEnd, windowStart, windowEnd);
     if (written < 0 || static_cast<size_t>(written) >= size) {
-        copyText(error, errorSize, "Could not create the CalDAV request.");
+        copyText(error, errorSize, tr("Could not create the CalDAV request."));
         return false;
     }
     return true;
@@ -142,13 +144,13 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
 #if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
     config.crt_bundle_attach = esp_crt_bundle_attach;
 #else
-    copyText(message, messageSize, "This firmware has no HTTPS certificate bundle.");
+    copyText(message, messageSize, tr("This firmware has no HTTPS certificate bundle."));
     return false;
 #endif
 
     esp_http_client_handle_t client = esp_http_client_init(&config);
     if (client == nullptr) {
-        copyText(message, messageSize, "Could not create the HTTPS connection.");
+        copyText(message, messageSize, tr("Could not create the HTTPS connection."));
         return false;
     }
 
@@ -162,18 +164,18 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
     esp_http_client_cleanup(client);
 
     if (response.tooLarge) {
-        copyText(message, messageSize, "Calendar response exceeds the 512 KB limit.");
+        copyText(message, messageSize, tr("Calendar response exceeds the 512 KB limit."));
         return false;
     }
     if (result != ESP_OK) {
-        copyText(message, messageSize, "Sync failed. Check Wi-Fi, URL and HTTPS certificate.");
+        copyText(message, messageSize, tr("Sync failed. Check Wi-Fi, URL and HTTPS certificate."));
         return false;
     }
     if (statusCode < 200 || statusCode >= 300) {
         if (statusCode == 401 || statusCode == 403) {
-            copyText(message, messageSize, "CalDAV authentication failed or access was denied.");
+            copyText(message, messageSize, tr("CalDAV authentication failed or access was denied."));
         } else {
-            snprintf(message, messageSize, "CalDAV server returned HTTP %d.", statusCode);
+            snprintf(message, messageSize, tr("CalDAV server returned HTTP %d."), statusCode);
         }
         return false;
     }
@@ -184,7 +186,7 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
     if (strncmp(settings.calendarUrl, "https://", 8) != 0 ||
         strpbrk(settings.calendarUrl, "\r\n ") != nullptr) {
         copyText(sync.fullError, sizeof(sync.fullError),
-                 "Enter a valid HTTPS calendar collection URL in Settings.");
+                 tr("Enter a valid HTTPS calendar collection URL in Settings."));
         copyText(sync.upcomingError, sizeof(sync.upcomingError), sync.fullError);
         return false;
     }
@@ -199,7 +201,7 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
         sync.fullSucceeded = calendarParseResponse(response.body, sync.events);
         if (!sync.fullSucceeded) {
             copyText(sync.fullError, sizeof(sync.fullError),
-                     "The full-calendar response is incomplete or invalid.");
+                     tr("The full-calendar response is incomplete or invalid."));
             sync.events.clear();
         }
     }
@@ -215,7 +217,7 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
         sync.upcomingSucceeded = calendarParseResponse(response.body, sync.upcomingEvents);
         if (!sync.upcomingSucceeded) {
             copyText(sync.upcomingError, sizeof(sync.upcomingError),
-                     "The upcoming-events response is incomplete or invalid.");
+                     tr("The upcoming-events response is incomplete or invalid."));
             sync.upcomingEvents.clear();
         }
     }
@@ -606,7 +608,7 @@ bool calendarUpcomingWindowCoversNow(const char* windowStart, const char* window
 
     char currentStart[17] {};
     char currentEnd[17] {};
-    char error[96] {};
+    char error[192] {};
     if (!makeUpcomingWindow(currentStart, sizeof(currentStart),
                             currentEnd, sizeof(currentEnd),
                             error, sizeof(error))) {

@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u changes, %u s ago"
+msgstr "变化 %u 次，%u 秒前"
+
+msgid "Add GPIO"
+msgstr "添加 GPIO"
+
+msgid "Add a GPIO, or long press one on the grid"
+msgstr "添加 GPIO，或在网格中长按"
+
+msgid "Every %s"
+msgstr "每 %s"
+
+msgid "GPIO %u: %s"
+msgstr "GPIO %u：%s"
+
+msgid "Grid"
+msgstr "网格"
+
+msgid "HIGH"
+msgstr "高电平"
+
+msgid "LOW"
+msgstr "低电平"
+
+msgid "No GPIO controller found"
+msgstr "未找到 GPIO 控制器"
+
+msgid "Shows %s"
+msgstr "显示 %s"
+
+msgid "Timeline"
+msgstr "时间线"
+
+msgid "Update interval"
+msgstr "更新间隔"
+
+msgid "no change"
+msgstr "无变化"

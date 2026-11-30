@@ -1,5 +1,7 @@
 #include "Calculator.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl/widgets/toolbar.h>
 #include <tactility/device.h>
 #include <tactility/drivers/keyboard.h>
@@ -178,7 +180,7 @@ static void evaluateExpression(Context* ctx) {
     ctx->history = spaced(ctx->formulaBuffer);
     if (!computeFormula(ctx, result)) {
         // The input stays, so it can be corrected
-        ctx->historyResult = "= Error";
+        ctx->historyResult = std::string("= ") + tr("Error");
         updateDisplay(ctx);
         return;
     }
@@ -299,7 +301,7 @@ void calculatorCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Calculator");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Calculator"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_t* wrapper = lv_obj_create(parent);

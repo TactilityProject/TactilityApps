@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "ベスト"
+
+msgid "Easy"
+msgstr "かんたん"
+
+msgid "GAME OVER!"
+msgstr "ゲームオーバー！"
+
+msgid "Hard"
+msgstr "むずかしい"
+
+msgid "Hell"
+msgstr "地獄"
+
+msgid "How to Play"
+msgstr "遊び方"
+
+msgid "LENGTH"
+msgstr "長さ"
+
+msgid "Medium"
+msgstr "ふつう"
+
+msgid "NEW HIGH SCORE!"
+msgstr "ハイスコア更新！"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "SCORE"
+msgstr "スコア"
+
+msgid "SCORE: %u"
+msgstr "スコア: %u"
+
+msgid "Snake"
+msgstr "スネーク"
+
+msgid "Swipe or use arrow keys to change direction.\nEat food to grow longer.\nDon't hit yourself!"
+msgstr "スワイプか矢印キーで方向転換。\nエサを食べると伸びます。\n自分にぶつからないように！"

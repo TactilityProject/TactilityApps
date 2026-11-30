@@ -3,6 +3,8 @@
  * @brief Breakout arcade game implementation for Tactility (Arkanoid-style)
  */
 #include "Breakout.h"
+
+#include <AppLocalisation.h>
 #include "SfxEngine.h"
 
 #include <cstdio>
@@ -1439,7 +1441,7 @@ static void updateScoreDisplay(Context* ctx) {
         if (ctx->level > 1) {
             lv_label_set_text_fmt(ctx->scoreLabel, "L%d: %d", ctx->level, ctx->score);
         } else {
-            lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %d", ctx->score);
+            lv_label_set_text_fmt(ctx->scoreLabel, tr("SCORE: %d"), ctx->score);
         }
     }
     if (ctx->livesLabel) {
@@ -1452,17 +1454,14 @@ static void updateMessage(Context* ctx) {
 
     switch (ctx->state) {
         case GameState::Ready: {
-            char buf[64];
-            const char* input_hint = "Touch";
-            if (device_has_active_by_type(&KEYBOARD_TYPE)) {
-                input_hint = "Space";
-            }
+            char buf[128];
+            const char* start = device_has_active_by_type(&KEYBOARD_TYPE) ? tr("Space to start!") : tr("Touch to start!");
             if (ctx->level > 1) {
-                snprintf(buf, sizeof(buf), "Level %d\n%s to start!", ctx->level, input_hint);
+                snprintf(buf, sizeof(buf), tr("Level %d\n%s"), ctx->level, start);
             } else if (highScore > 0) {
-                snprintf(buf, sizeof(buf), "%s to start!\nBest Score: %d", input_hint, (int)highScore);
+                snprintf(buf, sizeof(buf), tr("%s\nBest Score: %d"), start, (int)highScore);
             } else {
-                snprintf(buf, sizeof(buf), "%s to start!", input_hint);
+                snprintf(buf, sizeof(buf), "%s", start);
             }
             lv_label_set_text(ctx->messageLabel, buf);
             lv_obj_set_hidden(ctx->messageLabel, false);
@@ -1472,15 +1471,15 @@ static void updateMessage(Context* ctx) {
             lv_obj_set_hidden(ctx->messageLabel, true);
             break;
         case GameState::Paused:
-            lv_label_set_text(ctx->messageLabel, "PAUSED");
+            lv_label_set_text(ctx->messageLabel, tr("PAUSED"));
             lv_obj_set_hidden(ctx->messageLabel, false);
             break;
         case GameState::GameOver: {
-            char buf[64];
+            char buf[128];
             if (ctx->score > highScore && ctx->score > 0) {
-                snprintf(buf, sizeof(buf), "NEW HIGH SCORE!\n%d", ctx->score);
+                snprintf(buf, sizeof(buf), tr("NEW HIGH SCORE!\n%d"), ctx->score);
             } else {
-                snprintf(buf, sizeof(buf), "Game Over\nScore: %d\nBest Score: %d", ctx->score, (int)highScore);
+                snprintf(buf, sizeof(buf), tr("Game Over\nScore: %d\nBest Score: %d"), ctx->score, (int)highScore);
             }
             lv_label_set_text(ctx->messageLabel, buf);
             lv_obj_set_hidden(ctx->messageLabel, false);

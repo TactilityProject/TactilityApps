@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All done"
+msgstr "Alles erledigt"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Clear done"
+msgstr "Erledigte löschen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete \"%s\" and its %u task(s)?"
+msgstr "\"%s\" und %u Aufgabe(n) löschen?"
+
+msgid "Delete \"%s\"?"
+msgstr "\"%s\" löschen?"
+
+msgid "Delete all finished tasks in this group?"
+msgstr "Alle erledigten Aufgaben dieser Gruppe löschen?"
+
+msgid "Delete group"
+msgstr "Gruppe löschen"
+
+msgid "Delete task"
+msgstr "Aufgabe löschen"
+
+msgid "Details..."
+msgstr "Details..."
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Hide done"
+msgstr "Erledigte ausblenden"
+
+msgid "Move to"
+msgstr "Verschieben nach"
+
+msgid "Move to group"
+msgstr "In Gruppe verschieben"
+
+msgid "Name of the group"
+msgstr "Name der Gruppe"
+
+msgid "New group"
+msgstr "Neue Gruppe"
+
+msgid "New task..."
+msgstr "Neue Aufgabe..."
+
+msgid "No tasks in this group"
+msgstr "Keine Aufgaben in dieser Gruppe"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Rename group"
+msgstr "Gruppe umbenennen"
+
+msgid "Reopen"
+msgstr "Wieder öffnen"
+
+msgid "Show done"
+msgstr "Erledigte anzeigen"
+
+msgid "Storage error: changes may not be saved"
+msgstr "Speicherfehler: Änderungen evtl. nicht gespeichert"
+
+msgid "Task"
+msgstr "Aufgabe"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "To-do"
+msgstr "Aufgaben"

@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Baud"
+msgstr "ボー"
+
+msgid "Bus"
+msgstr "バス"
+
+msgid "Connect"
+msgstr "接続"
+
+msgid "Error"
+msgstr "エラー"
+
+msgid "Failed to open UART"
+msgstr "UARTを開けません"
+
+msgid "Failed to set baud rate"
+msgstr "ボーレートを設定できません"
+
+msgid "Invalid speed"
+msgstr "無効な速度です"
+
+msgid "No UART selected"
+msgstr "UARTが選択されていません"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Serial Console"
+msgstr "シリアルコンソール"
+
+msgid "Text to send"
+msgstr "送信するテキスト"
+
+msgid "Waiting for data..."
+msgstr "データを待っています..."

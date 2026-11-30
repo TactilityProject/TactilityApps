@@ -1,0 +1,18 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "No display device was found."
+msgstr "Kein Anzeigegerät gefunden."
+
+msgid "No input device was found."
+msgstr "Kein Eingabegerät gefunden."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "This display can't be used for direct rendering."
+msgstr "Diese Anzeige unterstützt kein direktes Rendern."

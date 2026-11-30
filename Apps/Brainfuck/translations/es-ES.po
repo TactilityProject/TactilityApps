@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Can't open the file selection"
+msgstr "No se puede abrir el selector de archivos"
+
+msgid "Can't read the file (over 32 KB?)"
+msgstr "No se puede leer el archivo (¿más de 32 KB?)"
+
+msgid "Can't save the file"
+msgstr "No se puede guardar el archivo"
+
+msgid "Examples"
+msgstr "Ejemplos"
+
+msgid "Finished in %d cycles"
+msgstr "Terminado en %d ciclos"
+
+msgid "Finished without output in %d cycles"
+msgstr "Terminado sin salida en %d ciclos"
+
+msgid "Halted after %d cycles (infinite loop?)"
+msgstr "Detenido tras %d ciclos (¿bucle infinito?)"
+
+msgid "New"
+msgstr "Nuevo"
+
+msgid "Open"
+msgstr "Abrir"
+
+msgid "Output"
+msgstr "Salida"
+
+msgid "Pointer overflow (>%d)"
+msgstr "Desbordamiento de puntero (>%d)"
+
+msgid "Pointer underflow (<0)"
+msgstr "Subdesbordamiento de puntero (<0)"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Save as..."
+msgstr "Guardar como..."
+
+msgid "Saved"
+msgstr "Guardado"
+
+msgid "Too large to save (over 32 KB)"
+msgstr "Demasiado grande para guardar (más de 32 KB)"
+
+msgid "Type code here, or pick an example from the menu"
+msgstr "Escribe código aquí o elige un ejemplo del menú"
+
+msgid "Type some code first"
+msgstr "Escribe algo de código primero"
+
+msgid "Unmatched '[' at pos %d"
+msgstr "'[' sin pareja en pos. %d"
+
+msgid "Unmatched ']' at pos %d"
+msgstr "']' sin pareja en pos. %d"

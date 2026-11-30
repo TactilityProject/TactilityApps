@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Baud"
+msgstr "鮑率"
+
+msgid "Bus"
+msgstr "匯流排"
+
+msgid "Connect"
+msgstr "連接"
+
+msgid "Error"
+msgstr "錯誤"
+
+msgid "Failed to open UART"
+msgstr "開啟 UART 失敗"
+
+msgid "Failed to set baud rate"
+msgstr "設定鮑率失敗"
+
+msgid "Invalid speed"
+msgstr "速率無效"
+
+msgid "No UART selected"
+msgstr "未選擇 UART"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Send"
+msgstr "傳送"
+
+msgid "Serial Console"
+msgstr "序列埠終端機"
+
+msgid "Text to send"
+msgstr "要傳送的文字"
+
+msgid "Waiting for data..."
+msgstr "正在等待資料..."

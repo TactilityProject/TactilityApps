@@ -1,5 +1,7 @@
 #include "EspNowBridge.h"
 
+#include <AppLocalisation.h>
+
 #include <app/paths.h>
 #include <tactility/device.h>
 #include <tactility/drivers/wifi.h>
@@ -129,14 +131,14 @@ static bool parseImageHeader(FILE* file, size_t appOffset, char* versionOut, siz
     if (fseek(file, static_cast<long>(appOffset), SEEK_SET) != 0 ||
         fread(&imageHeader, 1, sizeof(imageHeader), file) != sizeof(imageHeader)) {
         if (errorOut != nullptr) {
-            *errorOut = "Failed to read image header";
+            *errorOut = tr("Failed to read image header");
         }
         return false;
     }
 
     if (imageHeader.magic != ESP_IMAGE_HEADER_MAGIC) {
         if (errorOut != nullptr) {
-            *errorOut = "Selected file is not a valid firmware image (bad magic)";
+            *errorOut = tr("Selected file is not a valid firmware image (bad magic)");
         }
         return false;
     }
@@ -146,8 +148,8 @@ static bool parseImageHeader(FILE* file, size_t appOffset, char* versionOut, siz
     // would eventually catch this too, but only after the entire transfer already completed.
     if (imageHeader.chip_id != ESP_CHIP_ID_ESP32C6) {
         if (errorOut != nullptr) {
-            char buf[96];
-            snprintf(buf, sizeof(buf), "Wrong chip: image targets chip id %u, expected ESP32-C6",
+            char buf[192];
+            snprintf(buf, sizeof(buf), tr("Wrong chip: image targets chip id %u, expected ESP32-C6"),
                 (unsigned)imageHeader.chip_id);
             *errorOut = buf;
         }
@@ -159,7 +161,7 @@ static bool parseImageHeader(FILE* file, size_t appOffset, char* versionOut, siz
     if (fseek(file, static_cast<long>(firstSegmentOffset), SEEK_SET) != 0 ||
         fread(&segmentHeader, 1, sizeof(segmentHeader), file) != sizeof(segmentHeader)) {
         if (errorOut != nullptr) {
-            *errorOut = "Failed to read first segment header";
+            *errorOut = tr("Failed to read first segment header");
         }
         return false;
     }
@@ -170,7 +172,7 @@ static bool parseImageHeader(FILE* file, size_t appOffset, char* versionOut, siz
         strncpy(versionOut, appDesc.version, versionOutLen - 1);
         versionOut[versionOutLen - 1] = '\0';
     } else {
-        strncpy(versionOut, "unknown", versionOutLen - 1);
+        strncpy(versionOut, tr("unknown"), versionOutLen - 1);
         versionOut[versionOutLen - 1] = '\0';
     }
 
@@ -209,9 +211,9 @@ static std::atomic<Context*> liveInstance{nullptr};
 static void refreshCurrentVersion(Context* ctx) {
     char versionStr[32];
     if (getCurrentVersionString(ctx->firmwareOps, ctx->firmwareCtx, versionStr, sizeof(versionStr))) {
-        lv_label_set_text_fmt(ctx->currentVersionLabel, "Co-processor firmware: %s", versionStr);
+        lv_label_set_text_fmt(ctx->currentVersionLabel, tr("Co-processor firmware: %s"), versionStr);
     } else {
-        lv_label_set_text(ctx->currentVersionLabel, "Co-processor firmware: unknown (link not up)");
+        lv_label_set_text(ctx->currentVersionLabel, tr("Co-processor firmware: unknown (link not up)"));
     }
 }
 
@@ -326,12 +328,12 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
     dispatchToUi(ctx, [](Context& app, void*) {
         setUpdateButtonsDisabled(&app, true);
         setProgress(&app, 0);
-        setStatus(&app, "Waiting for co-processor link...");
+        setStatus(&app, tr("Waiting for co-processor link..."));
     }, nullptr, nullptr);
 
     if (ctx->firmwareOps == nullptr) {
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "This WiFi device has no updatable co-processor");
+            setStatus(&app, tr("This WiFi device has no updatable co-processor"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -339,7 +341,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
 
     if (!ctx->firmwareOps->wait_ready(ctx->firmwareCtx, TRANSPORT_WAIT_TIMEOUT_MS)) {
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Co-processor link not available - update cancelled");
+            setStatus(&app, tr("Co-processor link not available - update cancelled"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -349,7 +351,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
     if (file == nullptr) {
         LOG_E(TAG, "Failed to open '%s' (len=%zu): %s", filePath.c_str(), filePath.size(), strerror(errno));
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Failed to open selected file");
+            setStatus(&app, tr("Failed to open selected file"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -360,7 +362,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
     if (fileSizeSigned <= 0) {
         fclose(file);
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Failed to determine file size");
+            setStatus(&app, tr("Failed to determine file size"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -376,7 +378,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
     if (isMergedBin && appOffset >= fileSize) {
         fclose(file);
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Merged bin's app partition is outside the file - selected file looks truncated");
+            setStatus(&app, tr("Merged bin's app partition is outside the file - selected file looks truncated"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -400,8 +402,8 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
 
     std::string versionStr(newVersion);
     {
-        char buf[64];
-        snprintf(buf, sizeof(buf), "Pushing firmware %s...", versionStr.c_str());
+        char buf[192];
+        snprintf(buf, sizeof(buf), tr("Pushing firmware %s..."), versionStr.c_str());
         dispatchToUi(ctx, workSetStatus, new std::string(buf), freeString);
     }
 
@@ -417,7 +419,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
         fclose(file);
         ctx->heldAutoScanPauseGuard.reset();
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Failed to start OTA on co-processor");
+            setStatus(&app, tr("Failed to start OTA on co-processor"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -428,7 +430,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
         ctx->firmwareOps->abort(handle);
         ctx->heldAutoScanPauseGuard.reset();
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Failed to seek to firmware start");
+            setStatus(&app, tr("Failed to seek to firmware start"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -478,7 +480,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
         ctx->firmwareOps->abort(handle);
         ctx->heldAutoScanPauseGuard.reset();
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Update failed while transferring firmware");
+            setStatus(&app, tr("Update failed while transferring firmware"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -487,7 +489,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
     if (ctx->firmwareOps->finish(handle) != ERROR_NONE) {
         ctx->heldAutoScanPauseGuard.reset();
         dispatchToUi(ctx, [](Context& app, void*) {
-            setStatus(&app, "Failed to finalize OTA on co-processor");
+            setStatus(&app, tr("Failed to finalize OTA on co-processor"));
             setUpdateButtonsDisabled(&app, false);
         }, nullptr, nullptr);
         return;
@@ -503,7 +505,7 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
         if (ctx->firmwareOps->activate(ctx->firmwareCtx) != ERROR_NONE) {
             ctx->heldAutoScanPauseGuard.reset();
             dispatchToUi(ctx, [](Context& app, void*) {
-                setStatus(&app, "Failed to activate new firmware - co-processor still running old firmware");
+                setStatus(&app, tr("Failed to activate new firmware - co-processor still running old firmware"));
                 setUpdateButtonsDisabled(&app, false);
             }, nullptr, nullptr);
             return;
@@ -514,11 +516,11 @@ static void performUpdate(Context* ctx, const std::string& filePath) {
     // restarts itself immediately below, and there's no safe window to resume normal WiFi
     // activity before that.
     {
-        char buf[80];
+        char buf[192];
         if (canActivate) {
-            snprintf(buf, sizeof(buf), "Firmware %s activated - restarting...", versionStr.c_str());
+            snprintf(buf, sizeof(buf), tr("Firmware %s activated - restarting..."), versionStr.c_str());
         } else {
-            snprintf(buf, sizeof(buf), "Firmware %s pushed - restarting to apply...", versionStr.c_str());
+            snprintf(buf, sizeof(buf), tr("Firmware %s pushed - restarting to apply..."), versionStr.c_str());
         }
         dispatchToUi(ctx, workSetStatus, new std::string(buf), freeString);
     }
@@ -692,19 +694,19 @@ void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
     ctx->enableWifiButton = lv_button_create(wrapper);
     lv_obj_add_event_cb(ctx->enableWifiButton, onEnableWifiButtonClicked, LV_EVENT_CLICKED, nullptr);
     auto* enableWifiButtonLabel = lv_label_create(ctx->enableWifiButton);
-    lv_label_set_text(enableWifiButtonLabel, "Enable WiFi (required for co-processor link)");
+    lv_label_set_text(enableWifiButtonLabel, tr("Enable WiFi (required for co-processor link)"));
     lv_obj_set_style_pad_bottom(ctx->enableWifiButton, 12, LV_STATE_DEFAULT);
 
     ctx->updateBundledButton = lv_button_create(wrapper);
     lv_obj_add_event_cb(ctx->updateBundledButton, onUpdateBundledButtonClicked, LV_EVENT_CLICKED, nullptr);
     auto* updateBundledButtonLabel = lv_label_create(ctx->updateBundledButton);
-    lv_label_set_text(updateBundledButtonLabel, "Update to bundled firmware");
+    lv_label_set_text(updateBundledButtonLabel, tr("Update to bundled firmware"));
     lv_obj_set_style_pad_bottom(ctx->updateBundledButton, 12, LV_STATE_DEFAULT);
 
     ctx->updateButton = lv_button_create(wrapper);
     lv_obj_add_event_cb(ctx->updateButton, onUpdateButtonClicked, LV_EVENT_CLICKED, nullptr);
     auto* updateButtonLabel = lv_label_create(ctx->updateButton);
-    lv_label_set_text(updateButtonLabel, "Update from SD card...");
+    lv_label_set_text(updateButtonLabel, tr("Update from SD card..."));
     lv_obj_set_style_pad_bottom(ctx->updateButton, 12, LV_STATE_DEFAULT);
 
     ctx->progressBar = lv_bar_create(wrapper);
@@ -713,7 +715,7 @@ void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_bar_set_value(ctx->progressBar, 0, LV_ANIM_OFF);
 
     ctx->statusLabel = lv_label_create(wrapper);
-    lv_label_set_text(ctx->statusLabel, "Ready");
+    lv_label_set_text(ctx->statusLabel, tr("Ready"));
 
     // wifiDevice is resolved once in espNowBridgeInit() and stays subscribed for the whole app
     // instance lifetime - only firmwareOps needs refreshing here, since the co-processor RPC

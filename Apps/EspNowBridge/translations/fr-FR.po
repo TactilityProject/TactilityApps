@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Co-processor firmware: %s"
+msgstr "Micrologiciel du coprocesseur : %s"
+
+msgid "Co-processor firmware: unknown (link not up)"
+msgstr "Micrologiciel du coprocesseur : inconnu (liaison inactive)"
+
+msgid "Co-processor link not available - update cancelled"
+msgstr "Liaison indisponible - mise à jour annulée"
+
+msgid "Enable WiFi (required for co-processor link)"
+msgstr "Activer le Wi-Fi (requis pour le coprocesseur)"
+
+msgid "Failed to activate new firmware - co-processor still running old firmware"
+msgstr "Activation impossible - l'ancien micrologiciel reste actif"
+
+msgid "Failed to determine file size"
+msgstr "Impossible de déterminer la taille du fichier"
+
+msgid "Failed to finalize OTA on co-processor"
+msgstr "Échec de la finalisation de l'OTA"
+
+msgid "Failed to open selected file"
+msgstr "Impossible d'ouvrir le fichier choisi"
+
+msgid "Failed to read first segment header"
+msgstr "Échec de lecture du premier segment"
+
+msgid "Failed to read image header"
+msgstr "Échec de lecture de l'en-tête de l'image"
+
+msgid "Failed to seek to firmware start"
+msgstr "Impossible d'atteindre le début du micrologiciel"
+
+msgid "Failed to start OTA on co-processor"
+msgstr "Échec du démarrage de l'OTA sur le coprocesseur"
+
+msgid "Firmware %s activated - restarting..."
+msgstr "Micrologiciel %s activé - redémarrage..."
+
+msgid "Firmware %s pushed - restarting to apply..."
+msgstr "Micrologiciel %s envoyé - redémarrage pour l'appliquer..."
+
+msgid "Merged bin's app partition is outside the file - selected file looks truncated"
+msgstr "La partition applicative dépasse le fichier - fichier apparemment tronqué"
+
+msgid "Pushing firmware %s..."
+msgstr "Envoi du micrologiciel %s..."
+
+msgid "Ready"
+msgstr "Prêt"
+
+msgid "Selected file is not a valid firmware image (bad magic)"
+msgstr "Le fichier n'est pas une image de micrologiciel valide (signature incorrecte)"
+
+msgid "This WiFi device has no updatable co-processor"
+msgstr "Ce périphérique Wi-Fi n'a pas de coprocesseur actualisable"
+
+msgid "Update failed while transferring firmware"
+msgstr "Échec pendant le transfert du micrologiciel"
+
+msgid "Update from SD card..."
+msgstr "Mettre à jour depuis la carte SD..."
+
+msgid "Update to bundled firmware"
+msgstr "Installer le micrologiciel fourni"
+
+msgid "Waiting for co-processor link..."
+msgstr "Attente de la liaison avec le coprocesseur..."
+
+msgid "Wrong chip: image targets chip id %u, expected ESP32-C6"
+msgstr "Mauvaise puce : image pour l'ID %u, ESP32-C6 attendu"
+
+msgid "unknown"
+msgstr "inconnu"

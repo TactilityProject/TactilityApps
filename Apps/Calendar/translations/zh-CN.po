@@ -1,0 +1,174 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s; upcoming report failed: %s%s"
+msgstr "%s；近期日程查询失败：%s%s"
+
+msgid "; cache not saved."
+msgstr "；缓存未保存。"
+
+msgid "Agenda incomplete"
+msgstr "日程不完整"
+
+msgid "Agenda rebuilt"
+msgstr "日程已重建"
+
+msgid "Agenda unavailable"
+msgstr "日程不可用"
+
+msgid "Agenda updated; full refresh failed: %s%s"
+msgstr "日程已更新；完整刷新失败：%s%s"
+
+msgid "Agenda uses previous report"
+msgstr "日程沿用上次结果"
+
+msgid "App storage is unavailable; settings cannot be saved."
+msgstr "应用存储不可用；无法保存设置。"
+
+msgid "Back to month"
+msgstr "返回月视图"
+
+msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
+msgstr "缓存的日程未覆盖当前 30 天。请同步刷新。"
+
+msgid "Cached Agenda window expired. Sync to refresh."
+msgstr "缓存的日程已过期。请同步刷新。"
+
+msgid "CalDAV authentication failed or access was denied."
+msgstr "CalDAV 身份验证失败或访问被拒绝。"
+
+msgid "CalDAV password"
+msgstr "CalDAV 密码"
+
+msgid "CalDAV server returned HTTP %d."
+msgstr "CalDAV 服务器返回 HTTP %d。"
+
+msgid "CalDAV username"
+msgstr "CalDAV 用户名"
+
+msgid "Calendar"
+msgstr "日历"
+
+msgid "Calendar changed. Sync to load its events."
+msgstr "日历已更改。请同步以载入日程。"
+
+msgid "Calendar data unavailable. Sync to download the calendar."
+msgstr "没有日历数据。请同步下载。"
+
+msgid "Calendar downloaded, but its local cache could not be saved."
+msgstr "日历已下载，但无法保存本地缓存。"
+
+msgid "Calendar response exceeds the 512 KB limit."
+msgstr "日历响应超过 512 KB 限制。"
+
+msgid "Calendar settings could not be loaded completely."
+msgstr "日历设置未能完整载入。"
+
+msgid "Calendar settings saved."
+msgstr "日历设置已保存。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Configure a CalDAV calendar to get started."
+msgstr "请先配置 CalDAV 日历。"
+
+msgid "Could not create the CalDAV request."
+msgstr "无法创建 CalDAV 请求。"
+
+msgid "Could not create the HTTPS connection."
+msgstr "无法创建 HTTPS 连接。"
+
+msgid "Could not create the full-calendar CalDAV request."
+msgstr "无法创建完整日历的 CalDAV 请求。"
+
+msgid "Could not format the sync date range."
+msgstr "无法生成同步日期范围。"
+
+msgid "Could not locate app storage; settings were not saved."
+msgstr "找不到应用存储；设置未保存。"
+
+msgid "Could not open app storage; settings were not saved."
+msgstr "无法打开应用存储；设置未保存。"
+
+msgid "Could not read calendar settings."
+msgstr "无法读取日历设置。"
+
+msgid "Could not read the device clock."
+msgstr "无法读取设备时钟。"
+
+msgid "Could not start the Agenda coverage timer."
+msgstr "无法启动日程计时器。"
+
+msgid "Downloaded %zu calendar events."
+msgstr "已下载 %zu 个日程。"
+
+msgid "Enter a valid HTTPS calendar collection URL in Settings."
+msgstr "请在设置中输入有效的 HTTPS 日历网址。"
+
+msgid "HTTPS calendar URL"
+msgstr "HTTPS 日历网址"
+
+msgid "Loaded %zu cached events. Sync to update."
+msgstr "已载入 %zu 个缓存日程。同步以更新。"
+
+msgid "No events found in the next 30 days."
+msgstr "未来 30 天没有日程。"
+
+msgid "No events found; some recurring events could not be expanded."
+msgstr "未找到日程；部分重复日程无法展开。"
+
+msgid "No events scheduled for this day."
+msgstr "当天没有日程。"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Ready to sync the full calendar."
+msgstr "可以同步完整日历。"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Saved calendar cache is invalid; sync to refresh."
+msgstr "已保存的缓存无效；请同步刷新。"
+
+msgid "Selected day"
+msgstr "所选日期"
+
+msgid "Set the device clock before syncing."
+msgstr "同步前请设置设备时钟。"
+
+msgid "Set the device clock to view the Agenda."
+msgstr "请设置设备时钟以查看日程。"
+
+msgid "Some cached events cannot be calculated. Sync may be needed."
+msgstr "部分缓存日程无法计算，可能需要同步。"
+
+msgid "Some recurring events could not be expanded."
+msgstr "部分重复日程无法展开。"
+
+msgid "Sync discarded because calendar settings changed."
+msgstr "日历设置已更改，本次同步已丢弃。"
+
+msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "同步失败。请检查 Wi-Fi、网址和 HTTPS 证书。"
+
+msgid "Syncing CalDAV calendar..."
+msgstr "正在同步日历..."
+
+msgid "The full-calendar response is incomplete or invalid."
+msgstr "完整日历响应不完整或无效。"
+
+msgid "The upcoming-events response is incomplete or invalid."
+msgstr "近期日程响应不完整或无效。"
+
+msgid "This firmware has no HTTPS certificate bundle."
+msgstr "此固件不含 HTTPS 证书包。"
+
+msgid "Use your CalDAV calendar collection URL."
+msgstr "请使用 CalDAV 日历集合网址。"
+
+msgid "Username"
+msgstr "用户名"

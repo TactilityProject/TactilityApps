@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "BESTWERT"
+
+msgid "GAME OVER!"
+msgstr "SPIEL VORBEI!"
+
+msgid "How to Play"
+msgstr "Spielanleitung"
+
+msgid "NEW HIGH SCORE!"
+msgstr "NEUER REKORD!"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "SCORE"
+msgstr "PUNKTE"
+
+msgid "Swipe or use arrow keys to move tiles.\nTiles with the same number merge.\nReach 2048 to win!"
+msgstr "Wische oder nutze die Pfeiltasten, um die Kacheln zu bewegen.\nGleiche Zahlen verschmelzen.\nErreiche 2048, um zu gewinnen!"
+
+msgid "YOU WIN!"
+msgstr "GEWONNEN!"

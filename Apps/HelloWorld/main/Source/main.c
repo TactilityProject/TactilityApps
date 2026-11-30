@@ -1,4 +1,6 @@
 #include <app/event.h>
+
+#include <AppLocalisation.h>
 #include <app/manager.h>
 #include <app/scheduler.h>
 
@@ -12,16 +14,17 @@
 #include <stdbool.h>
 
 static void create_widgets(lv_obj_t* parent, void* userData) {
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Hello World");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Hello World"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_t* label = lv_label_create(parent);
-    lv_label_set_text(label, "Hello, world!");
+    lv_label_set_text(label, tr("Hello, world!"));
     lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
 }
 
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
+    app_l10n_open("tactility.helloworld");
 
     struct TaskEventGroup event_group = {0};
     task_event_group_construct(&event_group);
@@ -48,5 +51,6 @@ int main(int argc, char* argv[]) {
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_destruct(&event_group);
 
+    app_l10n_close();
     return 0;
 }

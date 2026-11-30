@@ -1,5 +1,7 @@
 #include "Diceware.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <app/event.h>
 #include <app/scheduler.h>
@@ -12,6 +14,7 @@ extern "C" {
 
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
+    app_l10n_open("tactility.diceware");
 
     Context ctx {};
     ctx.appInstanceId = app_instance_id;
@@ -46,6 +49,7 @@ int main(int argc, char* argv[]) {
     task_event_group_destruct(&event_group);
     dicewareTeardown(&ctx);
 
+    app_l10n_close();
     return 0;
 }
 

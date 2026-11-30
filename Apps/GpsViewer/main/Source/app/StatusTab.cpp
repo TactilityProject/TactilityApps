@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Tabs.h"
+
+#include <AppLocalisation.h>
 #include "Widgets.h"
 
 #include <cmath>
@@ -16,21 +18,21 @@ const char* dopQualityWord(float value) {
         return "";
     }
     if (value < 1.0f) {
-        return "Ideal";
+        return tr("Ideal");
     }
     if (value < 2.0f) {
-        return "Excellent";
+        return tr("Excellent");
     }
     if (value < 5.0f) {
-        return "Good";
+        return tr("Good");
     }
     if (value < 10.0f) {
-        return "Moderate";
+        return tr("Moderate");
     }
     if (value < 20.0f) {
-        return "Fair";
+        return tr("Fair");
     }
-    return "Poor";
+    return tr("Poor");
 }
 
 lv_obj_t* createRow(lv_obj_t* parent) {
@@ -81,12 +83,12 @@ void StatusTab::create(lv_obj_t* parent, const Theme& theme) {
     createSpacer(fixCard);
     lv_obj_t* accuracy = createBox(fixCard);
     lv_obj_set_size(accuracy, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    // One line: "est." next to the value, so the tab fits the T-Deck's content height
+    // One line: tr("est.") next to the value, so the tab fits the T-Deck's content height
     lv_obj_set_flex_flow(accuracy, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(accuracy, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
     lv_obj_set_style_pad_column(accuracy, LV_DPX(3), LV_PART_MAIN);
     lv_obj_t* estimate = createLabel(accuracy, FONT_SIZE_SMALL, theme.dim);
-    lv_label_set_text(estimate, "est.");
+    lv_label_set_text(estimate, tr("est."));
     accuracyLabel = createLabel(accuracy, FONT_SIZE_LARGE, theme.accent);
 
     // DOP card: three columns
@@ -111,12 +113,12 @@ void StatusTab::create(lv_obj_t* parent, const Theme& theme) {
     lv_obj_set_style_pad_row(infoCard, LV_DPX(2), LV_PART_MAIN);
     lv_obj_t* satellitesRow = createRow(infoCard);
     lv_obj_t* satellitesCaption = createLabel(satellitesRow, FONT_SIZE_SMALL, theme.dim);
-    lv_label_set_text(satellitesCaption, "Satellites used / in view");
+    lv_label_set_text(satellitesCaption, tr("Satellites used / in view"));
     createSpacer(satellitesRow);
     satellitesLabel = createLabel(satellitesRow, FONT_SIZE_DEFAULT, theme.text);
     lv_obj_t* ttffRow = createRow(infoCard);
     lv_obj_t* ttffCaption = createLabel(ttffRow, FONT_SIZE_SMALL, theme.dim);
-    lv_label_set_text(ttffCaption, "Time to first fix");
+    lv_label_set_text(ttffCaption, tr("Time to first fix"));
     createSpacer(ttffRow);
     ttffLabel = createLabel(ttffRow, FONT_SIZE_DEFAULT, theme.text);
     ttffNote = createLabel(ttffRow, FONT_SIZE_SMALL, theme.dim);
@@ -171,18 +173,18 @@ void StatusTab::update(const TabView& view) {
     if (s.hasTtff) {
         formatDuration(s.ttffMs / 1000, duration, sizeof(duration));
         setLabelText(ttffLabel, duration);
-        setLabelText(ttffNote, "since app start");
+        setLabelText(ttffNote, tr("since app start"));
     } else {
         formatDuration(s.listeningMs / 1000, duration, sizeof(duration));
-        snprintf(text, sizeof(text), "searching %s", duration);
+        snprintf(text, sizeof(text), tr("searching %s"), duration);
         setLabelText(ttffLabel, text);
-        setLabelText(ttffNote, "since app start");
+        setLabelText(ttffNote, tr("since app start"));
     }
 
     if (view.receiverName[0] == '\0') {
-        snprintf(text, sizeof(text), "Receiver: unknown");
+        snprintf(text, sizeof(text), tr("Receiver: unknown"));
     } else {
-        snprintf(text, sizeof(text), "Receiver: %s", view.receiverName);
+        snprintf(text, sizeof(text), tr("Receiver: %s"), view.receiverName);
     }
     setLabelText(receiverLabel, text);
 }

@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d days"
+msgstr "%d 天"
+
+msgid "%d thousand years"
+msgstr "%d 千年"
+
+msgid "%d years"
+msgstr "%d 年"
+
+msgid "%u bits - %s to crack at 1 trillion guesses/s"
+msgstr "%u 位元 - 以每秒 1 兆次猜測，破解需 %s"
+
+msgid "%u words"
+msgstr "%u 個詞"
+
+msgid "Can't read the word list"
+msgstr "無法讀取詞表"
+
+msgid "Diceware Info"
+msgstr "Diceware 說明"
+
+msgid "Roll"
+msgstr "擲骰"
+
+msgid "Rolling..."
+msgstr "正在產生..."
+
+msgid "The hardware random number generator can use the Wi-Fi radio to improve randomness. There's no need to connect to a Wi-Fi network for this to work."
+msgstr "硬體亂數產生器可以利用 Wi-Fi 無線電提高隨機性。不需要連接任何 Wi-Fi 網路。"
+
+msgid "over a million years"
+msgstr "超過一百萬年"
+
+msgid "under a day"
+msgstr "不到一天"

@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "As I see it, yes."
+msgstr "私の見るところ、はい。"
+
+msgid "Ask again later."
+msgstr "後でまた聞いて。"
+
+msgid "Better not tell you now."
+msgstr "今は言わない方がいい。"
+
+msgid "Cannot predict now."
+msgstr "今は予測できません。"
+
+msgid "Concentrate and ask again."
+msgstr "集中してもう一度。"
+
+msgid "Don't count on it."
+msgstr "期待しないで。"
+
+msgid "It is certain."
+msgstr "確実です。"
+
+msgid "It is decidedly so."
+msgstr "間違いなくそうです。"
+
+msgid "Magic 8-Ball"
+msgstr "マジック8ボール"
+
+msgid "Most likely."
+msgstr "おそらくそうです。"
+
+msgid "My reply is no."
+msgstr "答えは「いいえ」です。"
+
+msgid "My sources say no."
+msgstr "情報筋は「いいえ」と。"
+
+msgid "Outlook good."
+msgstr "見通しは良好。"
+
+msgid "Outlook not so good."
+msgstr "見通しは暗い。"
+
+msgid "Reply hazy, try again."
+msgstr "ぼんやりしています。もう一度。"
+
+msgid "Signs point to yes."
+msgstr "兆しは「はい」です。"
+
+msgid "Touch or Space to ask  Q to exit"
+msgstr "タッチかスペースで質問  Qで終了"
+
+msgid "Touch the ball to ask"
+msgstr "ボールをタッチして質問"
+
+msgid "Very doubtful."
+msgstr "とても疑わしい。"
+
+msgid "Without a doubt."
+msgstr "疑いなく。"
+
+msgid "Yes, definitely."
+msgstr "はい、絶対に。"
+
+msgid "Yes."
+msgstr "はい。"
+
+msgid "You may rely on it."
+msgstr "信じて大丈夫。"

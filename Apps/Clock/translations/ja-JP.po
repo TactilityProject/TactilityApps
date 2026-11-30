@@ -1,0 +1,24 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Clock"
+msgstr "時計"
+
+msgid "Connect to Wi-Fi"
+msgstr "Wi-Fiに接続"
+
+msgid "Connect to Wi-Fi to sync the clock automatically."
+msgstr "Wi-Fiに接続すると時計が自動で同期されます。"
+
+msgid "Show analog"
+msgstr "アナログ表示"
+
+msgid "Show digital"
+msgstr "デジタル表示"
+
+msgid "Show fullscreen"
+msgstr "全画面表示"
+
+msgid "Time not set"
+msgstr "時刻未設定"

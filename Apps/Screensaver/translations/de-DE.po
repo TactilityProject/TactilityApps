@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "15 seconds\n30 seconds\n1 minute\n2 minutes\n5 minutes"
+msgstr "15 Sekunden\n30 Sekunden\n1 Minute\n2 Minuten\n5 Minuten"
+
+msgid "None\nBouncing Balls\nMystify\nMatrix Rain\nStackChan"
+msgstr "Keiner\nSpringende Bälle\nMystify\nMatrix-Regen\nStackChan"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Preview"
+msgstr "Vorschau"
+
+msgid "Screensaver"
+msgstr "Bildschirmschoner"
+
+msgid "Start after"
+msgstr "Start nach"
+
+msgid "Starts after the screen was not used for a while. Touching the screen stops it. After 5 minutes the backlight turns off."
+msgstr "Startet, wenn der Bildschirm eine Weile nicht benutzt wurde. Berühren beendet ihn. Nach 5 Minuten geht die Beleuchtung aus."
+
+msgid "The screensaver module is not running.\nInstall the Screensaver package again or restart the device."
+msgstr "Das Bildschirmschoner-Modul läuft nicht.\nInstalliere das Paket neu oder starte das Gerät neu."

@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u changes, %u s ago"
+msgstr "%u회 변화, %u초 전"
+
+msgid "Add GPIO"
+msgstr "GPIO 추가"
+
+msgid "Add a GPIO, or long press one on the grid"
+msgstr "GPIO를 추가하거나 격자에서 길게 누르세요"
+
+msgid "Every %s"
+msgstr "%s마다"
+
+msgid "GPIO %u: %s"
+msgstr "GPIO %u: %s"
+
+msgid "Grid"
+msgstr "격자"
+
+msgid "HIGH"
+msgstr "HIGH"
+
+msgid "LOW"
+msgstr "LOW"
+
+msgid "No GPIO controller found"
+msgstr "GPIO 컨트롤러를 찾을 수 없음"
+
+msgid "Shows %s"
+msgstr "표시 범위 %s"
+
+msgid "Timeline"
+msgstr "타임라인"
+
+msgid "Update interval"
+msgstr "갱신 간격"
+
+msgid "no change"
+msgstr "변화 없음"

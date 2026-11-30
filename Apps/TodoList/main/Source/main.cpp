@@ -1,5 +1,7 @@
 #include "TodoList.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/manager.h>
 #include <app/scheduler.h>
@@ -14,6 +16,7 @@
 extern "C" {
 
 int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.todolist");
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
 
     auto ctx = std::make_unique<Context>();

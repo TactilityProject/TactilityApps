@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "15 seconds\n30 seconds\n1 minute\n2 minutes\n5 minutes"
+msgstr "15 secondes\n30 secondes\n1 minute\n2 minutes\n5 minutes"
+
+msgid "None\nBouncing Balls\nMystify\nMatrix Rain\nStackChan"
+msgstr "Aucun\nBalles rebondissantes\nMystify\nPluie Matrix\nStackChan"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Preview"
+msgstr "Aperçu"
+
+msgid "Screensaver"
+msgstr "Écran de veille"
+
+msgid "Start after"
+msgstr "Démarrer après"
+
+msgid "Starts after the screen was not used for a while. Touching the screen stops it. After 5 minutes the backlight turns off."
+msgstr "Démarre après un moment d'inactivité. Toucher l'écran l'arrête. Après 5 minutes, le rétroéclairage s'éteint."
+
+msgid "The screensaver module is not running.\nInstall the Screensaver package again or restart the device."
+msgstr "Le module d'écran de veille ne fonctionne pas.\nRéinstallez le paquet ou redémarrez l'appareil."

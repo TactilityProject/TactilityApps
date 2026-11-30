@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Co-processor firmware: %s"
+msgstr "Firmware del coprocesador: %s"
+
+msgid "Co-processor firmware: unknown (link not up)"
+msgstr "Firmware del coprocesador: desconocido (sin enlace)"
+
+msgid "Co-processor link not available - update cancelled"
+msgstr "Enlace con el coprocesador no disponible: actualización cancelada"
+
+msgid "Enable WiFi (required for co-processor link)"
+msgstr "Activar Wi-Fi (necesario para el coprocesador)"
+
+msgid "Failed to activate new firmware - co-processor still running old firmware"
+msgstr "No se pudo activar el firmware nuevo: sigue el anterior"
+
+msgid "Failed to determine file size"
+msgstr "No se pudo determinar el tamaño del archivo"
+
+msgid "Failed to finalize OTA on co-processor"
+msgstr "No se pudo finalizar la OTA en el coprocesador"
+
+msgid "Failed to open selected file"
+msgstr "No se pudo abrir el archivo"
+
+msgid "Failed to read first segment header"
+msgstr "No se pudo leer la cabecera del primer segmento"
+
+msgid "Failed to read image header"
+msgstr "No se pudo leer la cabecera de la imagen"
+
+msgid "Failed to seek to firmware start"
+msgstr "No se pudo ir al inicio del firmware"
+
+msgid "Failed to start OTA on co-processor"
+msgstr "No se pudo iniciar la OTA en el coprocesador"
+
+msgid "Firmware %s activated - restarting..."
+msgstr "Firmware %s activado: reiniciando..."
+
+msgid "Firmware %s pushed - restarting to apply..."
+msgstr "Firmware %s enviado: reiniciando para aplicarlo..."
+
+msgid "Merged bin's app partition is outside the file - selected file looks truncated"
+msgstr "La partición de la app queda fuera del archivo: parece truncado"
+
+msgid "Pushing firmware %s..."
+msgstr "Enviando firmware %s..."
+
+msgid "Ready"
+msgstr "Listo"
+
+msgid "Selected file is not a valid firmware image (bad magic)"
+msgstr "El archivo no es una imagen de firmware válida (firma incorrecta)"
+
+msgid "This WiFi device has no updatable co-processor"
+msgstr "Este dispositivo Wi-Fi no tiene coprocesador actualizable"
+
+msgid "Update failed while transferring firmware"
+msgstr "La actualización falló al transferir el firmware"
+
+msgid "Update from SD card..."
+msgstr "Actualizar desde tarjeta SD..."
+
+msgid "Update to bundled firmware"
+msgstr "Actualizar al firmware incluido"
+
+msgid "Waiting for co-processor link..."
+msgstr "Esperando el enlace con el coprocesador..."
+
+msgid "Wrong chip: image targets chip id %u, expected ESP32-C6"
+msgstr "Chip incorrecto: la imagen es para el id %u, se esperaba ESP32-C6"
+
+msgid "unknown"
+msgstr "desconocido"

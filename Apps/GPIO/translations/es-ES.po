@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u changes, %u s ago"
+msgstr "%u cambios, hace %u s"
+
+msgid "Add GPIO"
+msgstr "Añadir GPIO"
+
+msgid "Add a GPIO, or long press one on the grid"
+msgstr "Añade un GPIO o mantén pulsado uno en la cuadrícula"
+
+msgid "Every %s"
+msgstr "Cada %s"
+
+msgid "GPIO %u: %s"
+msgstr "GPIO %u: %s"
+
+msgid "Grid"
+msgstr "Cuadrícula"
+
+msgid "HIGH"
+msgstr "ALTO"
+
+msgid "LOW"
+msgstr "BAJO"
+
+msgid "No GPIO controller found"
+msgstr "No se encontró controlador GPIO"
+
+msgid "Shows %s"
+msgstr "Muestra %s"
+
+msgid "Timeline"
+msgstr "Cronología"
+
+msgid "Update interval"
+msgstr "Intervalo de actualización"
+
+msgid "no change"
+msgstr "sin cambios"

@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Access point"
+msgstr "Access Point"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open network"
+msgstr "Offenes Netz"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Require authentication"
+msgstr "Anmeldung verlangen"
+
+msgid "Station"
+msgstr "Station"
+
+msgid "Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\nAccess point mode makes the device a WiFi network. Its password needs 8 to 63 characters, unless the network is open. A change of these settings applies when the app closes."
+msgstr "Im Stationsmodus wird die WLAN-Verbindung des Geräts genutzt. Verbinde dich über das WLAN-Menü.\n\nIm Access-Point-Modus wird das Gerät selbst zum WLAN. Das Passwort braucht 8 bis 63 Zeichen, außer das Netz ist offen. Änderungen gelten, wenn die App geschlossen wird."
+
+msgid "The web server module is not running.\nInstall the Web Server package again or restart the device."
+msgstr "Das Webserver-Modul läuft nicht.\nInstalliere das Paket neu oder starte das Gerät neu."
+
+msgid "Username"
+msgstr "Benutzername"
+
+msgid "Web Server"
+msgstr "Webserver"
+
+msgid "Web server address"
+msgstr "Adresse des Webservers"
+
+msgid "WiFi mode"
+msgstr "WLAN-Modus"

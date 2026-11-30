@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Air Mouse"
+msgstr "Air Mouse"
+
+msgid "Calibrate gyro"
+msgstr "Gyroskop kalibrieren"
+
+msgid "Freeze pointer while repositioning"
+msgstr "Zeiger beim Neuansetzen fixieren"
+
+msgid "Inv:X"
+msgstr "Inv:X"
+
+msgid "Inv:XY"
+msgstr "Inv:XY"
+
+msgid "Inv:Y"
+msgstr "Inv:Y"
+
+msgid "Inv:off"
+msgstr "Inv:aus"
+
+msgid "Keep still: calibrating..."
+msgstr "Stillhalten: Kalibrierung..."
+
+msgid "Left"
+msgstr "Links"
+
+msgid "No IMU found"
+msgstr "Keine IMU gefunden"
+
+msgid "Pointer direction"
+msgstr "Zeigerrichtung"
+
+msgid "Repositioning - pointer frozen"
+msgstr "Neu ansetzen - Zeiger fixiert"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Sensitivity (%)"
+msgstr "Empfindlichkeit (%)"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Settings are saved automatically."
+msgstr "Einstellungen werden automatisch gespeichert."
+
+msgid "Tilt-aware orientation (use gravity)"
+msgstr "Neigung berücksichtigen (Schwerkraft)"
+
+msgid "bias:--"
+msgstr "Bias:--"
+
+msgid "fixed"
+msgstr "fest"
+
+msgid "tilt-aware"
+msgstr "neigungsabh."

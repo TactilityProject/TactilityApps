@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "15 seconds\n30 seconds\n1 minute\n2 minutes\n5 minutes"
+msgstr "15 segundos\n30 segundos\n1 minuto\n2 minutos\n5 minutos"
+
+msgid "None\nBouncing Balls\nMystify\nMatrix Rain\nStackChan"
+msgstr "Ninguno\nPelotas rebotando\nMystify\nLluvia Matrix\nStackChan"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Preview"
+msgstr "Vista previa"
+
+msgid "Screensaver"
+msgstr "Salvapantallas"
+
+msgid "Start after"
+msgstr "Iniciar tras"
+
+msgid "Starts after the screen was not used for a while. Touching the screen stops it. After 5 minutes the backlight turns off."
+msgstr "Se inicia tras un rato sin usar la pantalla. Tocarla lo detiene. A los 5 minutos se apaga la retroiluminación."
+
+msgid "The screensaver module is not running.\nInstall the Screensaver package again or restart the device."
+msgstr "El módulo del salvapantallas no está activo.\nReinstala el paquete o reinicia el dispositivo."

@@ -1,5 +1,7 @@
 #include "Gpio.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl/fonts.h>
 #include <lvgl/grid_navigation.h>
 #include <lvgl/lvgl.h>
@@ -77,11 +79,11 @@ static void updateLabels(Context* ctx) {
     if (ctx->detailName == nullptr) return;
 
     const Pin& pin = ctx->pins[ctx->selected];
-    lv_label_set_text_fmt(ctx->detailName, "GPIO %u: %s", static_cast<unsigned>(ctx->selected), pin.high ? "HIGH" : "LOW");
+    lv_label_set_text_fmt(ctx->detailName, tr("GPIO %u: %s"), static_cast<unsigned>(ctx->selected), pin.high ? tr("HIGH") : tr("LOW"));
     if (pin.changes == 0) {
-        lv_label_set_text(ctx->detailChanges, "no change");
+        lv_label_set_text(ctx->detailChanges, tr("no change"));
     } else {
-        lv_label_set_text_fmt(ctx->detailChanges, "%u changes, %u s ago", static_cast<unsigned>(pin.changes),
+        lv_label_set_text_fmt(ctx->detailChanges, tr("%u changes, %u s ago"), static_cast<unsigned>(pin.changes),
             static_cast<unsigned>(lv_tick_elaps(pin.changedAt) / 1000));
     }
 }
@@ -170,9 +172,9 @@ static void updateTimelineLabels(Context* ctx) {
     if (ctx->intervalLabel == nullptr) return;
     char duration[16];
     formatDuration(ctx->intervalMs, duration, sizeof(duration));
-    lv_label_set_text_fmt(ctx->intervalLabel, "Every %s", duration);
+    lv_label_set_text_fmt(ctx->intervalLabel, tr("Every %s"), duration);
     formatDuration(ctx->intervalMs * HISTORY_LENGTH, duration, sizeof(duration));
-    lv_label_set_text_fmt(ctx->spanLabel, "Shows %s", duration);
+    lv_label_set_text_fmt(ctx->spanLabel, tr("Shows %s"), duration);
 }
 
 static void freeLanes(Context* ctx) {
@@ -209,7 +211,7 @@ static void renderLanes(Context* ctx) {
         auto* label = lv_label_create(ctx->laneList);
         lv_obj_set_width(label, LV_PCT(100));
         lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
-        lv_label_set_text(label, "Add a GPIO, or long press one on the grid");
+        lv_label_set_text(label, tr("Add a GPIO, or long press one on the grid"));
         return;
     }
 
@@ -315,7 +317,7 @@ static void onAddPressed(lv_event_t* e) {
         listUnpinned(ctx, nullptr, nullptr, &pin);
         setPinned(ctx, pin, true);
     } else if (count > 1) {
-        window_manager_selection_dialog(ctx->appInstanceId, "Add GPIO", items, count, onAddChoice, ctx);
+        window_manager_selection_dialog(ctx->appInstanceId, tr("Add GPIO"), items, count, onAddChoice, ctx);
     }
     delete[] items;
     delete[] names;
@@ -324,7 +326,7 @@ static void onAddPressed(lv_event_t* e) {
 static void onIntervalPressed(lv_event_t* e) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
     static const char* const items[INTERVAL_COUNT] = { "20 ms", "50 ms", "100 ms", "250 ms", "500 ms", "1 s" };
-    window_manager_selection_dialog(ctx->appInstanceId, "Update interval", items, INTERVAL_COUNT, onIntervalChoice, ctx);
+    window_manager_selection_dialog(ctx->appInstanceId, tr("Update interval"), items, INTERVAL_COUNT, onIntervalChoice, ctx);
 }
 
 static void onTimer(lv_timer_t* timer) {
@@ -449,8 +451,8 @@ static void createHeader(lv_obj_t* parent, Context* ctx) {
 
     ctx->tabs = lvgl_tabs_create(header);
     lvgl_tabs_set_mode(ctx->tabs, LVGL_TABS_MODE_WRAP);
-    lvgl_tabs_add_tab(ctx->tabs, "Grid");
-    lvgl_tabs_add_tab(ctx->tabs, "Timeline");
+    lvgl_tabs_add_tab(ctx->tabs, tr("Grid"));
+    lvgl_tabs_add_tab(ctx->tabs, tr("Timeline"));
     lvgl_tabs_set_selected(ctx->tabs, ctx->tab);
     lv_obj_add_event_cb(ctx->tabs, onTabChanged, LV_EVENT_VALUE_CHANGED, ctx);
 
@@ -536,7 +538,7 @@ void gpioCreateWidgets(lv_obj_t* parent, void* userData) {
     if (ctx->pinCount == 0) {
         auto* label = lv_label_create(ctx->gridPage);
         lv_obj_set_style_pad_all(label, 8, 0);
-        lv_label_set_text(label, "No GPIO controller found");
+        lv_label_set_text(label, tr("No GPIO controller found"));
         showTab(ctx);
         return;
     }

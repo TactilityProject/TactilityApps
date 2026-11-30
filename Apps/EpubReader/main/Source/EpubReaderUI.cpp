@@ -1,4 +1,6 @@
 #include "EpubReader.h"
+
+#include <AppLocalisation.h>
 #include <app/event.h>
 #include <app/paths.h>
 #include <lvgl/fonts.h>
@@ -250,7 +252,7 @@ static void showContents(Context* ctx) {
     for (const auto& item : ctx->epub_->getToc()) {
         items.push_back(item.title.c_str());
     }
-    showSelection(ctx, ReaderDialog::Contents, "Table of Contents", items);
+    showSelection(ctx, ReaderDialog::Contents, tr("Table of Contents"), items);
 }
 
 static void showMenu(Context* ctx) {
@@ -260,10 +262,10 @@ static void showMenu(Context* ctx) {
         ctx->menuActions_.push_back(action);
         items.push_back(label);
     };
-    if (hasContents(ctx)) add(MenuAction::Contents, "Contents");
-    add(MenuAction::OpenFile, "Open file");
-    add(MenuAction::CloseBook, "Close book");
-    showSelection(ctx, ReaderDialog::Menu, "Book", items);
+    if (hasContents(ctx)) add(MenuAction::Contents, tr("Contents"));
+    add(MenuAction::OpenFile, tr("Open file"));
+    add(MenuAction::CloseBook, tr("Close book"));
+    showSelection(ctx, ReaderDialog::Menu, tr("Book"), items);
 }
 
 /** Runs on the dialog task */
@@ -441,7 +443,7 @@ static void buildLibraryUI(Context* ctx, lv_obj_t* parent) {
         lv_obj_set_style_pad_all(empty, 8, 0);
         lv_obj_set_style_text_align(empty, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
-        lv_label_set_text(empty, "No books yet. Open an .epub or .txt file.");
+        lv_label_set_text(empty, tr("No books yet. Open an .epub or .txt file."));
     } else {
         lv_obj_t* list = lvgl_list_create(parent);
         lv_obj_set_width(list, LV_PCT(100));
@@ -471,7 +473,7 @@ static void buildLibraryUI(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_width(open, LV_PCT(100));
     lv_obj_add_event_cb(open, onOpenFilePressed, LV_EVENT_SHORT_CLICKED, ctx);
     lv_obj_t* label = lv_label_create(open);
-    lv_label_set_text(label, "Open file");
+    lv_label_set_text(label, tr("Open file"));
     lv_obj_center(label);
 }
 
@@ -555,7 +557,7 @@ void showView(Context* ctx) {
     lvgl_toolbar_clear_actions(ctx->toolbar_);
 
     if (ctx->view == View::Library) {
-        lvgl_toolbar_set_title(ctx->toolbar_, "ePub Reader");
+        lvgl_toolbar_set_title(ctx->toolbar_, tr("ePub Reader"));
         lvgl_toolbar_set_nav_action(ctx->toolbar_, LV_SYMBOL_CLOSE, onExitPressed, ctx);
         buildLibraryUI(ctx, ctx->wrapperWidget_);
         return;
@@ -563,10 +565,10 @@ void showView(Context* ctx) {
 
     lvgl_toolbar_set_nav_action(ctx->toolbar_, LV_SYMBOL_LEFT, onBackPressed, ctx);
     if (ctx->view == View::Loading) {
-        lvgl_toolbar_set_title(ctx->toolbar_, "ePub Reader");
+        lvgl_toolbar_set_title(ctx->toolbar_, tr("ePub Reader"));
         lv_obj_t* label = lv_label_create(ctx->wrapperWidget_);
         lv_obj_set_style_pad_all(label, 8, 0);
-        lv_label_set_text(label, "Opening...");
+        lv_label_set_text(label, tr("Opening..."));
         return;
     }
 
@@ -596,7 +598,7 @@ void epubReaderCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    ctx->toolbar_ = lvgl_toolbar_create(parent, "ePub Reader");
+    ctx->toolbar_ = lvgl_toolbar_create(parent, tr("ePub Reader"));
 
     ctx->wrapperWidget_ = lv_obj_create(parent);
     lv_obj_set_width(ctx->wrapperWidget_, LV_PCT(100));

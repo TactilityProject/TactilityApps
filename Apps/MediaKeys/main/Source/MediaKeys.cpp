@@ -1,5 +1,7 @@
 #include "MediaKeys.h"
 
+#include <AppLocalisation.h>
+
 #include <tactility/log.h>
 #include <esp_heap_caps.h>
 #include <freertos/FreeRTOS.h>
@@ -478,7 +480,7 @@ void mediaKeysCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Media Keys");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Media Keys"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     ctx->switchWidget = lvgl_toolbar_add_switch_action(toolbar);

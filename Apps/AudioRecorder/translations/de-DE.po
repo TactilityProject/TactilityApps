@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete \"%s\"?"
+msgstr "\"%s\" löschen?"
+
+msgid "Delete Recording?"
+msgstr "Aufnahme löschen?"
+
+msgid "No recordings yet"
+msgstr "Noch keine Aufnahmen"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Ready to record"
+msgstr "Aufnahmebereit"
+
+msgid "Record"
+msgstr "Aufnehmen"
+
+msgid "Recorder"
+msgstr "Rekorder"
+
+msgid "Recording"
+msgstr "Aufnahme läuft"
+
+msgid "Recordings"
+msgstr "Aufnahmen"
+
+msgid "Stop"
+msgstr "Stopp"
+
+msgid "Stop and Save"
+msgstr "Stopp und speichern"
+
+msgid "Tap Record to make your first one"
+msgstr "Tippe auf Aufnehmen für die erste"
+
+msgid "up to %s"
+msgstr "bis zu %s"

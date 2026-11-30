@@ -1,5 +1,7 @@
 #include "Mixer.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 
 #include <lvgl/devices/keyboard.h>
@@ -103,13 +105,13 @@ void scrollToRow(Context& ctx, int row) {
 void updateTitle(Context& ctx) {
     if (ctx.toolbar == nullptr) return;
     char title[64];
-    snprintf(title, sizeof(title), "%s%s", ctx.name.empty() ? "Untitled" : ctx.name.c_str(), ctx.dirty ? " *" : "");
+    snprintf(title, sizeof(title), "%s%s", ctx.name.empty() ? tr("Untitled") : ctx.name.c_str(), ctx.dirty ? " *" : "");
     lvgl_toolbar_set_title(ctx.toolbar, title);
 }
 
 void updateLabels(Context& ctx) {
     if (ctx.barLabel != nullptr) {
-        lv_label_set_text_fmt(ctx.barLabel, "Bar %d/%d", ctx.bar + 1, (int)ctx.song.bars.size());
+        lv_label_set_text_fmt(ctx.barLabel, tr("Bar %d/%d"), ctx.bar + 1, (int)ctx.song.bars.size());
     }
     if (ctx.bpmLabel != nullptr) {
         lv_label_set_text_fmt(ctx.bpmLabel, "%d BPM", ctx.song.bpm);
@@ -269,7 +271,7 @@ void onGridDraw(lv_event_t* event) {
     for (int c = 0; c < CHANNEL_COUNT; c++) {
         const int x = x0 + l.numberWidth + c * l.columnWidth;
         const bool muted = ctx.muted & (1 << c);
-        drawText(layer, l.font, muted ? "MUTE" : CHANNEL_TITLES[c], x, y0 + textOffset, x + l.columnWidth - 1, y0 + l.lineHeight,
+        drawText(layer, l.font, muted ? tr("MUTE") : CHANNEL_TITLES[c], x, y0 + textOffset, x + l.columnWidth - 1, y0 + l.lineHeight,
                  muted ? GRID_DIM : CHANNEL_COLOURS[c]);
     }
 
@@ -488,8 +490,8 @@ void onClose(lv_event_t* event) {
         app_event_emit_close(ctx.appInstanceId);
         return;
     }
-    static const char* const buttons[] = { "Close", "Cancel" };
-    window_manager_alert_dialog(ctx.appInstanceId, "Unsaved changes", "Close without saving the song?", buttons, 2,
+    const char* const buttons[] = { tr("Close"), tr("Cancel") };
+    window_manager_alert_dialog(ctx.appInstanceId, tr("Unsaved changes"), tr("Close without saving the song?"), buttons, 2,
                                 onCloseConfirmed, &ctx);
 }
 
@@ -580,10 +582,10 @@ void mixerCreateWidgets(lv_obj_t* root, void* userData) {
     makeButton(controls, LV_SYMBOL_LEFT, onPreviousBar, &ctx);
     ctx.barLabel = makeLabel(controls);
     makeButton(controls, LV_SYMBOL_RIGHT, onNextBar, &ctx);
-    makeButton(controls, "+Bar", onInsertBar, &ctx);
-    makeButton(controls, "Copy", onDuplicateBar, &ctx);
-    makeButton(controls, "Del", onDeleteBar, &ctx);
-    ctx.loopButton = makeButton(controls, LV_SYMBOL_LOOP " Bar", onLoop, &ctx);
+    makeButton(controls, tr("+Bar"), onInsertBar, &ctx);
+    makeButton(controls, tr("Copy"), onDuplicateBar, &ctx);
+    makeButton(controls, tr("Del"), onDeleteBar, &ctx);
+    ctx.loopButton = makeButton(controls, (std::string(LV_SYMBOL_LOOP " ") + tr("Bar")).c_str(), onLoop, &ctx);
     lv_obj_add_flag(ctx.loopButton, LV_OBJ_FLAG_CHECKABLE);
     makeButton(controls, LV_SYMBOL_MINUS, onSlower, &ctx);
     ctx.bpmLabel = makeLabel(controls);

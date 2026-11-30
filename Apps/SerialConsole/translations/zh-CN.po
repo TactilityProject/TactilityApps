@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Baud"
+msgstr "波特率"
+
+msgid "Bus"
+msgstr "总线"
+
+msgid "Connect"
+msgstr "连接"
+
+msgid "Error"
+msgstr "错误"
+
+msgid "Failed to open UART"
+msgstr "打开 UART 失败"
+
+msgid "Failed to set baud rate"
+msgstr "设置波特率失败"
+
+msgid "Invalid speed"
+msgstr "速率无效"
+
+msgid "No UART selected"
+msgstr "未选择 UART"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Serial Console"
+msgstr "串口终端"
+
+msgid "Text to send"
+msgstr "要发送的文本"
+
+msgid "Waiting for data..."
+msgstr "正在等待数据..."

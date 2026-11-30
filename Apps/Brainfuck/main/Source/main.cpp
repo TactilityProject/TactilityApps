@@ -1,5 +1,7 @@
 #include "Brainfuck.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/scheduler.h>
 
@@ -14,6 +16,7 @@ extern "C" {
 
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
+    app_l10n_open("tactility.brainfuck");
 
     // Heap-allocated: Context embeds BfVM (4096-byte tape + 2048-byte output buffer, ~6.3KB) -
     // too large for the 8192-byte app task stack (see app_scheduler.cpp) alongside everything
@@ -60,6 +63,7 @@ int main(int argc, char* argv[]) {
     task_event_group_release_bit(&event_group, ctx->fileBit);
     task_event_group_destruct(&event_group);
 
+    app_l10n_close();
     return 0;
 }
 

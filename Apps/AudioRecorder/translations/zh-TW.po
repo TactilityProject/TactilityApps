@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Delete \"%s\"?"
+msgstr "刪除「%s」？"
+
+msgid "Delete Recording?"
+msgstr "刪除錄音？"
+
+msgid "No recordings yet"
+msgstr "尚無錄音"
+
+msgid "Pause"
+msgstr "暫停"
+
+msgid "Play"
+msgstr "播放"
+
+msgid "Ready to record"
+msgstr "可以開始錄音"
+
+msgid "Record"
+msgstr "錄音"
+
+msgid "Recorder"
+msgstr "錄音機"
+
+msgid "Recording"
+msgstr "錄音中"
+
+msgid "Recordings"
+msgstr "錄音清單"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop and Save"
+msgstr "停止並儲存"
+
+msgid "Tap Record to make your first one"
+msgstr "點一下「錄音」開始第一則"
+
+msgid "up to %s"
+msgstr "最長 %s"

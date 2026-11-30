@@ -1,4 +1,6 @@
 #include "ConnectView.h"
+
+#include <AppLocalisation.h>
 #include "SerialConsole.h"
 
 #include <lvgl_window_manager/dialog.h>
@@ -51,8 +53,8 @@ lv_obj_t* createRowWrapper(lv_obj_t* parent) {
 
 // Fire-and-forget: nothing in this view needs to react once the user dismisses it.
 void showError(Context* app, const char* message) {
-    static const char* const buttons[] = { "OK" };
-    window_manager_alert_dialog(app->appInstanceId, "Error", message, buttons, 1, nullptr, nullptr);
+    const char* const buttons[] = { tr("OK") };
+    window_manager_alert_dialog(app->appInstanceId, tr("Error"), message, buttons, 1, nullptr, nullptr);
 }
 
 void onConnect(Context* app) {
@@ -65,14 +67,14 @@ void onConnect(Context* app) {
     uint32_t selected_index = lv_dropdown_get_selected(state->busDropdown);
     if (selected_index >= state->uartDevices.size()) {
         lvgl_unlock();
-        showError(app, "No UART selected");
+        showError(app, tr("No UART selected"));
         return;
     }
 
     int speed = getSpeedInput(state);
     if (speed <= 0) {
         lvgl_unlock();
-        showError(app, "Invalid speed");
+        showError(app, tr("Invalid speed"));
         return;
     }
 
@@ -86,13 +88,13 @@ void onConnect(Context* app) {
     };
     if (uart_controller_set_config(dev, &cfg) != ERROR_NONE) {
         lvgl_unlock();
-        showError(app, "Failed to set baud rate");
+        showError(app, tr("Failed to set baud rate"));
         return;
     }
 
     if (uart_controller_open(dev) != ERROR_NONE) {
         lvgl_unlock();
-        showError(app, "Failed to open UART");
+        showError(app, tr("Failed to open UART"));
         return;
     }
 
@@ -148,7 +150,7 @@ void connectViewCreate(lv_obj_t* parent, Context* app) {
 
     auto* bus_label = lv_label_create(bus_wrapper);
     lv_obj_align(bus_label, LV_ALIGN_LEFT_MID, 0, 0);
-    lv_label_set_text(bus_label, "Bus");
+    lv_label_set_text(bus_label, tr("Bus"));
 
     // Baud rate selection
     auto* baud_wrapper = createRowWrapper(wrapper);
@@ -168,7 +170,7 @@ void connectViewCreate(lv_obj_t* parent, Context* app) {
 
     auto* baud_rate_label = lv_label_create(baud_wrapper);
     lv_obj_align(baud_rate_label, LV_ALIGN_TOP_LEFT, 0, 0);
-    lv_label_set_text(baud_rate_label, "Baud");
+    lv_label_set_text(baud_rate_label, tr("Baud"));
 
     // Connect
     auto* connect_wrapper = createRowWrapper(wrapper);
@@ -177,7 +179,7 @@ void connectViewCreate(lv_obj_t* parent, Context* app) {
     lv_obj_align(connect_button, LV_ALIGN_CENTER, 0, 0);
     lv_obj_add_event_cb(connect_button, onConnectCallback, LV_EVENT_SHORT_CLICKED, app);
     auto* connect_label = lv_label_create(connect_button);
-    lv_label_set_text(connect_label, "Connect");
+    lv_label_set_text(connect_label, tr("Connect"));
 }
 
 void connectViewStop(Context* app) {

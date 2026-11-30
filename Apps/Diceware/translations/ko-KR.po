@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d days"
+msgstr "%d일"
+
+msgid "%d thousand years"
+msgstr "%d천 년"
+
+msgid "%d years"
+msgstr "%d년"
+
+msgid "%u bits - %s to crack at 1 trillion guesses/s"
+msgstr "%u비트 - 초당 1조 번 추측 시 해독에 %s"
+
+msgid "%u words"
+msgstr "%u단어"
+
+msgid "Can't read the word list"
+msgstr "단어 목록을 읽을 수 없음"
+
+msgid "Diceware Info"
+msgstr "Diceware 정보"
+
+msgid "Roll"
+msgstr "굴리기"
+
+msgid "Rolling..."
+msgstr "굴리는 중..."
+
+msgid "The hardware random number generator can use the Wi-Fi radio to improve randomness. There's no need to connect to a Wi-Fi network for this to work."
+msgstr "하드웨어 난수 생성기는 Wi-Fi 무선을 사용해 무작위성을 높일 수 있습니다. Wi-Fi 네트워크에 연결할 필요는 없습니다."
+
+msgid "over a million years"
+msgstr "백만 년 이상"
+
+msgid "under a day"
+msgstr "하루 미만"

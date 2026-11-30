@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Co-processor firmware: %s"
+msgstr "Coprozessor-Firmware: %s"
+
+msgid "Co-processor firmware: unknown (link not up)"
+msgstr "Coprozessor-Firmware: unbekannt (keine Verbindung)"
+
+msgid "Co-processor link not available - update cancelled"
+msgstr "Coprozessor nicht erreichbar - Update abgebrochen"
+
+msgid "Enable WiFi (required for co-processor link)"
+msgstr "WLAN einschalten (für Coprozessor nötig)"
+
+msgid "Failed to activate new firmware - co-processor still running old firmware"
+msgstr "Neue Firmware nicht aktiviert - Coprozessor läuft mit alter Firmware"
+
+msgid "Failed to determine file size"
+msgstr "Dateigröße nicht ermittelbar"
+
+msgid "Failed to finalize OTA on co-processor"
+msgstr "OTA auf dem Coprozessor nicht abgeschlossen"
+
+msgid "Failed to open selected file"
+msgstr "Gewählte Datei kann nicht geöffnet werden"
+
+msgid "Failed to read first segment header"
+msgstr "Erster Segment-Header nicht lesbar"
+
+msgid "Failed to read image header"
+msgstr "Image-Header nicht lesbar"
+
+msgid "Failed to seek to firmware start"
+msgstr "Firmware-Anfang nicht erreichbar"
+
+msgid "Failed to start OTA on co-processor"
+msgstr "OTA auf dem Coprozessor nicht gestartet"
+
+msgid "Firmware %s activated - restarting..."
+msgstr "Firmware %s aktiviert - Neustart..."
+
+msgid "Firmware %s pushed - restarting to apply..."
+msgstr "Firmware %s übertragen - Neustart zum Anwenden..."
+
+msgid "Merged bin's app partition is outside the file - selected file looks truncated"
+msgstr "App-Partition liegt außerhalb der Datei - Datei wirkt abgeschnitten"
+
+msgid "Pushing firmware %s..."
+msgstr "Übertrage Firmware %s..."
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "Selected file is not a valid firmware image (bad magic)"
+msgstr "Gewählte Datei ist kein gültiges Firmware-Image (falsche Signatur)"
+
+msgid "This WiFi device has no updatable co-processor"
+msgstr "Dieses WLAN-Gerät hat keinen aktualisierbaren Coprozessor"
+
+msgid "Update failed while transferring firmware"
+msgstr "Update beim Übertragen fehlgeschlagen"
+
+msgid "Update from SD card..."
+msgstr "Von SD-Karte aktualisieren..."
+
+msgid "Update to bundled firmware"
+msgstr "Auf mitgelieferte Firmware aktualisieren"
+
+msgid "Waiting for co-processor link..."
+msgstr "Warte auf Coprozessor-Verbindung..."
+
+msgid "Wrong chip: image targets chip id %u, expected ESP32-C6"
+msgstr "Falscher Chip: Image für Chip-ID %u, erwartet ESP32-C6"
+
+msgid "unknown"
+msgstr "unbekannt"

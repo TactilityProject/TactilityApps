@@ -1,5 +1,7 @@
 #include "AirMouse.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl/fonts.h>
 #include <lvgl/widgets/sliderbox.h>
 
@@ -33,10 +35,10 @@ lv_obj_t* makeSettingsSwitch(lv_obj_t* parent, const char* title, bool checked, 
 
 const char* invertLabel(int mode) {
     switch (mode & 0x03) {
-        case 0x01: return "Inv:X";
-        case 0x02: return "Inv:Y";
-        case 0x03: return "Inv:XY";
-        default:   return "Inv:off";
+        case 0x01: return tr("Inv:X");
+        case 0x02: return tr("Inv:Y");
+        case 0x03: return tr("Inv:XY");
+        default:   return tr("Inv:off");
     }
 }
 
@@ -95,14 +97,14 @@ void settingsViewCreate(Context* ctx) {
 
     // Status readout (calibration / orientation mode)
     ctx->gyroLabel = lv_label_create(ctx->content);
-    lv_label_set_text(ctx->gyroLabel, "bias:--");
+    lv_label_set_text(ctx->gyroLabel, tr("bias:--"));
     lv_obj_set_width(ctx->gyroLabel, LV_PCT(100));
     lv_obj_set_style_text_font(ctx->gyroLabel, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
 
     // Sensitivity: the sliderbox carries its own value label and "-"/"+" steps, so its
     // title goes on the line above - a title and a full box don't share a narrow row.
     lv_obj_t* sensTitle = lv_label_create(ctx->content);
-    lv_label_set_text(sensTitle, "Sensitivity (%)");
+    lv_label_set_text(sensTitle, tr("Sensitivity (%)"));
     ctx->sensitivityBox = lvgl_sliderbox_create(ctx->content, 25, 300, 5, ctx->sensitivityPercent);
     lvgl_sliderbox_add_value_changed_cb(ctx->sensitivityBox, onSensitivityChanged, ctx);
 
@@ -110,7 +112,7 @@ void settingsViewCreate(Context* ctx) {
     lv_obj_t* invRow = makeSettingsRow(ctx->content);
     lv_obj_set_flex_align(invRow, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_t* invTitle = lv_label_create(invRow);
-    lv_label_set_text(invTitle, "Pointer direction");
+    lv_label_set_text(invTitle, tr("Pointer direction"));
     lv_obj_set_flex_grow(invTitle, 1);
     ctx->invertBtn = lv_btn_create(invRow);
     lv_obj_add_event_cb(ctx->invertBtn, onInvertClicked, LV_EVENT_CLICKED, ctx);
@@ -120,23 +122,23 @@ void settingsViewCreate(Context* ctx) {
     lv_obj_center(invertLabelObj);
 
     // Tilt-aware orientation
-    ctx->orientationSwitch = makeSettingsSwitch(ctx->content, "Tilt-aware orientation (use gravity)", ctx->useOrientation, onOrientationToggled, ctx);
+    ctx->orientationSwitch = makeSettingsSwitch(ctx->content, tr("Tilt-aware orientation (use gravity)"), ctx->useOrientation, onOrientationToggled, ctx);
 
     // Auto-clutch: freeze the pointer while the device is being repositioned.
     // Default-on for devices with no touch screen, where the manual clutch
     // (both click pads at once) can't be pressed.
-    ctx->autoClutchSwitch = makeSettingsSwitch(ctx->content, "Freeze pointer while repositioning", ctx->autoClutch, onAutoClutchToggled, ctx);
+    ctx->autoClutchSwitch = makeSettingsSwitch(ctx->content, tr("Freeze pointer while repositioning"), ctx->autoClutch, onAutoClutchToggled, ctx);
 
     // Re-calibrate
     ctx->calibrateBtn = lv_btn_create(ctx->content);
     lv_obj_t* calLabel = lv_label_create(ctx->calibrateBtn);
-    lv_label_set_text(calLabel, "Calibrate gyro");
+    lv_label_set_text(calLabel, tr("Calibrate gyro"));
     lv_obj_center(calLabel);
     lv_obj_add_event_cb(ctx->calibrateBtn, onCalibrateClicked, LV_EVENT_CLICKED, ctx);
 
     lv_obj_t* note = lv_label_create(ctx->content);
     lv_label_set_long_mode(note, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_width(note, LV_PCT(100));
-    lv_label_set_text(note, "Settings are saved automatically.");
+    lv_label_set_text(note, tr("Settings are saved automatically."));
     lv_obj_set_style_text_font(note, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
 }

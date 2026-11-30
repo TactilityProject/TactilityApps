@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(example)"
+msgstr "（サンプル）"
+
+msgid "+Bar"
+msgstr "+小節"
+
+msgid "Bar"
+msgstr "小節"
+
+msgid "Bar %d/%d"
+msgstr "小節 %d/%d"
+
+msgid "Can't open"
+msgstr "開けません"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Close without saving the song?"
+msgstr "保存せずに閉じますか？"
+
+msgid "Copy"
+msgstr "複製"
+
+msgid "Could not write"
+msgstr "書き込めません:"
+
+msgid "Del"
+msgstr "削除"
+
+msgid "Discard"
+msgstr "破棄"
+
+msgid "MUTE"
+msgstr "消音"
+
+msgid "Name of the song"
+msgstr "曲名"
+
+msgid "New song"
+msgstr "新しい曲"
+
+msgid "Not saved"
+msgstr "保存されていません"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as"
+msgstr "名前を付けて保存"
+
+msgid "Save the song before opening another?"
+msgstr "別の曲を開く前に保存しますか？"
+
+msgid "Unsaved changes"
+msgstr "未保存の変更"
+
+msgid "Untitled"
+msgstr "無題"
+
+msgid "Use letters, digits, '-' or '_' for the name."
+msgstr "名前には英数字、'-'、'_' を使ってください。"

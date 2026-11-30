@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include <lvgl_window_manager/dialog.h>
+
+#include <AppLocalisation.h>
 #include <webserver.h>
 
 #include <app/event.h>
@@ -254,7 +256,7 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Web Server");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Web Server"));
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onBackPressed, ctx);
 
     ctx->enableSwitch = lvgl_toolbar_add_switch_action(toolbar);
@@ -271,13 +273,13 @@ void createWidgets(lv_obj_t* parent, void* userData) {
 
     // The address, while the web server is enabled
     ctx->urlCard = createCard(wrapper);
-    lv_label_set_text(lv_label_create(ctx->urlCard), "Web server address");
+    lv_label_set_text(lv_label_create(ctx->urlCard), tr("Web server address"));
     ctx->urlLabel = lv_label_create(ctx->urlCard);
     lv_label_set_text(ctx->urlLabel, ctx->address.c_str());
     setHidden(ctx->urlCard, !ctx->settings.enabled);
 
     // The Wi-Fi mode, with the access point settings in access point mode
-    lv_label_set_text(lv_label_create(wrapper), "WiFi mode");
+    lv_label_set_text(lv_label_create(wrapper), tr("WiFi mode"));
     auto* wifiCard = createCard(wrapper);
     lv_obj_set_flex_align(wifiCard, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 
@@ -292,24 +294,24 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_all(ctx->wifiModeChips, 0, LV_STATE_DEFAULT);
     lv_obj_set_style_pad_column(ctx->wifiModeChips, 0, LV_STATE_DEFAULT);
     // In WebServerWifiMode order
-    addWifiModeChip(ctx, "Station");
-    addWifiModeChip(ctx, "Access point");
+    addWifiModeChip(ctx, tr("Station"));
+    addWifiModeChip(ctx, tr("Access point"));
     lvgl_grid_navigation_add(ctx->wifiModeChips);
 
     ctx->apGroup = createGroup(wifiCard);
-    auto* apOpenRow = createRow(ctx->apGroup, "Open network");
+    auto* apOpenRow = createRow(ctx->apGroup, tr("Open network"));
     ctx->apOpenSwitch = lv_switch_create(apOpenRow);
     if (ctx->settings.ap_open_network) {
         lv_obj_add_state(ctx->apOpenSwitch, LV_STATE_CHECKED);
     }
     lv_obj_add_event_cb(ctx->apOpenSwitch, onApOpenSwitch, LV_EVENT_VALUE_CHANGED, ctx);
 
-    ctx->apPasswordRow = createRow(ctx->apGroup, "Password");
+    ctx->apPasswordRow = createRow(ctx->apGroup, tr("Password"));
     ctx->apPasswordArea = createTextArea(ctx->apPasswordRow, ctx->settings.ap_password, WEBSERVER_AP_PASSWORD_MAX_LENGTH, true, onApPasswordChanged, ctx);
     updateVisibility(ctx);
 
     // Authentication, with the credentials while it's required
-    auto* authRow = createRow(wrapper, "Require authentication");
+    auto* authRow = createRow(wrapper, tr("Require authentication"));
     ctx->authSwitch = lv_switch_create(authRow);
     if (ctx->settings.auth_enabled) {
         lv_obj_add_state(ctx->authSwitch, LV_STATE_CHECKED);
@@ -317,9 +319,9 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_add_event_cb(ctx->authSwitch, onAuthSwitch, LV_EVENT_VALUE_CHANGED, ctx);
 
     ctx->authCard = createCard(wrapper);
-    auto* usernameRow = createRow(ctx->authCard, "Username");
+    auto* usernameRow = createRow(ctx->authCard, tr("Username"));
     ctx->usernameArea = createTextArea(usernameRow, ctx->settings.username, WEBSERVER_USERNAME_MAX_LENGTH, false, onCredentialChanged, ctx);
-    auto* passwordRow = createRow(ctx->authCard, "Password");
+    auto* passwordRow = createRow(ctx->authCard, tr("Password"));
     ctx->passwordArea = createTextArea(passwordRow, ctx->settings.password, WEBSERVER_PASSWORD_MAX_LENGTH, true, onCredentialChanged, ctx);
     setHidden(ctx->authCard, !ctx->settings.auth_enabled);
 
@@ -327,9 +329,9 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     lv_label_set_long_mode(info, LV_LABEL_LONG_WRAP);
     lv_obj_set_width(info, LV_PCT(100));
     lv_label_set_text(info,
-        "Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\n"
+        tr("Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\n"
         "Access point mode makes the device a WiFi network. Its password needs 8 to 63 characters, unless the network is open. "
-        "A change of these settings applies when the app closes.");
+        "A change of these settings applies when the app closes."));
 }
 
 // Called with the LVGL lock held. Only the toolbar, behind the dialog that tells the module isn't running.
@@ -339,7 +341,7 @@ void createEmptyWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Web Server");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Web Server"));
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onBackPressed, ctx);
 }
 
@@ -375,7 +377,7 @@ std::string getAddress(const WebServerSettings& settings) {
         device_put(wifiDevice);
     }
     if (ip[0] == '\0') {
-        return "Not connected";
+        return tr("Not connected");
     }
 
     std::string address = std::string("http://") + ip;
@@ -387,9 +389,9 @@ std::string getAddress(const WebServerSettings& settings) {
 
 /** @return false when the dialog could not be shown */
 bool showModuleMissingDialog(Context* ctx) {
-    static const char* const buttons[] = { "OK" };
-    return window_manager_alert_dialog(ctx->appInstanceId, "Web Server",
-        "The web server module is not running.\nInstall the Web Server package again or restart the device.", buttons, 1,
+    const char* const buttons[] = { tr("OK") };
+    return window_manager_alert_dialog(ctx->appInstanceId, tr("Web Server"),
+        tr("The web server module is not running.\nInstall the Web Server package again or restart the device."), buttons, 1,
         [](int32_t, void* userData) {
             auto* context = static_cast<Context*>(userData);
             task_event_group_signal(context->eventGroup, context->dialogBit);
@@ -445,6 +447,7 @@ void applyEnableRequest(Context* ctx, bool enabled) {
 }
 
 extern "C" int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.webserver");
     Context ctx {};
     ctx.appInstanceId = app_scheduler_current_app_id();
 

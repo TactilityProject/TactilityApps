@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(example)"
+msgstr "(Beispiel)"
+
+msgid "+Bar"
+msgstr "+Takt"
+
+msgid "Bar"
+msgstr "Takt"
+
+msgid "Bar %d/%d"
+msgstr "Takt %d/%d"
+
+msgid "Can't open"
+msgstr "Kann nicht geöffnet werden"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Close without saving the song?"
+msgstr "Ohne Speichern schließen?"
+
+msgid "Copy"
+msgstr "Kopie"
+
+msgid "Could not write"
+msgstr "Schreiben fehlgeschlagen:"
+
+msgid "Del"
+msgstr "Entf"
+
+msgid "Discard"
+msgstr "Verwerfen"
+
+msgid "MUTE"
+msgstr "STUMM"
+
+msgid "Name of the song"
+msgstr "Name des Songs"
+
+msgid "New song"
+msgstr "Neuer Song"
+
+msgid "Not saved"
+msgstr "Nicht gespeichert"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save as"
+msgstr "Speichern unter"
+
+msgid "Save the song before opening another?"
+msgstr "Song speichern, bevor ein anderer geöffnet wird?"
+
+msgid "Unsaved changes"
+msgstr "Ungespeicherte Änderungen"
+
+msgid "Untitled"
+msgstr "Unbenannt"
+
+msgid "Use letters, digits, '-' or '_' for the name."
+msgstr "Nur Buchstaben, Ziffern, '-' oder '_' im Namen."

@@ -18,8 +18,8 @@ struct CalendarSyncResult {
     std::vector<CalendarEvent> upcomingEvents;
     char upcomingWindowStart[17] {};
     char upcomingWindowEnd[17] {};
-    char fullError[96] {};
-    char upcomingError[96] {};
+    char fullError[192] {};
+    char upcomingError[192] {};
 };
 
 bool calendarSyncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync);

@@ -1,5 +1,7 @@
 #include "AirMouse.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl/lvgl.h>
 
 namespace {
@@ -76,6 +78,6 @@ void mainViewCreate(Context* ctx) {
     lv_obj_set_style_pad_column(row, gap, 0);
     lv_obj_set_scrollable(row, false);
 
-    ctx->leftClickBtn  = createClickPad(row, "Left", onLeftPressed, onLeftReleased, ctx);
-    ctx->rightClickBtn = createClickPad(row, "Right", onRightPressed, onRightReleased, ctx);
+    ctx->leftClickBtn  = createClickPad(row, tr("Left"), onLeftPressed, onLeftReleased, ctx);
+    ctx->rightClickBtn = createClickPad(row, tr("Right"), onRightPressed, onRightReleased, ctx);
 }

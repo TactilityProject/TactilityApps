@@ -15,10 +15,12 @@ list(FILTER JET_SOURCES EXCLUDE REGEX "(Example|Sample|Scene)\\.cpp$")
 # Scene.cpp is compiled through a wrapper that avoids its static constructor (see the wrapper)
 list(APPEND JET_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/JetWrappers/JetScene.cpp)
 
+set(L10N_DIR ../../../Libraries/AppLocalisation)
+
 tactility_component_register(
-    SRCS ${APP_SOURCES} ${JET_SOURCES} ${BLEEP_SOURCES}
-    INCLUDE_DIRS "Source" "${JET_DIR}" "${BLEEP_DIR}/Include"
-    REQUIRES TactilitySDK driver esp_driver_ppa esp_mm
+    SRCS ${APP_SOURCES} ${JET_SOURCES} ${BLEEP_SOURCES} ${L10N_DIR}/Source/AppLocalisation.c
+    INCLUDE_DIRS "Source" "${JET_DIR}" "${BLEEP_DIR}/Include" ${L10N_DIR}/Include $ENV{TACTILITY_SDK_PATH}/Modules/localisation-module/include
+    REQUIRES TactilitySDK driver esp_driver_ppa esp_mm localisation-module
 )
 
 # ESP-IDF sets COMPONENT_LIB; host (linux/macOS) builds name the library after the project.

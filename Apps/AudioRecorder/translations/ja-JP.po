@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete \"%s\"?"
+msgstr "「%s」を削除しますか？"
+
+msgid "Delete Recording?"
+msgstr "録音を削除しますか？"
+
+msgid "No recordings yet"
+msgstr "録音はまだありません"
+
+msgid "Pause"
+msgstr "一時停止"
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Ready to record"
+msgstr "録音できます"
+
+msgid "Record"
+msgstr "録音"
+
+msgid "Recorder"
+msgstr "レコーダー"
+
+msgid "Recording"
+msgstr "録音中"
+
+msgid "Recordings"
+msgstr "録音一覧"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Stop and Save"
+msgstr "停止して保存"
+
+msgid "Tap Record to make your first one"
+msgstr "「録音」をタップして最初の録音を"
+
+msgid "up to %s"
+msgstr "最大%s"

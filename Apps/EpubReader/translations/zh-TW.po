@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(Chapter content unavailable)"
+msgstr "（章節內容無法使用）"
+
+msgid "(Empty chapter)"
+msgstr "（空白章節）"
+
+msgid "Book"
+msgstr "書籍"
+
+msgid "Can't open"
+msgstr "無法開啟"
+
+msgid "Close book"
+msgstr "關閉書籍"
+
+msgid "Contents"
+msgstr "目錄"
+
+msgid "No books yet. Open an .epub or .txt file."
+msgstr "尚無書籍。請開啟 .epub 或 .txt 檔案。"
+
+msgid "Not enough memory to open the book"
+msgstr "記憶體不足，無法開啟書籍"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Open file"
+msgstr "開啟檔案"
+
+msgid "Opening..."
+msgstr "正在開啟..."
+
+msgid "PSRAM Required"
+msgstr "需要 PSRAM"
+
+msgid "Page %d of %d  -  %d%%"
+msgstr "第 %d 頁，共 %d 頁  -  %d%%"
+
+msgid "Table of Contents"
+msgstr "目錄"
+
+msgid "ePub Reader"
+msgstr "ePub 閱讀器"
+
+msgid "ePub Reader requires a device with PSRAM and cannot run on this hardware."
+msgstr "ePub 閱讀器需要具備 PSRAM 的裝置，無法在此硬體上執行。"

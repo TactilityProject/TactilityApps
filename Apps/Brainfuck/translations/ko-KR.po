@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Can't open the file selection"
+msgstr "파일 선택 창을 열 수 없음"
+
+msgid "Can't read the file (over 32 KB?)"
+msgstr "파일을 읽을 수 없음 (32 KB 초과?)"
+
+msgid "Can't save the file"
+msgstr "파일을 저장할 수 없음"
+
+msgid "Examples"
+msgstr "예제"
+
+msgid "Finished in %d cycles"
+msgstr "%d 사이클 만에 완료"
+
+msgid "Finished without output in %d cycles"
+msgstr "%d 사이클 만에 출력 없이 완료"
+
+msgid "Halted after %d cycles (infinite loop?)"
+msgstr "%d 사이클 후 중단됨 (무한 루프?)"
+
+msgid "New"
+msgstr "새로 만들기"
+
+msgid "Open"
+msgstr "열기"
+
+msgid "Output"
+msgstr "출력"
+
+msgid "Pointer overflow (>%d)"
+msgstr "포인터 오버플로 (>%d)"
+
+msgid "Pointer underflow (<0)"
+msgstr "포인터 언더플로 (<0)"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Save as..."
+msgstr "다른 이름으로 저장..."
+
+msgid "Saved"
+msgstr "저장됨"
+
+msgid "Too large to save (over 32 KB)"
+msgstr "너무 커서 저장할 수 없음 (32 KB 초과)"
+
+msgid "Type code here, or pick an example from the menu"
+msgstr "여기에 코드를 입력하거나 메뉴에서 예제를 선택"
+
+msgid "Type some code first"
+msgstr "먼저 코드를 입력하세요"
+
+msgid "Unmatched '[' at pos %d"
+msgstr "위치 %d의 '['에 짝이 없음"
+
+msgid "Unmatched ']' at pos %d"
+msgstr "위치 %d의 ']'에 짝이 없음"

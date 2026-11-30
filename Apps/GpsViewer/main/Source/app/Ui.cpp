@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Ui.h"
+
+#include <AppLocalisation.h>
 #include "Tabs.h"
 #include "Widgets.h"
 
@@ -39,7 +41,7 @@ enum TabIndex : int {
 };
 
 // Character arrays, not string pointers: the app loader leaves pointers in data tables unrelocated
-constexpr char TAB_NAMES[TAB_COUNT][9] = {"Position", "Sky", "Signal", "Status"};
+constexpr char TAB_NAMES[TAB_COUNT][9] = {tr_noop("Position"), tr_noop("Sky"), tr_noop("Signal"), tr_noop("Status")};
 
 enum class Overlay : uint8_t {
     None,
@@ -112,11 +114,11 @@ void updateHeader(UiState& ui) {
     const GnssSnapshot& s = ui.snapshot;
     const bool receiving = ui.status == SourceStatus::Receiving;
     const FixType fix = receiving ? s.fix : FixType::None;
-    char text[40];
+    char text[96];
     size_t length = 0;
     text[0] = '\0';
     if (ui.recording) {
-        length = static_cast<size_t>(snprintf(text, sizeof(text), "REC  "));
+        length = static_cast<size_t>(snprintf(text, sizeof(text), tr("REC  ")));
     }
     length += static_cast<size_t>(snprintf(text + length, sizeof(text) - length, "%s", fixText(fix)));
     if (fix != FixType::None && !std::isnan(s.hdop) && length < sizeof(text)) {
@@ -380,44 +382,44 @@ void onMenuItem(lv_event_t* event) {
 
 void openMenu(UiState& ui) {
     lv_obj_t* list = createOverlay(ui, Overlay::Menu, "GPS Viewer");
-    lv_obj_t* first = addOverlayItem(ui, list, "Reset max/average speed", onMenuItem, static_cast<uint32_t>(MenuItem::ResetSpeed));
-    char recordText[48];
+    lv_obj_t* first = addOverlayItem(ui, list, tr("Reset max/average speed"), onMenuItem, static_cast<uint32_t>(MenuItem::ResetSpeed));
+    char recordText[160];
     const bool canRecord = ui.context->dataDirectory[0] != '\0';
     if (ui.recording) {
-        snprintf(recordText, sizeof(recordText), "Stop recording (%lu lines)", static_cast<unsigned long>(ui.recordedLines));
+        snprintf(recordText, sizeof(recordText), tr("Stop recording (%lu lines)"), static_cast<unsigned long>(ui.recordedLines));
     } else if (canRecord) {
-        snprintf(recordText, sizeof(recordText), "Start recording");
+        snprintf(recordText, sizeof(recordText), tr("Start recording"));
     } else {
-        snprintf(recordText, sizeof(recordText), "No storage: can't record or save settings");
+        snprintf(recordText, sizeof(recordText), tr("No storage: can't record or save settings"));
     }
     lv_obj_t* recordItem = addOverlayItem(ui, list, recordText, onMenuItem, static_cast<uint32_t>(MenuItem::Recording));
     if (!ui.recording && !canRecord) {
         lv_obj_add_state(recordItem, LV_STATE_DISABLED);
     }
-    addOverlayItem(ui, list, ui.settings.nightMode ? "Night mode: off" : "Night mode: on", onMenuItem, static_cast<uint32_t>(MenuItem::NightMode));
-    addOverlayItem(ui, list, "Settings", onMenuItem, static_cast<uint32_t>(MenuItem::OpenSettings));
-    addOverlayItem(ui, list, "Exit", onMenuItem, static_cast<uint32_t>(MenuItem::Exit));
-    addOverlayItem(ui, list, "< Back", onMenuItem, static_cast<uint32_t>(MenuItem::Back));
+    addOverlayItem(ui, list, ui.settings.nightMode ? tr("Night mode: off") : tr("Night mode: on"), onMenuItem, static_cast<uint32_t>(MenuItem::NightMode));
+    addOverlayItem(ui, list, tr("Settings"), onMenuItem, static_cast<uint32_t>(MenuItem::OpenSettings));
+    addOverlayItem(ui, list, tr("Exit"), onMenuItem, static_cast<uint32_t>(MenuItem::Exit));
+    addOverlayItem(ui, list, tr("< Back"), onMenuItem, static_cast<uint32_t>(MenuItem::Back));
     if (first != nullptr) {
         lv_group_focus_obj(first);
     }
 }
 
 void settingText(const Settings& settings, SettingItem item, char* out, size_t outSize) {
-    static const char units[3][9] = {"Metric", "Imperial", "Nautical"};
-    static const char coordinates[3][18] = {"Degrees", "Deg. minutes", "Deg. min. seconds"};
+    static const char units[3][9] = {tr_noop("Metric"), tr_noop("Imperial"), tr_noop("Nautical")};
+    static const char coordinates[3][18] = {tr_noop("Degrees"), tr_noop("Deg. minutes"), tr_noop("Deg. min. seconds")};
     switch (item) {
         case SettingItem::Units:
-            snprintf(out, outSize, "Units: %s", units[static_cast<int>(settings.units)]);
+            snprintf(out, outSize, tr("Units: %s"), tr(units[static_cast<int>(settings.units)]));
             break;
         case SettingItem::Coordinates:
-            snprintf(out, outSize, "Coordinates: %s", coordinates[static_cast<int>(settings.coordinateFormat)]);
+            snprintf(out, outSize, tr("Coordinates: %s"), tr(coordinates[static_cast<int>(settings.coordinateFormat)]));
             break;
         case SettingItem::Night:
-            snprintf(out, outSize, "Night mode: %s", settings.nightMode ? "on" : "off");
+            snprintf(out, outSize, tr("Night mode: %s"), settings.nightMode ? tr("on") : tr("off"));
             break;
         case SettingItem::Back:
-            snprintf(out, outSize, "< Back");
+            snprintf(out, outSize, tr("< Back"));
             break;
     }
 }
@@ -444,7 +446,7 @@ void onSettingItem(lv_event_t* event) {
     if (item == SettingItem::Night) {
         ui->rebuildPending = true;
     }
-    char text[48];
+    char text[128];
     settingText(settings, item, text, sizeof(text));
     lv_obj_t* label = lv_obj_get_child(lv_event_get_current_target_obj(event), 0);
     if (label != nullptr) {
@@ -453,10 +455,10 @@ void onSettingItem(lv_event_t* event) {
 }
 
 void openSettings(UiState& ui) {
-    lv_obj_t* list = createOverlay(ui, Overlay::Settings, "Settings");
+    lv_obj_t* list = createOverlay(ui, Overlay::Settings, tr("Settings"));
     lv_obj_t* first = nullptr;
     for (int i = 0; i <= static_cast<int>(SettingItem::Back); i++) {
-        char text[48];
+        char text[128];
         settingText(ui.settings, static_cast<SettingItem>(i), text, sizeof(text));
         lv_obj_t* item = addOverlayItem(ui, list, text, onSettingItem, i);
         if (first == nullptr) {
@@ -708,7 +710,7 @@ void createTabStrip(UiState& ui) {
         lv_obj_remove_flag(button, LV_OBJ_FLAG_EVENT_BUBBLE);
         lv_obj_remove_flag(button, LV_OBJ_FLAG_GESTURE_BUBBLE);
         lv_obj_t* label = createLabel(button, FONT_SIZE_SMALL, theme.dim);
-        lv_label_set_text(label, TAB_NAMES[i]);
+        lv_label_set_text(label, tr(TAB_NAMES[i]));
         lv_obj_center(label);
         lv_obj_t* indicator = createBox(button);
         lv_obj_set_size(indicator, LV_PCT(70), 2);

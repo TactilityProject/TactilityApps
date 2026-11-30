@@ -1,5 +1,7 @@
 #include "AirMouse.h"
 
+#include <AppLocalisation.h>
+
 #include <tactility/drivers/i2c_controller.h>
 #include <tactility/file_ops.h>
 #include <tactility/log.h>
@@ -249,14 +251,14 @@ void onMotionTimer(lv_timer_t* t) {
     if (ctxReadMotion(ctx, &accel, &gyro) != ERROR_NONE) return;
 
     if (ctx->gyroLabel) {
-        char buf[48];
+        char buf[96];
         if (ctx->motion.isCalibrating()) {
-            lv_label_set_text(ctx->gyroLabel, "Keep still: calibrating...");
+            lv_label_set_text(ctx->gyroLabel, tr("Keep still: calibrating..."));
         } else if (ctx->motion.isAutoClutching()) {
-            lv_label_set_text(ctx->gyroLabel, "Repositioning - pointer frozen");
+            lv_label_set_text(ctx->gyroLabel, tr("Repositioning - pointer frozen"));
         } else {
             snprintf(buf, sizeof(buf), "bias:%.2f  %s", ctx->motion.biasMagnitude(),
-                     ctx->motion.orientationActive() ? "tilt-aware" : "fixed");
+                     ctx->motion.orientationActive() ? tr("tilt-aware") : tr("fixed"));
             lv_label_set_text(ctx->gyroLabel, buf);
         }
     }
@@ -600,10 +602,10 @@ void buildView(Context* ctx) {
     ctx->autoClutchSwitch  = nullptr;
 
     if (ctx->view == AirMouseView::Settings) {
-        ctx->toolbar = lvgl_toolbar_create(ctx->root, "Settings");
+        ctx->toolbar = lvgl_toolbar_create(ctx->root, tr("Settings"));
         lvgl_toolbar_set_nav_action(ctx->toolbar, LV_SYMBOL_LEFT, onBackClicked, ctx);
     } else {
-        ctx->toolbar = lvgl_toolbar_create(ctx->root, "Air Mouse");
+        ctx->toolbar = lvgl_toolbar_create(ctx->root, tr("Air Mouse"));
         ctx->switchWidget = lvgl_toolbar_add_switch_action(ctx->toolbar);
         if (ctx->isEnabled) lv_obj_add_state(ctx->switchWidget, LV_STATE_CHECKED);
         lv_obj_add_event_cb(ctx->switchWidget, onSwitchToggled, LV_EVENT_VALUE_CHANGED, ctx);
@@ -641,7 +643,7 @@ void buildView(Context* ctx) {
         lv_obj_set_scrollable(wrapperWidget, false);
         // Show error in a centered label
         lv_obj_t* errLabel = lv_label_create(wrapperWidget);
-        lv_label_set_text(errLabel, "No IMU found");
+        lv_label_set_text(errLabel, tr("No IMU found"));
         lv_obj_center(errLabel);
         return;
     }
@@ -714,7 +716,7 @@ bool airMouseInitBt(Context* ctx) {
     loadSettings(ctx);
     discoverImu(ctx);
     if (!ctx->imuDevice && !ctx->extI2cCtrl) {
-        LOG_W(TAG, "No IMU found");
+        LOG_W(TAG, tr("No IMU found"));
     }
 
     // ble0 is started for the process lifetime once enabled in the devicetree - just look it up,

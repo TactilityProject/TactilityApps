@@ -1,0 +1,21 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Could not set up the display. It may be unsupported, or memory is low."
+msgstr "Impossible d'initialiser l'écran : non pris en charge ou mémoire insuffisante."
+
+msgid "Error"
+msgstr "Erreur"
+
+msgid "No display device was found."
+msgstr "Aucun écran trouvé."
+
+msgid "Not enough memory to start the game."
+msgstr "Mémoire insuffisante pour lancer le jeu."
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Voidskim needs a keyboard, trackball or touch screen."
+msgstr "Voidskim nécessite un clavier, un trackball ou un écran tactile."

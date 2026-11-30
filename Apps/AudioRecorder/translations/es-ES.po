@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Delete \"%s\"?"
+msgstr "¿Eliminar \"%s\"?"
+
+msgid "Delete Recording?"
+msgstr "¿Eliminar grabación?"
+
+msgid "No recordings yet"
+msgstr "Aún no hay grabaciones"
+
+msgid "Pause"
+msgstr "Pausa"
+
+msgid "Play"
+msgstr "Reproducir"
+
+msgid "Ready to record"
+msgstr "Listo para grabar"
+
+msgid "Record"
+msgstr "Grabar"
+
+msgid "Recorder"
+msgstr "Grabadora"
+
+msgid "Recording"
+msgstr "Grabando"
+
+msgid "Recordings"
+msgstr "Grabaciones"
+
+msgid "Stop"
+msgstr "Parar"
+
+msgid "Stop and Save"
+msgstr "Parar y guardar"
+
+msgid "Tap Record to make your first one"
+msgstr "Toca Grabar para crear la primera"
+
+msgid "up to %s"
+msgstr "hasta %s"

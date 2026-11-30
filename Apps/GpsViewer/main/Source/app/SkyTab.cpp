@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Tabs.h"
+
+#include <AppLocalisation.h>
 #include "Widgets.h"
 
 #include <cmath>
@@ -46,7 +48,7 @@ void SkyTab::create(lv_obj_t* parent, const Theme& themeIn) {
     lv_obj_set_style_pad_left(sidebar, LV_DPX(8), LV_PART_MAIN);
     lv_obj_set_style_pad_row(sidebar, LV_DPX(4), LV_PART_MAIN);
 
-    createCaption(sidebar, themeIn, "Used / in view");
+    createCaption(sidebar, themeIn, tr("Used / in view"));
     totalLabel = createLabel(sidebar, FONT_SIZE_LARGE, themeIn.text);
     legend = createBox(sidebar);
     lv_obj_set_width(legend, LV_PCT(100));
@@ -204,7 +206,7 @@ void SkyTab::onDrawLegend(lv_event_t* event) {
         lv_area_t box = area;
         box.y1 = area.y1 + ((area.y2 - area.y1 + 1) - lineHeight) / 2;
         box.y2 = box.y1 + lineHeight;
-        drawText(layer, "No satellites", font, theme.dim, box, LV_TEXT_ALIGN_CENTER);
+        drawText(layer, tr("No satellites"), font, theme.dim, box, LV_TEXT_ALIGN_CENTER);
         return;
     }
     int pitch = lineHeight + 3;

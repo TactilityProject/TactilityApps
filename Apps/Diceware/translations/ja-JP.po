@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d days"
+msgstr "%d日"
+
+msgid "%d thousand years"
+msgstr "%d千年"
+
+msgid "%d years"
+msgstr "%d年"
+
+msgid "%u bits - %s to crack at 1 trillion guesses/s"
+msgstr "%uビット - 毎秒1兆回の推測で解読まで%s"
+
+msgid "%u words"
+msgstr "%u語"
+
+msgid "Can't read the word list"
+msgstr "単語リストを読み込めません"
+
+msgid "Diceware Info"
+msgstr "Dicewareについて"
+
+msgid "Roll"
+msgstr "振る"
+
+msgid "Rolling..."
+msgstr "抽選中..."
+
+msgid "The hardware random number generator can use the Wi-Fi radio to improve randomness. There's no need to connect to a Wi-Fi network for this to work."
+msgstr "ハードウェア乱数生成器はWi-Fi無線を使って乱数の質を高められます。Wi-Fiネットワークに接続する必要はありません。"
+
+msgid "over a million years"
+msgstr "100万年以上"
+
+msgid "under a day"
+msgstr "1日未満"

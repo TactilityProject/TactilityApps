@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "As I see it, yes."
+msgstr "依我看，是的。"
+
+msgid "Ask again later."
+msgstr "稍後再問。"
+
+msgid "Better not tell you now."
+msgstr "現在最好不告訴你。"
+
+msgid "Cannot predict now."
+msgstr "現在無法預測。"
+
+msgid "Concentrate and ask again."
+msgstr "集中精神再問一次。"
+
+msgid "Don't count on it."
+msgstr "別指望了。"
+
+msgid "It is certain."
+msgstr "毫無疑問。"
+
+msgid "It is decidedly so."
+msgstr "確實如此。"
+
+msgid "Magic 8-Ball"
+msgstr "神奇八號球"
+
+msgid "Most likely."
+msgstr "很有可能。"
+
+msgid "My reply is no."
+msgstr "我的回答是不。"
+
+msgid "My sources say no."
+msgstr "我的消息說不。"
+
+msgid "Outlook good."
+msgstr "前景不錯。"
+
+msgid "Outlook not so good."
+msgstr "前景不太好。"
+
+msgid "Reply hazy, try again."
+msgstr "答案模糊，再試一次。"
+
+msgid "Signs point to yes."
+msgstr "跡象表明是的。"
+
+msgid "Touch or Space to ask  Q to exit"
+msgstr "觸控或空白鍵提問  Q 結束"
+
+msgid "Touch the ball to ask"
+msgstr "觸控球體提問"
+
+msgid "Very doubtful."
+msgstr "非常可疑。"
+
+msgid "Without a doubt."
+msgstr "絕對沒錯。"
+
+msgid "Yes, definitely."
+msgstr "是的，一定。"
+
+msgid "Yes."
+msgstr "是。"
+
+msgid "You may rely on it."
+msgstr "你可以相信。"

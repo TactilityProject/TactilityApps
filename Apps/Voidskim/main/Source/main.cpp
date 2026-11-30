@@ -1,4 +1,6 @@
 #include "core/Game.h"
+
+#include <AppLocalisation.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <Bleep/AudioOutput.h>
@@ -52,8 +54,8 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
     check(app_event_subscribe(&subscription, &state.eventGroup) == ERROR_NONE);
     const WindowId window = window_manager_create(appInstanceId, [](lv_obj_t*, void*) {}, nullptr);
 
-    static const char* const buttons[] = { "OK" };
-    const error_t result = window_manager_alert_dialog(appInstanceId, "Error", message, buttons, 1, [](int32_t, void* userData) {
+    const char* const buttons[] = { tr("OK") };
+    const error_t result = window_manager_alert_dialog(appInstanceId, tr("Error"), message, buttons, 1, [](int32_t, void* userData) {
         auto* dialogState = static_cast<DialogState*>(userData);
         task_event_group_signal(&dialogState->eventGroup, dialogState->closedBit);
     }, &state);
@@ -124,7 +126,7 @@ struct GameTaskParams {
 static void runGame(GameTaskParams& params) {
     DisplayOutput output;
     if (!output.init(params.display, params.screen)) {
-        params.error = "Could not set up the display. It may be unsupported, or memory is low.";
+        params.error = tr("Could not set up the display. It may be unsupported, or memory is low.");
         output.shutdown();
         return;
     }
@@ -189,15 +191,16 @@ static void gameTask(void* arg) {
 extern "C" {
 
 int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.voidskim");
     AppInstanceId appInstanceId = app_scheduler_current_app_id();
 
     Device* display = nullptr;
     if (device_get_first_active_by_type(&DISPLAY_TYPE, &display) != ERROR_NONE) {
-        showErrorAndWait(appInstanceId, "No display device was found.");
+        showErrorAndWait(appInstanceId, tr("No display device was found."));
         return 0;
     }
     if (!device_exists_of_type(&KEYBOARD_TYPE) && !device_exists_of_type(&TOUCH_TYPE) && !device_exists_of_type(&TRACKBALL_TYPE)) {
-        showErrorAndWait(appInstanceId, "Voidskim needs a keyboard, trackball or touch screen.");
+        showErrorAndWait(appInstanceId, tr("Voidskim needs a keyboard, trackball or touch screen."));
         device_put(display);
         return 0;
     }
@@ -232,7 +235,7 @@ int main(int argc, char* argv[]) {
         vTaskDelete(task);
 #endif
     } else {
-        params.error = "Not enough memory to start the game.";
+        params.error = tr("Not enough memory to start the game.");
     }
     vSemaphoreDelete(params.done);
     device_put(display);

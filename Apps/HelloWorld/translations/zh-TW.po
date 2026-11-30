@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Hello World"
+msgstr "你好世界"
+
+msgid "Hello, world!"
+msgstr "你好，世界！"

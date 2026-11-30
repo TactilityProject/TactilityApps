@@ -1,5 +1,7 @@
 #include "TwoEleven.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <app/event.h>
 #include <app/scheduler.h>
@@ -12,6 +14,7 @@
 extern "C" {
 
 int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.twoeleven");
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
 
     Context ctx {};

@@ -1,0 +1,174 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s; upcoming report failed: %s%s"
+msgstr "%s；近期行程查詢失敗：%s%s"
+
+msgid "; cache not saved."
+msgstr "；快取未儲存。"
+
+msgid "Agenda incomplete"
+msgstr "行程不完整"
+
+msgid "Agenda rebuilt"
+msgstr "行程已重建"
+
+msgid "Agenda unavailable"
+msgstr "行程無法使用"
+
+msgid "Agenda updated; full refresh failed: %s%s"
+msgstr "行程已更新；完整重新整理失敗：%s%s"
+
+msgid "Agenda uses previous report"
+msgstr "行程沿用上次結果"
+
+msgid "App storage is unavailable; settings cannot be saved."
+msgstr "應用程式儲存空間無法使用；無法儲存設定。"
+
+msgid "Back to month"
+msgstr "返回月檢視"
+
+msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
+msgstr "快取的行程未涵蓋目前 30 天。請同步更新。"
+
+msgid "Cached Agenda window expired. Sync to refresh."
+msgstr "快取的行程已過期。請同步更新。"
+
+msgid "CalDAV authentication failed or access was denied."
+msgstr "CalDAV 驗證失敗或存取遭拒。"
+
+msgid "CalDAV password"
+msgstr "CalDAV 密碼"
+
+msgid "CalDAV server returned HTTP %d."
+msgstr "CalDAV 伺服器回傳 HTTP %d。"
+
+msgid "CalDAV username"
+msgstr "CalDAV 使用者名稱"
+
+msgid "Calendar"
+msgstr "行事曆"
+
+msgid "Calendar changed. Sync to load its events."
+msgstr "行事曆已變更。請同步以載入行程。"
+
+msgid "Calendar data unavailable. Sync to download the calendar."
+msgstr "沒有行事曆資料。請同步下載。"
+
+msgid "Calendar downloaded, but its local cache could not be saved."
+msgstr "行事曆已下載，但無法儲存本機快取。"
+
+msgid "Calendar response exceeds the 512 KB limit."
+msgstr "行事曆回應超過 512 KB 上限。"
+
+msgid "Calendar settings could not be loaded completely."
+msgstr "行事曆設定未能完整載入。"
+
+msgid "Calendar settings saved."
+msgstr "行事曆設定已儲存。"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Configure a CalDAV calendar to get started."
+msgstr "請先設定 CalDAV 行事曆。"
+
+msgid "Could not create the CalDAV request."
+msgstr "無法建立 CalDAV 要求。"
+
+msgid "Could not create the HTTPS connection."
+msgstr "無法建立 HTTPS 連線。"
+
+msgid "Could not create the full-calendar CalDAV request."
+msgstr "無法建立完整行事曆的 CalDAV 要求。"
+
+msgid "Could not format the sync date range."
+msgstr "無法產生同步日期範圍。"
+
+msgid "Could not locate app storage; settings were not saved."
+msgstr "找不到應用程式儲存空間；設定未儲存。"
+
+msgid "Could not open app storage; settings were not saved."
+msgstr "無法開啟儲存空間；設定未儲存。"
+
+msgid "Could not read calendar settings."
+msgstr "無法讀取行事曆設定。"
+
+msgid "Could not read the device clock."
+msgstr "無法讀取裝置時鐘。"
+
+msgid "Could not start the Agenda coverage timer."
+msgstr "無法啟動行程計時器。"
+
+msgid "Downloaded %zu calendar events."
+msgstr "已下載 %zu 個行程。"
+
+msgid "Enter a valid HTTPS calendar collection URL in Settings."
+msgstr "請在設定中輸入有效的 HTTPS 行事曆網址。"
+
+msgid "HTTPS calendar URL"
+msgstr "HTTPS 行事曆網址"
+
+msgid "Loaded %zu cached events. Sync to update."
+msgstr "已載入 %zu 個快取行程。同步以更新。"
+
+msgid "No events found in the next 30 days."
+msgstr "未來 30 天沒有行程。"
+
+msgid "No events found; some recurring events could not be expanded."
+msgstr "找不到行程；部分重複行程無法展開。"
+
+msgid "No events scheduled for this day."
+msgstr "當天沒有行程。"
+
+msgid "Password"
+msgstr "密碼"
+
+msgid "Ready to sync the full calendar."
+msgstr "可以同步完整行事曆。"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Saved calendar cache is invalid; sync to refresh."
+msgstr "已儲存的快取無效；請同步更新。"
+
+msgid "Selected day"
+msgstr "所選日期"
+
+msgid "Set the device clock before syncing."
+msgstr "同步前請設定裝置時鐘。"
+
+msgid "Set the device clock to view the Agenda."
+msgstr "請設定裝置時鐘以檢視行程。"
+
+msgid "Some cached events cannot be calculated. Sync may be needed."
+msgstr "部分快取行程無法計算，可能需要同步。"
+
+msgid "Some recurring events could not be expanded."
+msgstr "部分重複行程無法展開。"
+
+msgid "Sync discarded because calendar settings changed."
+msgstr "行事曆設定已變更，本次同步已捨棄。"
+
+msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "同步失敗。請檢查 Wi-Fi、網址和 HTTPS 憑證。"
+
+msgid "Syncing CalDAV calendar..."
+msgstr "正在同步行事曆..."
+
+msgid "The full-calendar response is incomplete or invalid."
+msgstr "完整行事曆回應不完整或無效。"
+
+msgid "The upcoming-events response is incomplete or invalid."
+msgstr "近期行程回應不完整或無效。"
+
+msgid "This firmware has no HTTPS certificate bundle."
+msgstr "此韌體不含 HTTPS 憑證包。"
+
+msgid "Use your CalDAV calendar collection URL."
+msgstr "請使用 CalDAV 行事曆集合網址。"
+
+msgid "Username"
+msgstr "使用者名稱"

@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "最高"
+
+msgid "GAME OVER!"
+msgstr "遊戲結束！"
+
+msgid "How to Play"
+msgstr "玩法說明"
+
+msgid "NEW HIGH SCORE!"
+msgstr "新紀錄！"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "SCORE"
+msgstr "得分"
+
+msgid "Swipe or use arrow keys to move tiles.\nTiles with the same number merge.\nReach 2048 to win!"
+msgstr "滑動或使用方向鍵移動方塊。\n相同數字的方塊會合併。\n達到 2048 即獲勝！"
+
+msgid "YOU WIN!"
+msgstr "你贏了！"

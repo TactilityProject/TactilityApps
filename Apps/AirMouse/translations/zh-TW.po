@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Air Mouse"
+msgstr "空中滑鼠"
+
+msgid "Calibrate gyro"
+msgstr "校正陀螺儀"
+
+msgid "Freeze pointer while repositioning"
+msgstr "重新定位時凍結指標"
+
+msgid "Inv:X"
+msgstr "反轉:X"
+
+msgid "Inv:XY"
+msgstr "反轉:XY"
+
+msgid "Inv:Y"
+msgstr "反轉:Y"
+
+msgid "Inv:off"
+msgstr "反轉:關"
+
+msgid "Keep still: calibrating..."
+msgstr "請保持靜止：校正中..."
+
+msgid "Left"
+msgstr "左鍵"
+
+msgid "No IMU found"
+msgstr "找不到 IMU"
+
+msgid "Pointer direction"
+msgstr "指標方向"
+
+msgid "Repositioning - pointer frozen"
+msgstr "重新定位 - 指標已凍結"
+
+msgid "Right"
+msgstr "右鍵"
+
+msgid "Sensitivity (%)"
+msgstr "靈敏度 (%)"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Settings are saved automatically."
+msgstr "設定會自動儲存。"
+
+msgid "Tilt-aware orientation (use gravity)"
+msgstr "傾斜感知方向（使用重力）"
+
+msgid "bias:--"
+msgstr "零偏:--"
+
+msgid "fixed"
+msgstr "固定"
+
+msgid "tilt-aware"
+msgstr "傾斜感知"

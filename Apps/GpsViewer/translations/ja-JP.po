@@ -1,0 +1,216 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "  %02d:%02d local"
+msgstr "  現地 %02d:%02d"
+
+msgid "2D FIX"
+msgstr "2D測位"
+
+msgid "3D FIX"
+msgstr "3D測位"
+
+msgid "< Back"
+msgstr "< 戻る"
+
+msgid "Alt %s MSL"
+msgstr "高度 %s（海抜）"
+
+msgid "Alt --"
+msgstr "高度 --"
+
+msgid "Avg SNR (used) %d dB-Hz   %d used / %d in view"
+msgstr "平均SNR（使用）%d dB-Hz   使用%d / 可視%d"
+
+msgid "Avg SNR (used) --   %d used / %d in view"
+msgstr "平均SNR（使用）--   使用%d / 可視%d"
+
+msgid "Coordinates"
+msgstr "座標"
+
+msgid "Coordinates: %s"
+msgstr "座標: %s"
+
+msgid "Course %d° %s"
+msgstr "進路 %d° %s"
+
+msgid "Deg. min. seconds"
+msgstr "度分秒"
+
+msgid "Deg. minutes"
+msgstr "度分"
+
+msgid "Degrees"
+msgstr "度"
+
+msgid "Excellent"
+msgstr "非常に良い"
+
+msgid "Exit"
+msgstr "終了"
+
+msgid "Fair"
+msgstr "やや悪い"
+
+msgid "GPS receiver stopped"
+msgstr "GPS受信機が停止しました"
+
+msgid "Good"
+msgstr "良い"
+
+msgid "Ideal"
+msgstr "理想的"
+
+msgid "If this takes long, check the receiver in the GPS settings."
+msgstr "時間がかかる場合はGPS設定で受信機を確認してください。"
+
+msgid "Imperial"
+msgstr "ヤード・ポンド法"
+
+msgid "Lat --"
+msgstr "緯度 --"
+
+msgid "Location is off"
+msgstr "位置情報がオフです"
+
+msgid "Lon --"
+msgstr "経度 --"
+
+msgid "Max %s\nAvg %s"
+msgstr "最高 %s\n平均 %s"
+
+msgid "Max %s | Avg %s"
+msgstr "最高 %s | 平均 %s"
+
+msgid "Metric"
+msgstr "メートル法"
+
+msgid "Moderate"
+msgstr "普通"
+
+msgid "NO FIX"
+msgstr "未測位"
+
+msgid "Nautical"
+msgstr "海里法"
+
+msgid "Night mode: %s"
+msgstr "ナイトモード: %s"
+
+msgid "Night mode: off"
+msgstr "ナイトモード: オフ"
+
+msgid "Night mode: on"
+msgstr "ナイトモード: オン"
+
+msgid "No GPS receiver"
+msgstr "GPS受信機がありません"
+
+msgid "No satellites"
+msgstr "衛星なし"
+
+msgid "No satellites in view"
+msgstr "可視衛星がありません"
+
+msgid "No storage: can't record or save settings"
+msgstr "保存先がなく、記録も設定保存もできません"
+
+msgid "Open settings"
+msgstr "設定を開く"
+
+msgid "Polar day"
+msgstr "白夜"
+
+msgid "Polar night"
+msgstr "極夜"
+
+msgid "Poor"
+msgstr "悪い"
+
+msgid "Position"
+msgstr "位置"
+
+msgid "REC  "
+msgstr "REC  "
+
+msgid "Receiver: %s"
+msgstr "受信機: %s"
+
+msgid "Receiver: unknown"
+msgstr "受信機: 不明"
+
+msgid "Reset max/average speed"
+msgstr "最高/平均速度をリセット"
+
+msgid "Rise %02d:%02d"
+msgstr "日の出 %02d:%02d"
+
+msgid "Satellites used / in view"
+msgstr "使用 / 可視衛星数"
+
+msgid "Set %02d:%02d"
+msgstr "日の入 %02d:%02d"
+
+msgid "Set one up in Tactility's GPS settings."
+msgstr "TactilityのGPS設定で追加してください。"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Signal"
+msgstr "信号"
+
+msgid "Sky"
+msgstr "天空"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Start recording"
+msgstr "記録を開始"
+
+msgid "Starting GPS receiver..."
+msgstr "GPS受信機を起動中..."
+
+msgid "Status"
+msgstr "状態"
+
+msgid "Stop recording (%lu lines)"
+msgstr "記録を停止（%lu行）"
+
+msgid "Sun --"
+msgstr "太陽 --"
+
+msgid "Time --"
+msgstr "時刻 --"
+
+msgid "Time to first fix"
+msgstr "初回測位時間"
+
+msgid "Turn it on in Tactility's location settings."
+msgstr "Tactilityの位置情報設定でオンにしてください。"
+
+msgid "Units: %s"
+msgstr "単位: %s"
+
+msgid "Used / in view"
+msgstr "使用 / 可視"
+
+msgid "Waiting for it to come back..."
+msgstr "復帰を待っています..."
+
+msgid "est."
+msgstr "推定"
+
+msgid "off"
+msgstr "オフ"
+
+msgid "on"
+msgstr "オン"
+
+msgid "searching %s"
+msgstr "検索中 %s"
+
+msgid "since app start"
+msgstr "アプリ起動から"

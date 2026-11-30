@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "RECORD"
+
+msgid "Easy"
+msgstr "Facile"
+
+msgid "GAME OVER!"
+msgstr "PARTIE TERMINÉE !"
+
+msgid "Hard"
+msgstr "Difficile"
+
+msgid "Hell"
+msgstr "Enfer"
+
+msgid "How to Play"
+msgstr "Comment jouer"
+
+msgid "LENGTH"
+msgstr "LONGUEUR"
+
+msgid "Medium"
+msgstr "Moyen"
+
+msgid "NEW HIGH SCORE!"
+msgstr "NOUVEAU RECORD !"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "SCORE"
+msgstr "SCORE"
+
+msgid "SCORE: %u"
+msgstr "SCORE : %u"
+
+msgid "Snake"
+msgstr "Serpent"
+
+msgid "Swipe or use arrow keys to change direction.\nEat food to grow longer.\nDon't hit yourself!"
+msgstr "Glissez ou utilisez les flèches pour changer de direction.\nMangez pour grandir.\nNe vous mordez pas !"

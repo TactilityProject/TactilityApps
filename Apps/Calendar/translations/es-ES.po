@@ -1,0 +1,174 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s; upcoming report failed: %s%s"
+msgstr "%s; falló el informe de próximos eventos: %s%s"
+
+msgid "; cache not saved."
+msgstr "; caché no guardada."
+
+msgid "Agenda incomplete"
+msgstr "Agenda incompleta"
+
+msgid "Agenda rebuilt"
+msgstr "Agenda reconstruida"
+
+msgid "Agenda unavailable"
+msgstr "Agenda no disponible"
+
+msgid "Agenda updated; full refresh failed: %s%s"
+msgstr "Agenda actualizada; falló la recarga completa: %s%s"
+
+msgid "Agenda uses previous report"
+msgstr "La agenda usa el informe anterior"
+
+msgid "App storage is unavailable; settings cannot be saved."
+msgstr "Sin almacenamiento; no se pueden guardar ajustes."
+
+msgid "Back to month"
+msgstr "Volver al mes"
+
+msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
+msgstr "La agenda guardada no cubre los próximos 30 días. Sincroniza."
+
+msgid "Cached Agenda window expired. Sync to refresh."
+msgstr "La agenda guardada caducó. Sincroniza."
+
+msgid "CalDAV authentication failed or access was denied."
+msgstr "Fallo de autenticación CalDAV o acceso denegado."
+
+msgid "CalDAV password"
+msgstr "Contraseña CalDAV"
+
+msgid "CalDAV server returned HTTP %d."
+msgstr "El servidor CalDAV devolvió HTTP %d."
+
+msgid "CalDAV username"
+msgstr "Usuario CalDAV"
+
+msgid "Calendar"
+msgstr "Calendario"
+
+msgid "Calendar changed. Sync to load its events."
+msgstr "Calendario cambiado. Sincroniza para cargar los eventos."
+
+msgid "Calendar data unavailable. Sync to download the calendar."
+msgstr "Sin datos. Sincroniza para descargar el calendario."
+
+msgid "Calendar downloaded, but its local cache could not be saved."
+msgstr "Calendario descargado, pero no se guardó la caché."
+
+msgid "Calendar response exceeds the 512 KB limit."
+msgstr "La respuesta supera el límite de 512 KB."
+
+msgid "Calendar settings could not be loaded completely."
+msgstr "Los ajustes no se cargaron por completo."
+
+msgid "Calendar settings saved."
+msgstr "Ajustes guardados."
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Configure a CalDAV calendar to get started."
+msgstr "Configura un calendario CalDAV para empezar."
+
+msgid "Could not create the CalDAV request."
+msgstr "No se pudo crear la solicitud CalDAV."
+
+msgid "Could not create the HTTPS connection."
+msgstr "No se pudo crear la conexión HTTPS."
+
+msgid "Could not create the full-calendar CalDAV request."
+msgstr "No se pudo crear la solicitud CalDAV completa."
+
+msgid "Could not format the sync date range."
+msgstr "No se pudo formatear el rango de fechas."
+
+msgid "Could not locate app storage; settings were not saved."
+msgstr "No se encontró el almacenamiento; no se guardó."
+
+msgid "Could not open app storage; settings were not saved."
+msgstr "No se pudo abrir el almacenamiento; no se guardó."
+
+msgid "Could not read calendar settings."
+msgstr "No se pudieron leer los ajustes."
+
+msgid "Could not read the device clock."
+msgstr "No se pudo leer el reloj."
+
+msgid "Could not start the Agenda coverage timer."
+msgstr "No se pudo iniciar el temporizador de agenda."
+
+msgid "Downloaded %zu calendar events."
+msgstr "%zu eventos descargados."
+
+msgid "Enter a valid HTTPS calendar collection URL in Settings."
+msgstr "Introduce en Ajustes una URL HTTPS de calendario válida."
+
+msgid "HTTPS calendar URL"
+msgstr "URL HTTPS del calendario"
+
+msgid "Loaded %zu cached events. Sync to update."
+msgstr "%zu eventos en caché. Sincroniza para actualizar."
+
+msgid "No events found in the next 30 days."
+msgstr "No hay eventos en los próximos 30 días."
+
+msgid "No events found; some recurring events could not be expanded."
+msgstr "Sin eventos; no se pudieron expandir algunos recurrentes."
+
+msgid "No events scheduled for this day."
+msgstr "No hay eventos este día."
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Ready to sync the full calendar."
+msgstr "Listo para sincronizar el calendario."
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Saved calendar cache is invalid; sync to refresh."
+msgstr "La caché no es válida; sincroniza."
+
+msgid "Selected day"
+msgstr "Día seleccionado"
+
+msgid "Set the device clock before syncing."
+msgstr "Ajusta el reloj antes de sincronizar."
+
+msgid "Set the device clock to view the Agenda."
+msgstr "Ajusta el reloj para ver la agenda."
+
+msgid "Some cached events cannot be calculated. Sync may be needed."
+msgstr "Algunos eventos no se pueden calcular. Quizá haya que sincronizar."
+
+msgid "Some recurring events could not be expanded."
+msgstr "No se pudieron expandir algunos eventos recurrentes."
+
+msgid "Sync discarded because calendar settings changed."
+msgstr "Sincronización descartada: cambiaron los ajustes."
+
+msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "Error al sincronizar. Revisa Wi-Fi, URL y certificado."
+
+msgid "Syncing CalDAV calendar..."
+msgstr "Sincronizando calendario..."
+
+msgid "The full-calendar response is incomplete or invalid."
+msgstr "La respuesta completa está incompleta o no es válida."
+
+msgid "The upcoming-events response is incomplete or invalid."
+msgstr "La respuesta de próximos eventos no es válida."
+
+msgid "This firmware has no HTTPS certificate bundle."
+msgstr "Este firmware no incluye certificados HTTPS."
+
+msgid "Use your CalDAV calendar collection URL."
+msgstr "Usa la URL de tu calendario CalDAV."
+
+msgid "Username"
+msgstr "Usuario"

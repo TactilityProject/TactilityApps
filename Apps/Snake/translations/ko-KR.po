@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "최고"
+
+msgid "Easy"
+msgstr "쉬움"
+
+msgid "GAME OVER!"
+msgstr "게임 오버!"
+
+msgid "Hard"
+msgstr "어려움"
+
+msgid "Hell"
+msgstr "지옥"
+
+msgid "How to Play"
+msgstr "게임 방법"
+
+msgid "LENGTH"
+msgstr "길이"
+
+msgid "Medium"
+msgstr "보통"
+
+msgid "NEW HIGH SCORE!"
+msgstr "최고 기록 경신!"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "SCORE"
+msgstr "점수"
+
+msgid "SCORE: %u"
+msgstr "점수: %u"
+
+msgid "Snake"
+msgstr "스네이크"
+
+msgid "Swipe or use arrow keys to change direction.\nEat food to grow longer.\nDon't hit yourself!"
+msgstr "밀거나 화살표 키로 방향을 바꾸세요.\n먹이를 먹으면 길어집니다.\n자기 몸에 부딪히지 마세요!"

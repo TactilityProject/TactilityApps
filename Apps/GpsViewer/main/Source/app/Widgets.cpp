@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Widgets.h"
 
+#include <AppLocalisation.h>
+
 #include <cmath>
 #include <cstring>
 
@@ -390,7 +392,7 @@ lv_color_t fixColor(FixType fix, const Theme& theme) {
 }
 
 const char* fixText(FixType fix) {
-    return fix == FixType::Fix3d ? "3D FIX" : (fix == FixType::Fix2d ? "2D FIX" : "NO FIX");
+    return fix == FixType::Fix3d ? tr("3D FIX") : (fix == FixType::Fix2d ? tr("2D FIX") : tr("NO FIX"));
 }
 
 const char* systemShortName(GnssSystem system) {
