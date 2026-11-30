@@ -764,6 +764,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_width(context->statusLabel, LV_PCT(100));
     lv_label_set_long_mode(context->statusLabel, LV_LABEL_LONG_MODE_WRAP);
     lv_obj_set_style_text_font(context->statusLabel, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
+    lv_obj_set_style_pad_hor(context->statusLabel, 6, 0);
     lv_label_set_text(context->statusLabel, context->status);
     if (context->status[0] == '\0') {
         lv_obj_add_flag(context->statusLabel, LV_OBJ_FLAG_HIDDEN);

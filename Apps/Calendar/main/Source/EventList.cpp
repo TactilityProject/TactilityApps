@@ -64,8 +64,8 @@ void addRow(lv_obj_t* list, const CalendarEvent& event) {
     lv_obj_set_style_border_opa(row, LV_OPA_20, LV_PART_MAIN);
 
     lv_obj_t* timeLabel = addLabel(row, allDay ? tr("all day") : time, FONT_SIZE_SMALL);
-    // Wide enough for "00:00", so that the titles line up.
-    lv_obj_set_width(timeLabel, static_cast<int32_t>(lvgl_get_text_font_height(FONT_SIZE_SMALL)) * 3);
+    // Wide enough for "00:00" and "all day", so that the titles line up.
+    lv_obj_set_width(timeLabel, static_cast<int32_t>(lvgl_get_text_font_height(FONT_SIZE_SMALL)) * 7 / 2);
 
     lv_obj_t* texts = addBox(row, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_grow(texts, 1);
