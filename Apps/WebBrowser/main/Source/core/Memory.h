@@ -44,6 +44,8 @@ struct ExternalAllocator {
     }
 
     bool operator==(const ExternalAllocator&) const { return true; }
+    // Not synthesised from == before C++20, which the PC builds don't use
+    bool operator!=(const ExternalAllocator&) const { return false; }
 };
 
 using String = std::basic_string<char, std::char_traits<char>, ExternalAllocator<char>>;
