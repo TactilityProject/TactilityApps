@@ -120,7 +120,10 @@ void Fetcher::fetch(const FetchRequest& request, FetchResult& result) {
         if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
             const char* location = http_client_get_header(client, "location");
             url = rss::resolveUrl(url, location != nullptr ? location : "");
-            if (url.empty()) break;
+            if (url.empty()) {
+                result.error = tr("Bad redirect");
+                break;
+            }
             continue;
         }
         if (status != 200) {
@@ -138,20 +141,21 @@ void Fetcher::fetch(const FetchRequest& request, FetchResult& result) {
         char buffer[1024];
         size_t total = 0;
         int count = 0;
-        // For the log, when what arrived is not a feed
-        char start[65] = {};
         while (!cancelled && !parser.isFull() && total < MAX_BYTES &&
             (count = http_client_read(client, buffer, sizeof(buffer))) > 0) {
-            if (total == 0) memcpy(start, buffer, count < 64 ? count : 64);
             parser.feed(buffer, count);
             total += count;
         }
         if (count < 0) {
             result.error = describe(http_client_get_failure(client));
+        } else if (total >= MAX_BYTES && count > 0 && !parser.isFull()) {
+            // Part of the list would replace the saved one, and lose what was read
+            result.error = tr("Feed is too large");
         } else if (!parser.isFeed()) {
             const char* type = http_client_get_header(client, "content-type");
-            LOG_W(TAG, "Not a feed: %s, type %s, %u bytes, starts with: %s", url.c_str(),
-                type != nullptr ? type : "?", static_cast<unsigned>(total), start);
+            // Not the address or the content: either can hold a private token
+            LOG_W(TAG, "Not a feed: source %u, type %s, %u bytes", static_cast<unsigned>(request.sourceId),
+                type != nullptr ? type : "?", static_cast<unsigned>(total));
             result.error = tr("No RSS or Atom data (%s bytes)");
             fill(result.error, std::to_string(total));
         } else {

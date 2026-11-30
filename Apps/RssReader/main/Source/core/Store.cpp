@@ -2,6 +2,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <sys/stat.h>
 
 namespace rss {
 
@@ -39,6 +40,16 @@ bool readRecord(FILE* file, std::vector<std::string>& fields) {
     return any;
 }
 
+/** Where the old file is while its replacement is put in place */
+constexpr const char* OLD_SUFFIX = ".old";
+
+/** Opens for reading, after restoring the old file when a replacement was interrupted */
+FILE* openStored(const std::string& path) {
+    struct stat info {};
+    if (stat(path.c_str(), &info) != 0) rename((path + OLD_SUFFIX).c_str(), path.c_str());
+    return fopen(path.c_str(), "rb");
+}
+
 /** Writes through a temporary file, so that a failure keeps the old one */
 template <typename Write>
 bool replaceFile(const std::string& path, Write write) {
@@ -51,9 +62,20 @@ bool replaceFile(const std::string& path, Write write) {
         ::remove(temporary.c_str());
         return false;
     }
-    // FAT can't rename onto an existing file
-    ::remove(path.c_str());
-    return rename(temporary.c_str(), path.c_str()) == 0;
+    // FAT can't rename onto an existing file, so the old one moves aside until the new one is in place
+    const auto old = path + OLD_SUFFIX;
+    struct stat info {};
+    const bool existed = stat(path.c_str(), &info) == 0;
+    if (existed) {
+        ::remove(old.c_str());
+        if (rename(path.c_str(), old.c_str()) != 0) return false;
+    }
+    if (rename(temporary.c_str(), path.c_str()) != 0) {
+        if (existed) rename(old.c_str(), path.c_str());
+        return false;
+    }
+    if (existed) ::remove(old.c_str());
+    return true;
 }
 
 }
@@ -65,8 +87,10 @@ std::string Store::itemsPath(uint32_t id) const {
 void Store::load(const std::string& path) {
     directory = path;
     sources.clear();
+    // Without a directory nothing is stored: the paths would otherwise be in the root of the file system
+    if (directory.empty()) return;
     std::vector<std::string> fields;
-    FILE* file = fopen((directory + "/feeds.tsv").c_str(), "rb");
+    FILE* file = openStored(directory + "/feeds.tsv");
     if (file == nullptr) return;
     while (sources.size() < MAX_FEEDS && readRecord(file, fields)) {
         if (fields.size() < 4) continue;
@@ -80,7 +104,7 @@ void Store::load(const std::string& path) {
     fclose(file);
 
     for (auto& source : sources) {
-        file = fopen(itemsPath(source.id).c_str(), "rb");
+        file = openStored(itemsPath(source.id));
         if (file == nullptr) continue;
         while (source.items.size() < MAX_ITEMS && readRecord(file, fields)) {
             if (fields.size() < 7) continue;
@@ -101,6 +125,7 @@ void Store::load(const std::string& path) {
 }
 
 bool Store::saveSources() const {
+    if (directory.empty()) return false;
     return replaceFile(directory + "/feeds.tsv", [this](FILE* file) {
         for (const auto& source : sources) {
             fprintf(file, "%u\t%d\t%s\t%s\n", static_cast<unsigned>(source.id), source.enabled ? 1 : 0,
@@ -110,6 +135,7 @@ bool Store::saveSources() const {
 }
 
 bool Store::saveItems(const Source& source) const {
+    if (directory.empty()) return false;
     return replaceFile(itemsPath(source.id), [&source](FILE* file) {
         for (const auto& item : source.items) {
             fprintf(file, "%d\t%lld\t%s\t%s\t%s\t%s\t%s\n", item.read ? 1 : 0, static_cast<long long>(item.date),
@@ -141,7 +167,11 @@ Source& Store::add(const std::string& name, const std::string& url) {
 void Store::remove(uint32_t id) {
     for (size_t i = 0; i < sources.size(); i++) {
         if (sources[i].id == id) {
-            ::remove(itemsPath(id).c_str());
+            if (!directory.empty()) {
+                ::remove(itemsPath(id).c_str());
+                // A leftover copy would otherwise come back for a new feed with this id
+                ::remove((itemsPath(id) + OLD_SUFFIX).c_str());
+            }
             sources.erase(sources.begin() + i);
             return;
         }

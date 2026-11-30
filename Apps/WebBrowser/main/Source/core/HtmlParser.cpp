@@ -130,6 +130,26 @@ std::string lowercase(std::string text) {
     return text;
 }
 
+std::string elementName(lxb_dom_node_t* node);
+bool hasAttribute(lxb_dom_element_t* element, const char* name);
+
+/** Controls of a disabled fieldset are disabled too, except those in its first legend */
+bool inDisabledFieldset(lxb_dom_node_t* node) {
+    for (lxb_dom_node_t* child = node; child->parent != nullptr; child = child->parent) {
+        lxb_dom_node_t* parent = child->parent;
+        if (parent->type != LXB_DOM_NODE_TYPE_ELEMENT || elementName(parent) != "fieldset" ||
+            !hasAttribute(lxb_dom_interface_element(parent), "disabled")) {
+            continue;
+        }
+        lxb_dom_node_t* legend = parent->first_child;
+        while (legend != nullptr && !(legend->type == LXB_DOM_NODE_TYPE_ELEMENT && elementName(legend) == "legend")) {
+            legend = legend->next;
+        }
+        if (child != legend) return true;
+    }
+    return false;
+}
+
 std::string elementName(lxb_dom_node_t* node) {
     size_t length = 0;
     const lxb_char_t* name = lxb_dom_element_local_name(lxb_dom_interface_element(node), &length);
@@ -174,6 +194,10 @@ void HtmlParser::feed(const char* data, size_t length) {
     std::string decoded;
     decoded.reserve(length + 16);
     decoder.feed(data, length, decoded);
+    consume(decoded);
+}
+
+void HtmlParser::consume(const std::string& decoded) {
     if (plain) {
         for (const char c : decoded) character(c);
         return;
@@ -189,6 +213,9 @@ void HtmlParser::feed(const char* data, size_t length) {
 }
 
 void HtmlParser::finish() {
+    std::string rest;
+    decoder.finish(rest);
+    consume(rest);
     if (dom != nullptr) {
         // Also after running out: what was parsed is shown
         lxb_html_document_parse_chunk_end(dom);
@@ -214,7 +241,14 @@ void HtmlParser::render() {
                 if (node->ns == LXB_NS_HTML) readTitle(node);
             } else if (enter(node, name)) {
                 descend = node->first_child != nullptr;
-                if (!descend) closeElement(name);
+                if (!descend) {
+                    // An ordinary empty form has no fields, unlike one in a table: see below
+                    if (name == "form" && !(node->parent != nullptr && node->parent->type == LXB_DOM_NODE_TYPE_ELEMENT &&
+                            oneOf(elementName(node->parent), "table thead tbody tfoot tr"))) {
+                        form = NO_FIELD;
+                    }
+                    closeElement(name);
+                }
             }
         }
         if (descend) {
@@ -246,6 +280,7 @@ bool HtmlParser::enter(lxb_dom_node_t* node, const std::string& name) {
         flush();
         document->addAnchor(id);
     }
+    if (oneOf(name, "input button select textarea") && inDisabledFieldset(node)) return false;
     if (name == "form") {
         addForm(source);
     } else if (name == "input") {
@@ -345,6 +380,8 @@ void HtmlParser::codepoint(uint32_t cp) {
     }
     if (glyphFilter == nullptr || glyphFilter(cp, glyphUserData)) {
         appendUtf8(word, cp);
+        // Text without spaces, such as Chinese, is split between characters too
+        if (word.size() >= MAX_WORD_LENGTH) flush();
     } else {
         for (const char* c = asciiFallback(cp); *c != '\0'; c++) character(*c);
     }
@@ -437,7 +474,8 @@ void HtmlParser::openElement(const std::string& name, lxb_dom_element_t* element
     } else if (oneOf(name, "ul ol menu")) {
         flush();
         const bool nested = !lists.empty();
-        if (lists.size() < 8) lists.push_back(name == "ol" ? 1 : 0);
+        // A frame per list, so that numbers stay right. The indentation has its own limit.
+        lists.push_back(name == "ol" ? 1 : 0);
         breakBlock(!nested);
     } else if (name == "li") {
         breakBlock(false);
@@ -469,13 +507,7 @@ void HtmlParser::addImage(lxb_dom_element_t* element) {
     if (!address.empty() && !tiny && !isUnsupportedImage(address)) {
         if (label.empty()) label = imageLabel;
         pendingSpace = false;
-        // The description may need characters that the font lacks
-        word = "[";
-        for (const char c : label) character(c);
-        word += "]";
-        const std::string text = word;
-        word.clear();
-        pendingSpace = false;
+        const std::string text = "[" + caption(label) + "]";
         document->addImage({ toString(address), static_cast<uint16_t>(imageWidth), static_cast<uint16_t>(imageHeight) },
             text, link, currentIndent());
         breakBlock(false);
@@ -486,6 +518,25 @@ void HtmlParser::addImage(lxb_dom_element_t* element) {
         word += "]";
         flush();
     }
+}
+
+/** A picture's description as one piece, with characters that the font can show */
+std::string HtmlParser::caption(const std::string& label) const {
+    std::string out;
+    bool space = false;
+    for (size_t i = 0; i < label.size() && out.size() < MAX_WORD_LENGTH * 2;) {
+        const uint32_t cp = nextUtf8(label.data(), label.size(), i);
+        if (cp < 0x80 && isSpace(static_cast<char>(cp))) {
+            space = !out.empty();
+            continue;
+        }
+        if ((cp < 0x80 && cp < ' ') || cp == 0xAD || (cp >= 0x200B && cp <= 0x200F) || cp == 0xFEFF) continue;
+        if (space) out += ' ';
+        space = false;
+        if (cp < 0x80 || glyphFilter == nullptr || glyphFilter(cp, glyphUserData)) appendUtf8(out, cp);
+        else out += asciiFallback(cp);
+    }
+    return out;
 }
 
 void HtmlParser::addForm(lxb_dom_element_t* element) {
@@ -563,7 +614,9 @@ void HtmlParser::addSelect(lxb_dom_node_t* node) {
         const std::string label = collapsed(textOf(child, MAX_LABEL));
         if (hasAttribute(option, "selected")) field.selected = static_cast<uint16_t>(field.labels.size());
         field.labels.push_back(toString(label));
-        field.values.push_back(toString(hasAttribute(option, "value") ? attribute(option, "value").substr(0, MAX_FIELD_VALUE) : label));
+        // The label is cut to what can be shown, which what is sent must not be
+        field.values.push_back(toString(hasAttribute(option, "value") ? attribute(option, "value").substr(0, MAX_FIELD_VALUE)
+                                                                      : collapsed(textOf(child, MAX_FIELD_VALUE))));
     }
     if (!field.labels.empty()) addField(std::move(field), "");
 }

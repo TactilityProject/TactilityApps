@@ -1,4 +1,5 @@
 #include "Downloads.h"
+#include "ReplaceFile.h"
 #include "Url.h"
 
 #include <cctype>
@@ -69,6 +70,8 @@ std::string safeName(const std::string& text) {
         while (length > 0 && (static_cast<unsigned char>(name[length]) & 0xC0) == 0x80) length--;
         name = name.substr(0, length) + extension;
     }
+    // Cutting can leave a dot at the end, which FAT drops
+    while (!name.empty() && (name.back() == '.' || name.back() == ' ')) name.pop_back();
     return name;
 }
 
@@ -113,14 +116,15 @@ std::string downloadName(const std::string& url, const std::string& contentDispo
     return name;
 }
 
-std::string freePath(const std::string& path) {
-    if (!exists(path)) return path;
+std::string freePath(const std::string& path, const std::function<bool(const std::string&)>& taken) {
+    auto used = [&taken](const std::string& candidate) { return exists(candidate) || (taken && taken(candidate)); };
+    if (!used(path)) return path;
     const size_t slash = path.rfind('/');
     size_t dot = path.rfind('.');
     if (dot == std::string::npos || (slash != std::string::npos && dot < slash + 2)) dot = path.size();
     for (int i = 1; i < 1000; i++) {
         const std::string candidate = path.substr(0, dot) + "-" + std::to_string(i) + path.substr(dot);
-        if (!exists(candidate)) return candidate;
+        if (!used(candidate)) return candidate;
     }
     return path;
 }
@@ -128,6 +132,7 @@ std::string freePath(const std::string& path) {
 void Downloads::load(const std::string& file) {
     path = file;
     items.clear();
+    if (!path.empty()) recoverFile(path);
     FILE* stream = path.empty() ? nullptr : fopen(path.c_str(), "r");
     if (stream == nullptr) return;
     std::string line;
@@ -162,12 +167,14 @@ void Downloads::load(const std::string& file) {
 
 void Downloads::save() const {
     if (path.empty()) return;
-    FILE* stream = fopen(path.c_str(), "w");
+    const std::string temporary = path + ".tmp";
+    FILE* stream = fopen(temporary.c_str(), "w");
     if (stream == nullptr) return;
     for (const auto& item : items) {
         fprintf(stream, "%d\t%u\t%s\t%s\n", static_cast<int>(item.state), static_cast<unsigned>(item.bytes), item.path.c_str(), item.url.c_str());
     }
-    fclose(stream);
+    const bool written = ferror(stream) == 0;
+    if (fclose(stream) != 0 || !written || !replaceFile(temporary, path)) ::remove(temporary.c_str());
 }
 
 /** Drops the oldest finished downloads above the limit */
@@ -205,6 +212,17 @@ const Download* Downloads::getActive() const {
     return nullptr;
 }
 
+bool Downloads::isPending(const std::string& target) const {
+    for (const auto& item : items) {
+        if (!item.isFinished() && item.path == target) return true;
+    }
+    return false;
+}
+
+std::string Downloads::freeTarget(const std::string& target) const {
+    return freePath(target, [this](const std::string& candidate) { return isPending(candidate); });
+}
+
 uint32_t Downloads::add(const std::string& url, const std::string& target) {
     Download item;
     item.id = nextId++;
@@ -223,6 +241,15 @@ void Downloads::setState(uint32_t id, DownloadState state, uint32_t bytes) {
         item.bytes = bytes;
         // The history is in the order of finishing
         items.erase(items.begin() + i);
+        if (state == DownloadState::Done) {
+            // The file is now this download's: an older entry must not be able to delete it
+            for (size_t other = items.size(); other > 0; other--) {
+                const Download& old = items[other - 1];
+                if (old.state != DownloadState::Done || old.path != item.path) continue;
+                items.erase(items.begin() + (other - 1));
+                if (other - 1 < i) i--;
+            }
+        }
         if (item.isFinished()) items.push_back(item);
         else items.insert(items.begin() + i, item);
         trim();

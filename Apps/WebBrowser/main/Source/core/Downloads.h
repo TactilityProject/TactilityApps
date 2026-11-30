@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -15,8 +16,8 @@ std::string downloadName(const std::string& url, const std::string& contentDispo
 /** True when Content-Disposition asks to save the response instead of showing it */
 bool isAttachment(const std::string& contentDisposition);
 
-/** @a path, or when something is there, "name-1.ext", "name-2.ext", ... */
-std::string freePath(const std::string& path);
+/** @a path, or when something is there or @a taken says so, "name-1.ext", "name-2.ext", ... */
+std::string freePath(const std::string& path, const std::function<bool(const std::string&)>& taken = nullptr);
 
 enum class DownloadState : uint8_t {
     Waiting,
@@ -52,6 +53,11 @@ public:
     /** The download that has waited longest, or NULL */
     const Download* nextWaiting() const;
     const Download* getActive() const;
+
+    /** True when a download that waits or runs will write there */
+    bool isPending(const std::string& target) const;
+    /** @a target, or a numbered name next to it, that no file has and no pending download will write */
+    std::string freeTarget(const std::string& target) const;
 
     /** @return its id */
     uint32_t add(const std::string& url, const std::string& path);

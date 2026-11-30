@@ -1,8 +1,11 @@
 #include "HttpCache.h"
+#include "ReplaceFile.h"
 
 #include <cctype>
 #include <cstdlib>
 #include <cstring>
+#include <dirent.h>
+#include <vector>
 #include <sys/stat.h>
 
 namespace web {
@@ -77,20 +80,52 @@ int64_t parseHttpDate(const std::string& text) {
     return days * 86400 + hour * 3600 + minute * 60 + second;
 }
 
-CachePolicy cachePolicy(const std::string& cacheControl, const std::string& expires, const std::string& date) {
-    std::string control;
-    for (const char c : cacheControl) control += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+namespace {
 
-    CachePolicy policy;
-    if (control.find("no-store") != std::string::npos) {
-        policy.store = false;
-        return policy;
+/** The comma separated parts of a header, in lower case and without spaces */
+std::vector<std::string> directives(const std::string& header) {
+    std::vector<std::string> parts(1);
+    for (const char c : header) {
+        if (c == ',') parts.emplace_back();
+        else if (c != ' ' && c != '\t') parts.back() += static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
     }
-    if (control.find("no-cache") != std::string::npos) return policy;
+    return parts;
+}
 
-    const size_t maxAge = control.find("max-age=");
-    if (maxAge != std::string::npos) {
-        policy.lifetime = toNumber(control.substr(maxAge + 8));
+}
+
+CachePolicy cachePolicy(const std::string& cacheControl, const std::string& expires, const std::string& date, const std::string& vary) {
+    CachePolicy policy;
+    // Pictures and pages are asked for with different "Accept" headers, and only the address tells responses apart
+    for (const auto& name : directives(vary)) {
+        if (name == "accept" || name == "*") {
+            policy.store = false;
+            return policy;
+        }
+    }
+
+    bool noCache = false;
+    bool hasMaxAge = false;
+    int64_t maxAge = 0;
+    for (const auto& directive : directives(cacheControl)) {
+        const size_t equals = directive.find('=');
+        const std::string name = directive.substr(0, equals);
+        if (name == "no-store") {
+            policy.store = false;
+            return policy;
+        }
+        if (name == "no-cache") noCache = true;
+        if (name != "max-age" || equals == std::string::npos) continue;
+        std::string value = directive.substr(equals + 1);
+        if (value.size() >= 2 && value.front() == '"' && value.back() == '"') value = value.substr(1, value.size() - 2);
+        // Anything but a number means stale
+        hasMaxAge = true;
+        maxAge = !value.empty() && value.find_first_not_of("0123456789") == std::string::npos ? toNumber(value) : 0;
+    }
+    if (noCache) return policy;
+
+    if (hasMaxAge) {
+        policy.lifetime = maxAge;
     } else if (!expires.empty()) {
         const int64_t end = parseHttpDate(expires);
         const int64_t now = parseHttpDate(date);
@@ -124,8 +159,12 @@ void HttpCache::open(const std::string& newDirectory, size_t newMaxBytes) {
     if (directory.empty()) return;
     mkdir(directory.c_str(), 0777);
 
+    recoverFile(path("index", ""));
     FILE* index = fopen(path("index", "").c_str(), "r");
-    if (index == nullptr) return;
+    if (index == nullptr) {
+        removeUnlisted();
+        return;
+    }
     std::string line;
     while (items.size() < MAX_ITEMS && readLine(index, line)) {
         if (line.size() > 17 && line[16] == ' ') {
@@ -133,16 +172,41 @@ void HttpCache::open(const std::string& newDirectory, size_t newMaxBytes) {
         }
     }
     fclose(index);
+    removeUnlisted();
+}
+
+/** Removes responses that the index lacks, e.g. after the app stopped halfway through storing one */
+void HttpCache::removeUnlisted() {
+    DIR* folder = opendir(directory.c_str());
+    if (folder == nullptr) return;
+    std::vector<std::string> unlisted;
+    while (const dirent* file = readdir(folder)) {
+        const std::string name = file->d_name;
+        const size_t dot = name.find('.');
+        if (dot != 16) continue;
+        const std::string extension = name.substr(dot);
+        if (extension != ".body" && extension != ".meta" && extension != ".tmp") continue;
+        bool listed = false;
+        for (const auto& item : items) listed = listed || item.key == name.substr(0, dot).c_str();
+        if (!listed || extension == ".tmp") unlisted.push_back(name);
+    }
+    closedir(folder);
+    for (const auto& name : unlisted) ::remove((directory + "/" + name).c_str());
 }
 
 void HttpCache::saveIndex() {
     if (directory.empty()) return;
-    FILE* index = fopen(path("index", "").c_str(), "w");
+    const std::string temporary = path("index", ".tmp");
+    FILE* index = fopen(temporary.c_str(), "w");
     if (index == nullptr) return;
     for (const auto& item : items) {
         fprintf(index, "%s %u\n", item.key.c_str(), static_cast<unsigned>(item.size));
     }
-    fclose(index);
+    const bool written = ferror(index) == 0;
+    if (fclose(index) != 0 || !written || !replaceFile(temporary, path("index", ""))) {
+        ::remove(temporary.c_str());
+        return;
+    }
     dirty = false;
 }
 
@@ -281,6 +345,7 @@ void HttpCache::remove(const std::string& url) {
 void HttpCache::clear() {
     abortStore();
     while (!items.empty()) erase(toStd(items.back().key));
+    if (!directory.empty()) removeUnlisted();
     saveIndex();
 }
 

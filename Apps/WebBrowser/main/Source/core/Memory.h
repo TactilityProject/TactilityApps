@@ -30,7 +30,7 @@ struct ExternalAllocator {
 #else
         void* memory = malloc(count * sizeof(T));
 #endif
-        // Apps have no exceptions: running out ends the app, as with new
+        // Apps have no exceptions and containers can't take NULL: running out aborts, as with new
         if (memory == nullptr) abort();
         return static_cast<T*>(memory);
     }

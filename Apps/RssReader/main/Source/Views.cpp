@@ -158,6 +158,8 @@ void onRowFocused(lv_event_t* event) {
 
 void renderHeadlines(App* app) {
     const auto* source = app->store.find(app->filter);
+    // A disabled feed isn't refreshed, so it can't stay selected
+    if (source != nullptr && !source->enabled) source = nullptr;
     if (source == nullptr) app->filter = 0;
     const bool empty = app->store.sources.empty();
     const std::string title = empty ? std::string(tr("RSS Reader"))
@@ -307,7 +309,13 @@ void renderArticle(App* app) {
         if (end == std::string::npos) end = text.size();
         if (end - start > PART_SIZE) {
             const auto space = text.rfind(' ', start + PART_SIZE);
-            if (space != std::string::npos && space > start) end = space;
+            if (space != std::string::npos && space > start) {
+                end = space;
+            } else {
+                // Text without spaces, such as Chinese: between characters
+                end = start + PART_SIZE;
+                while (end > start + 1 && (text[end] & 0xC0) == 0x80) end--;
+            }
         }
         addPart(app, body, text.substr(start, end - start), false);
         start = end < text.size() && (text[end] == '\n' || text[end] == ' ') ? end + 1 : end;

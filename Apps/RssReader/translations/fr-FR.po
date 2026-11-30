@@ -20,6 +20,9 @@ msgstr "Tous les flux"
 msgid "Article"
 msgstr "Article"
 
+msgid "Bad redirect"
+msgstr "Redirection non valide"
+
 msgid "Can't connect"
 msgstr "Connexion impossible"
 
@@ -61,6 +64,9 @@ msgstr "Saisissez une adresse web"
 
 msgid "Enter address"
 msgstr "Saisir une adresse"
+
+msgid "Feed is too large"
+msgstr "Le flux est trop volumineux"
 
 msgid "Feeds"
 msgstr "Flux"

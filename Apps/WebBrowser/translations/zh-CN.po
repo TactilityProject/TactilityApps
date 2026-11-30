@@ -32,6 +32,9 @@ msgstr "内置"
 msgid "Can't connect"
 msgstr "无法连接"
 
+msgid "Can't delete %s"
+msgstr "无法删除 %s"
+
 msgid "Can't open the file selection"
 msgstr "无法打开文件选择器"
 
@@ -118,6 +121,9 @@ msgstr "表单"
 
 msgid "Form not sent"
 msgstr "表单未发送"
+
+msgid "Forward"
+msgstr "前进"
 
 msgid "Go"
 msgstr "前往"

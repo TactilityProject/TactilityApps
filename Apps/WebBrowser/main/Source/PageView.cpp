@@ -329,6 +329,7 @@ bool PageView::step(int direction) {
 
     const int32_t current = selected != NO_LINK ? layout.lineOfLink(page->document, selected) : -1;
     uint16_t target = NO_LINK;
+    bool onScreen = false;
     if (current >= 0 && isLineVisible(layout.getLines()[current])) {
         int next = selected + direction;
         // Links without any text can't be selected
@@ -341,6 +342,16 @@ bool PageView::step(int direction) {
         }
     } else {
         target = visibleLink(direction);
+        onScreen = true;
+    }
+
+    // A link that started above the screen: going back to its start would never get past it
+    if (direction > 0 && onScreen && target != NO_LINK && layout.getLines()[layout.lineOfLink(page->document, target)].y < scroll) {
+        if (target != selected) {
+            select(target);
+            return true;
+        }
+        target = NO_LINK;
     }
 
     if (target != NO_LINK) {
@@ -526,6 +537,16 @@ void PageView::onLongPressed(lv_event_t* e) {
     const Document& document = self->page->document;
     const Block& block = document.getBlocks()[line.block];
     if (y < line.y || block.kind != BlockKind::Image || block.image >= document.getImages().size()) return;
+    // Only on the picture or its description, not on the room beside it
+    int32_t extent = line.imageWidth;
+    if (extent == 0) {
+        const FontRole role = Layout::fontOf(block.kind);
+        for (size_t i = line.start; i < line.start + line.length;) {
+            extent += self->measurer.width(nextUtf8(document.getText(), line.start + line.length, i), role);
+        }
+    }
+    const int32_t x = point.x - area.x1 - line.x;
+    if (x < 0 || x >= extent) return;
     // The release would otherwise follow the link
     lv_indev_wait_release(indev);
     const uint16_t link = document.getRuns()[block.firstRun].link;

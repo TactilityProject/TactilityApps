@@ -1,5 +1,7 @@
 #include "Image.h"
 
+#include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 
@@ -44,6 +46,38 @@ void freeImageMemory(void* pointer) {
 
 #endif
 
+namespace {
+
+// Holds the size of the allocation, and keeps what follows aligned for any type
+constexpr size_t HEADER = alignof(max_align_t) > sizeof(size_t) ? alignof(max_align_t) : sizeof(size_t);
+
+// The decoder's memory, which stays within what was estimated. Only one image is decoded at a time.
+size_t decoderUsed = 0;
+size_t decoderLimit = 0;
+
+void* decoderRealloc(void* pointer, size_t size) {
+    auto* block = pointer != nullptr ? static_cast<char*>(pointer) - HEADER : nullptr;
+    size_t previous = 0;
+    if (block != nullptr) memcpy(&previous, block, sizeof(previous));
+    if (size > decoderLimit || decoderUsed - previous > decoderLimit - size) return nullptr;
+    auto* result = static_cast<char*>(block != nullptr ? reallocImageMemory(block, size + HEADER) : allocImageMemory(size + HEADER));
+    if (result == nullptr) return nullptr;
+    memcpy(result, &size, sizeof(size));
+    decoderUsed = decoderUsed - previous + size;
+    return result + HEADER;
+}
+
+void decoderFree(void* pointer) {
+    if (pointer == nullptr) return;
+    char* block = static_cast<char*>(pointer) - HEADER;
+    size_t size = 0;
+    memcpy(&size, block, sizeof(size));
+    decoderUsed -= size;
+    freeImageMemory(block);
+}
+
+}
+
 }
 
 #pragma GCC diagnostic push
@@ -66,9 +100,9 @@ void freeImageMemory(void* pointer) {
 #define STBI_NO_THREAD_LOCALS
 #define STBI_NO_FAILURE_STRINGS
 #define STBI_MAX_DIMENSIONS 8192
-#define STBI_MALLOC(size) web::allocImageMemory(size)
-#define STBI_REALLOC(pointer, size) web::reallocImageMemory(pointer, size)
-#define STBI_FREE(pointer) web::freeImageMemory(pointer)
+#define STBI_MALLOC(size) web::decoderRealloc(nullptr, size)
+#define STBI_REALLOC(pointer, size) web::decoderRealloc(pointer, size)
+#define STBI_FREE(pointer) web::decoderFree(pointer)
 #include "stb_image.h"
 #pragma GCC diagnostic pop
 
@@ -93,10 +127,15 @@ ImageInfo readPng(const uint8_t* data, size_t size) {
     info.alpha = colour == 4 || colour == 6;
     info.progressive = data[28] != 0;
     // A tRNS chunk before the pixels also means transparency
+    bool pixelsSeen = false;
     for (size_t at = 8; at + 12 <= size;) {
         const uint32_t length = big32(data + at);
-        if (memcmp(data + at + 4, "IDAT", 4) == 0) break;
-        if (memcmp(data + at + 4, "tRNS", 4) == 0) info.alpha = true;
+        if (memcmp(data + at + 4, "IDAT", 4) == 0) {
+            pixelsSeen = true;
+            const size_t present = size - at - 8;
+            info.compressed += static_cast<uint32_t>(length < present ? length : present);
+        }
+        if (!pixelsSeen && memcmp(data + at + 4, "tRNS", 4) == 0) info.alpha = true;
         if (length > size - at - 12) break;
         at += 12 + length;
     }
@@ -120,6 +159,7 @@ ImageInfo readJpeg(const uint8_t* data, size_t size) {
             info.progressive = marker == 0xC2;
             info.height = big16(data + at + 5);
             info.width = big16(data + at + 7);
+            info.fourComponents = at + 10 <= size && data[at + 9] == 4;
             break;
         }
         if (length < 2) break;
@@ -147,37 +187,49 @@ uint64_t decodeMemory(const ImageInfo& info) {
     // Decoder state and tables
     constexpr uint64_t OVERHEAD = 128 * 1024;
     if (info.type == ImageType::Jpeg) {
-        // Up to three full planes and the RGB result. Progressive also keeps all coefficients, 2 bytes each.
-        return pixels * (info.progressive ? 12 : 6) + OVERHEAD;
+        // A full plane per component and the RGB result. Progressive also keeps all coefficients, 2 bytes each.
+        const uint64_t components = info.fourComponents ? 4 : 3;
+        return pixels * (components * (info.progressive ? 3 : 1) + 3) + OVERHEAD;
     }
     // Inflated rows, the unfiltered image, and its conversion to 4 channels
     uint64_t bytes = pixels * (info.deep ? 24 : 12);
     if (info.progressive) bytes += pixels * 4;
-    return bytes + OVERHEAD;
+    // The pixel data is collected in a buffer that doubles when it is full
+    return bytes + static_cast<uint64_t>(info.compressed) * 2 + OVERHEAD;
 }
 
 void fitImage(uint32_t width, uint32_t height, uint32_t wantedWidth, uint32_t wantedHeight, uint32_t maxWidth,
     uint32_t& outWidth, uint32_t& outHeight, uint32_t zoomPercent) {
-    uint64_t target = width;
-    if (wantedWidth > 0) target = wantedWidth;
-    else if (wantedHeight > 0 && height > 0) target = static_cast<uint64_t>(width) * wantedHeight / height;
-    if (target > width) target = width;
-    target = target * zoomPercent / 100;
-    if (maxWidth > 0 && target > maxWidth) target = maxWidth;
-    if (target == 0) target = 1;
-    uint64_t scaled = width > 0 ? static_cast<uint64_t>(height) * target / width : 0;
-    if (scaled == 0) scaled = 1;
-    outWidth = static_cast<uint32_t>(target);
-    outHeight = static_cast<uint32_t>(scaled);
+    // The scale is a fraction, so that rounding one side doesn't distort the other
+    uint64_t part = width;
+    uint64_t whole = width;
+    if (wantedWidth > 0) {
+        part = wantedWidth < width ? wantedWidth : width;
+    } else if (wantedHeight > 0 && height > 0) {
+        part = wantedHeight < height ? wantedHeight : height;
+        whole = height;
+    }
+    if (whole == 0) whole = part = 1;
+    uint64_t scaledWidth = width * part * zoomPercent / (whole * 100);
+    uint64_t scaledHeight = height * part * zoomPercent / (whole * 100);
+    if (maxWidth > 0 && scaledWidth > maxWidth) {
+        scaledWidth = maxWidth;
+        scaledHeight = static_cast<uint64_t>(height) * maxWidth / width;
+    }
+    outWidth = static_cast<uint32_t>(scaledWidth > 0 ? scaledWidth : 1);
+    outHeight = static_cast<uint32_t>(scaledHeight > 0 ? scaledHeight : 1);
 }
 
 bool decodeImage(const uint8_t* data, size_t size, uint32_t width, uint32_t height, Bitmap& out) {
     const ImageInfo info = readImageInfo(data, size);
     if (decodeMemory(info) == 0 || width == 0 || height == 0 || size > 0x7FFFFFFF) return false;
+    // The byte count must fit in size_t, or the allocation and the pixel writes disagree
+    if (static_cast<uint64_t>(width) * height > SIZE_MAX / (info.alpha ? 4 : 2)) return false;
     const int channels = info.alpha ? 4 : 3;
     int sourceWidth = 0;
     int sourceHeight = 0;
     int found = 0;
+    decoderLimit = static_cast<size_t>(decodeMemory(info));
     stbi_uc* source = stbi_load_from_memory(data, static_cast<int>(size), &sourceWidth, &sourceHeight, &found, channels);
     if (source == nullptr) return false;
 

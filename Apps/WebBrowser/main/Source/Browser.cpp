@@ -301,18 +301,25 @@ void applyZoom(Context* ctx) {
 
 /** Starts the download that waits longest when the fetch task is free. Requires the LVGL lock. */
 void startDownload(Context* ctx) {
-    if (ctx->fetcher.isBusy()) return;
-    const web::Download* next = ctx->downloads.nextWaiting();
-    if (next == nullptr) return;
-    const uint32_t id = next->id;
-    const std::string url = next->url;
-    const std::string path = next->path;
-    if (ctx->fetcher.startDownload(url, path)) {
-        ctx->activeDownload = id;
-        ctx->downloads.setState(id, web::DownloadState::Active);
-    } else {
-        ctx->downloads.setState(id, web::DownloadState::Failed);
+    // One that can't start doesn't hold up the others, as nothing would announce its end
+    while (!ctx->fetcher.isBusy()) {
+        const web::Download* next = ctx->downloads.nextWaiting();
+        if (next == nullptr) return;
+        const uint32_t id = next->id;
+        const std::string url = next->url;
+        const std::string path = next->path;
+        if (ctx->fetcher.startDownload(url, path)) {
+            ctx->activeDownload = id;
+            ctx->downloads.setState(id, web::DownloadState::Active);
+        } else {
+            ctx->downloads.setState(id, web::DownloadState::Failed);
+        }
     }
+}
+
+/** Where to scroll a page to that was asked for as @a url */
+std::string anchorOf(const Page& page, const std::string& url) {
+    return page.fragment.empty() ? web::fragmentOf(url) : page.fragment;
 }
 
 std::string sizeText(uint32_t bytes) {
@@ -415,7 +422,7 @@ void navigate(Context* ctx, const std::string& url, LoadMode mode, int index, in
     ctx->navigation = { true, false, url, mode, index, scroll, false, false, "" };
 }
 
-void showQuestion(Context* ctx, Dialog dialog, const char* title, const std::string& message);
+void showQuestion(Context* ctx, Dialog dialog, const char* title, const std::string& message, bool ask = true);
 
 /** Sends the form of a history entry again, if the user wants that */
 void askResubmit(Context* ctx, int index, int32_t scroll) {
@@ -526,11 +533,11 @@ void showSelection(Context* ctx, Dialog dialog, const std::string& title, const 
     }
 }
 
-/** The first button, with index 0, confirms */
-void showQuestion(Context* ctx, Dialog dialog, const char* title, const std::string& message) {
-    const char* const buttons[] = { tr("Yes"), tr("No") };
+/** The first button, with index 0, confirms. Without @a ask it only tells, with a single button. */
+void showQuestion(Context* ctx, Dialog dialog, const char* title, const std::string& message, bool ask) {
+    const char* const buttons[] = { ask ? tr("Yes") : tr("OK"), tr("No") };
     ctx->dialog = dialog;
-    if (window_manager_alert_dialog(ctx->appInstanceId, title, message.c_str(), buttons, 2, onDialogResult, ctx) != ERROR_NONE) {
+    if (window_manager_alert_dialog(ctx->appInstanceId, title, message.c_str(), buttons, ask ? 2 : 1, onDialogResult, ctx) != ERROR_NONE) {
         ctx->dialog = Dialog::None;
     }
 }
@@ -548,7 +555,7 @@ void chooseTarget(Context* ctx) {
     // A name that is free in the folder that is shown first, so that accepting it doesn't ask to replace a file
     std::string name = ctx->save.name;
     if (!ctx->downloadDirectory.empty()) {
-        const std::string free = web::freePath(ctx->downloadDirectory + "/" + name);
+        const std::string free = ctx->downloads.freeTarget(ctx->downloadDirectory + "/" + name);
         name = free.substr(free.rfind('/') + 1);
     }
     const WindowFileDialogOptions options = {
@@ -566,7 +573,8 @@ void chooseTarget(Context* ctx) {
 void queueDownload(Context* ctx, const std::string& path) {
     // The list file separates with these
     if (path.find_first_of("\t\r\n") != std::string::npos) return;
-    ctx->downloads.add(ctx->save.url, path);
+    // A download that hasn't finished has no file yet, so nothing asked about replacing it
+    ctx->downloads.add(ctx->save.url, ctx->downloads.isPending(path) ? ctx->downloads.freeTarget(path) : path);
     ctx->downloadDirectory = path.substr(0, path.rfind('/'));
     saveSettings(ctx);
     ctx->notice = tr("Download added");
@@ -576,6 +584,8 @@ void showDownloadMenu(Context* ctx, uint32_t id) {
     const web::Download* download = ctx->downloads.find(id);
     if (download == nullptr) return;
     ctx->targetDownload = id;
+    // The download may end while the menu is open: the answer is about what the menu shows
+    ctx->downloadMenuFinished = download->isFinished();
     // A selection with one item doesn't show, so there are always two
     if (!download->isFinished()) {
         const char* const labels[] = { tr("Cancel download"), tr("Close") };
@@ -599,6 +609,10 @@ void showOverflow(Context* ctx) {
     };
     if (ctx->navigation.active) add(OverflowItem::Stop, tr("Stop"), LVGL_ICON_SHARED_CLOSE);
     else add(OverflowItem::Reload, tr("Reload"), LVGL_ICON_SHARED_REFRESH);
+    // The side bar has no button for it
+    if (ctx->forward == nullptr && ctx->current >= 0 && ctx->current + 1 < static_cast<int>(ctx->history.size())) {
+        add(OverflowItem::Forward, tr("Forward"), LVGL_ICON_SHARED_PLAY_ARROW);
+    }
     add(OverflowItem::Home, tr("Home"), LVGL_ICON_SHARED_LANGUAGE);
     if (!ctx->pageView.getSelectedUrl().empty()) add(OverflowItem::LinkAddress, tr("Open link address"), LVGL_ICON_SHARED_LINK);
     if (ctx->current >= 0 && ctx->history[ctx->current].url != BLANK_URL) {
@@ -629,6 +643,9 @@ void runOverflowItem(Context* ctx, OverflowItem item) {
             break;
         case OverflowItem::Stop:
             stopLoading(ctx);
+            break;
+        case OverflowItem::Forward:
+            goTo(ctx, ctx->current + 1);
             break;
         case OverflowItem::Home:
             navigate(ctx, startUrl(ctx), LoadMode::Normal, -1, 0);
@@ -721,7 +738,10 @@ void onViewBack(void* userData) {
 }
 
 void onFieldActivated(uint16_t field, void* userData) {
-    queue(static_cast<Context*>(userData), ActionType::Field, field);
+    auto* ctx = static_cast<Context*>(userData);
+    queue(ctx, ActionType::Field, field);
+    // The index only means something on this page, which another one may replace before the action runs
+    ctx->actions.back().page = ctx->pageView.getPage();
 }
 
 void onImageLongPressed(const std::string& imageUrl, const std::string& linkUrl, void* userData) {
@@ -1192,7 +1212,7 @@ void saveTo(Context* ctx, std::string path) {
     const bool exists = stat(path.c_str(), &info) == 0;
     if (exists && S_ISDIR(info.st_mode)) {
         while (path.size() > 1 && path.back() == '/') path.pop_back();
-        queueDownload(ctx, web::freePath(path + "/" + ctx->save.name));
+        queueDownload(ctx, ctx->downloads.freeTarget(path + "/" + ctx->save.name));
     } else {
         // A typed name without an extension gets the file's
         const size_t dot = ctx->save.name.rfind('.');
@@ -1387,7 +1407,7 @@ void browserRunActions(Context* ctx) {
                 saveTo(ctx, action.text);
                 break;
             case ActionType::Field:
-                activateField(ctx, static_cast<uint16_t>(action.value));
+                if (action.page == ctx->pageView.getPage()) activateField(ctx, static_cast<uint16_t>(action.value));
                 break;
             case ActionType::DialogResult: {
                 const Dialog dialog = ctx->dialog;
@@ -1414,9 +1434,10 @@ void browserRunActions(Context* ctx) {
                 } else if (dialog == Dialog::DownloadMenu && action.value >= 0) {
                     const web::Download* download = ctx->downloads.find(ctx->targetDownload);
                     if (download == nullptr) break;
-                    if (!download->isFinished()) {
-                        // isFetchUnwanted() stops the task when this was the active one
-                        if (action.value == 0) ctx->downloads.setState(download->id, web::DownloadState::Cancelled);
+                    if (!ctx->downloadMenuFinished) {
+                        // "Close" does nothing. isFetchUnwanted() stops the task when this was the active one.
+                        if (action.value != 0 || download->isFinished()) break;
+                        ctx->downloads.setState(download->id, web::DownloadState::Cancelled);
                     } else if (action.value == 0) {
                         showQuestion(ctx, Dialog::DeleteFile, tr("Delete file"), filled(tr("Delete %s?"), download->getName()));
                         break;
@@ -1428,7 +1449,13 @@ void browserRunActions(Context* ctx) {
                     const web::Download* download = ctx->downloads.find(ctx->targetDownload);
                     if (download == nullptr) break;
                     // Only what was saved: a failed download has no file of its own
-                    if (download->state == web::DownloadState::Done) remove(download->path.c_str());
+                    struct stat info {};
+                    if (download->state == web::DownloadState::Done && remove(download->path.c_str()) != 0 &&
+                        stat(download->path.c_str(), &info) == 0) {
+                        // Stays listed, to try again
+                        showQuestion(ctx, Dialog::None, tr("Delete file"), filled(tr("Can't delete %s"), download->getName()), false);
+                        break;
+                    }
                     ctx->downloads.remove(download->id);
                     rebuildUi(ctx);
                 } else if (dialog == Dialog::Overflow && action.value >= 0 && action.value < static_cast<int32_t>(ctx->overflowItems.size())) {
@@ -1478,9 +1505,9 @@ void browserOnLoad(Context* ctx) {
     Navigation& navigation = ctx->navigation;
     if (wasDownload) {
         const web::Download* download = ctx->downloads.find(ctx->activeDownload);
-        // Not when it was cancelled, which already set its state
-        if (download != nullptr && download->state == web::DownloadState::Active) {
-            const bool saved = ctx->fetcher.isDownloadSaved();
+        const bool saved = ctx->fetcher.isDownloadSaved();
+        // A cancel that came too late doesn't undo a saved file. Otherwise cancelling already set the state.
+        if (download != nullptr && (saved || download->state == web::DownloadState::Active)) {
             ctx->notice = filled(saved ? tr("Saved %s") : tr("Download failed: %s"), download->getName());
             ctx->downloads.setState(download->id, saved ? web::DownloadState::Done : web::DownloadState::Failed,
                 saved ? ctx->fetcher.getDownloadedBytes() : 0);
@@ -1498,7 +1525,7 @@ void browserOnLoad(Context* ctx) {
         } else if (!navigation.shown && (ended || !page->document.getBlocks().empty())) {
             // A load that ends without anything to show, leaves the previous page
             if (!page->document.getBlocks().empty()) {
-                const std::string anchor = web::fragmentOf(navigation.url);
+                const std::string anchor = anchorOf(*page, navigation.url);
                 const std::string url = anchor.empty() ? page->url : web::withoutFragment(page->url) + "#" + anchor;
                 commit(ctx, page, url, navigation.index, navigation.scroll);
                 // Not when a redirect turned the answer into an ordinary page
@@ -1514,7 +1541,7 @@ void browserOnLoad(Context* ctx) {
         if (ended) {
             if (navigation.shown) {
                 ctx->pageView.refresh();
-                const std::string anchor = web::fragmentOf(navigation.url);
+                const std::string anchor = anchorOf(*page, navigation.url);
                 if (!anchor.empty() && navigation.scroll == 0) ctx->pageView.scrollToAnchor(anchor);
             }
             navigation.active = false;

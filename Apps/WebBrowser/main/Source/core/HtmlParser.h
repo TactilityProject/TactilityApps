@@ -82,6 +82,8 @@ private:
     std::vector<int> lists; // the next number of each open list, 0 for bullets
 
     void release();
+    void consume(const std::string& decoded);
+    std::string caption(const std::string& label) const;
     void render();
     /** @return false when the content of the element isn't shown */
     bool enter(lxb_dom_node_t* node, const std::string& name);

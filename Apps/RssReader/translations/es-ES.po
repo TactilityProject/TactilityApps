@@ -20,6 +20,9 @@ msgstr "Todas las fuentes"
 msgid "Article"
 msgstr "Artículo"
 
+msgid "Bad redirect"
+msgstr "Redirección no válida"
+
 msgid "Can't connect"
 msgstr "No se puede conectar"
 
@@ -61,6 +64,9 @@ msgstr "Introduce una dirección web"
 
 msgid "Enter address"
 msgstr "Introducir dirección"
+
+msgid "Feed is too large"
+msgstr "La fuente es demasiado grande"
 
 msgid "Feeds"
 msgstr "Fuentes"

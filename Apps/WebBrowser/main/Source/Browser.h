@@ -59,6 +59,8 @@ struct Action {
     ActionType type;
     int32_t value = 0;
     std::string text;
+    /** The page that a field action is about */
+    std::shared_ptr<Page> page = nullptr;
 };
 
 enum class Dialog {
@@ -82,6 +84,7 @@ enum class OverflowItem {
     Reload,
     Stop,
     Home,
+    Forward,
     LinkAddress,
     ClearCache,
     AddBookmark,
@@ -174,6 +177,8 @@ struct Context {
     uint32_t activeDownload = 0;
     /** The one that a dialog is about */
     uint32_t targetDownload = 0;
+    /** Its menu was opened after it had ended */
+    bool downloadMenuFinished = false;
     SaveRequest save;
     /** The field that a dialog is about, and its page */
     std::shared_ptr<Page> fieldPage;

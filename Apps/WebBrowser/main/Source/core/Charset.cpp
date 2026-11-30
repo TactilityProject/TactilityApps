@@ -85,26 +85,62 @@ void TextDecoder::begin(const std::string& charset) {
     detected = false;
     latin = false;
     pendingLength = 0;
+    prefix.clear();
     if (!charset.empty()) select(charset);
 }
 
-void TextDecoder::feed(const char* data, size_t length, std::string& out) {
-    if (!detected && length > 0) {
-        // <meta charset="..."> or <meta http-equiv content="text/html; charset=...">
-        std::string head(data, length < 2048 ? length : 2048);
-        for (auto& c : head) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-        size_t start = head.find("charset=");
-        std::string name;
-        if (start != std::string::npos) {
-            start += 8;
-            while (start < head.size() && (head[start] == '"' || head[start] == '\'')) start++;
-            while (start < head.size() && (std::isalnum(static_cast<unsigned char>(head[start])) || head[start] == '-' || head[start] == '_')) {
-                name += head[start++];
-            }
-        }
-        select(name);
-    }
+namespace {
 
+constexpr size_t PREFIX_BYTES = 1024;
+
+/** The name in <meta charset="..."> or <meta content="text/html; charset=...">, "" when there is none */
+std::string metaCharset(const std::string& text, bool* complete) {
+    std::string head(text, 0, text.size() < 2048 ? text.size() : 2048);
+    for (auto& c : head) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    std::string name;
+    size_t start = head.find("charset=");
+    *complete = false;
+    if (start != std::string::npos) {
+        start += 8;
+        while (start < head.size() && (head[start] == '"' || head[start] == '\'')) start++;
+        while (start < head.size() && (std::isalnum(static_cast<unsigned char>(head[start])) || head[start] == '-' || head[start] == '_')) {
+            name += head[start++];
+        }
+        // Something follows the name, so all of it is there
+        *complete = start < head.size();
+    }
+    return name;
+}
+
+}
+
+void TextDecoder::feed(const char* data, size_t length, std::string& out) {
+    if (detected) {
+        decode(data, length, out);
+        return;
+    }
+    // The declaration may be split over the first chunks
+    prefix.append(data, length);
+    bool complete = false;
+    const std::string name = metaCharset(prefix, &complete);
+    if (complete || prefix.size() >= PREFIX_BYTES) {
+        select(name);
+        finish(out);
+    }
+}
+
+void TextDecoder::finish(std::string& out) {
+    if (!detected) {
+        bool complete = false;
+        select(metaCharset(prefix, &complete));
+    }
+    if (!prefix.empty()) {
+        decode(prefix.data(), prefix.size(), out);
+        prefix.clear();
+    }
+}
+
+void TextDecoder::decode(const char* data, size_t length, std::string& out) {
     auto single = [&out](unsigned char byte) {
         appendUtf8(out, byte >= 0x80 && byte < 0xA0 ? WINDOWS_1252[byte - 0x80] : byte);
     };
@@ -131,7 +167,17 @@ void TextDecoder::feed(const char* data, size_t length, std::string& out) {
         const size_t needed = pending[0] >= 0xF0 ? 4 : pending[0] >= 0xE0 ? 3 : 2;
         if (pendingLength < needed) {
             if (i >= length) return; // the rest comes with the next chunk
-            if ((static_cast<unsigned char>(data[i]) & 0xC0) != 0x80) {
+            // The second byte is limited further: no overlong forms, surrogates or values past U+10FFFF
+            unsigned char lowest = 0x80;
+            unsigned char highest = 0xBF;
+            if (pendingLength == 1) {
+                if (pending[0] == 0xE0) lowest = 0xA0;
+                else if (pending[0] == 0xED) highest = 0x9F;
+                else if (pending[0] == 0xF0) lowest = 0x90;
+                else if (pending[0] == 0xF4) highest = 0x8F;
+            }
+            const auto next = static_cast<unsigned char>(data[i]);
+            if (next < lowest || next > highest) {
                 for (size_t k = 0; k < pendingLength; k++) single(pending[k]);
                 pendingLength = 0;
                 continue;

@@ -36,6 +36,8 @@ struct Page {
     web::Document document;
     /** Where redirects ended */
     std::string url;
+    /** The part after "#" of the address that a redirect led to, or "" */
+    std::string fragment;
     /** Something to tell about the page, e.g. that it's an offline copy */
     std::string notice;
     /** False when the load stopped before the end */

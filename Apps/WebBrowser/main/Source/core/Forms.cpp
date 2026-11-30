@@ -59,11 +59,14 @@ SubmitError formRequest(const Document& document, uint16_t form, uint16_t button
     const std::string action = toStd(target.action);
     request.post = target.post;
     if (target.post) {
-        // The query of the address stays, and the fields go in the body
-        request.url = action.substr(0, action.find('#'));
+        // The address stays as it is, and the fields go in the body
+        request.url = action;
         request.body = query;
     } else {
-        request.url = action.substr(0, action.find_first_of("?#")) + "?" + query;
+        // The fields replace the query, and the page still scrolls to the fragment
+        const size_t fragment = action.find('#');
+        request.url = action.substr(0, action.find_first_of("?#")) + "?" + query +
+            (fragment == std::string::npos ? "" : action.substr(fragment));
         request.body.clear();
     }
     return request.url.size() <= MAX_URL && request.body.size() <= limit ? SubmitError::None : SubmitError::Action;

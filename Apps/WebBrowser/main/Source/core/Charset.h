@@ -18,14 +18,19 @@ const char* asciiFallback(uint32_t codepoint);
 class TextDecoder {
 public:
     /**
-     * @param charset from the Content-Type header, or "" to look for it in the first chunk
+     * @param charset from the Content-Type header, or "" to look for it at the start of the page
      */
     void begin(const std::string& charset);
 
     /** Appends the decoded text to @a out */
     void feed(const char* data, size_t length, std::string& out);
 
+    /** Appends what was held back to find the character set. Call after the last chunk. */
+    void finish(std::string& out);
+
 private:
+    std::string prefix;
+    void decode(const char* data, size_t length, std::string& out);
     bool detected = false;
     bool latin = false;
     // An incomplete UTF-8 sequence at the end of the previous chunk

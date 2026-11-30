@@ -1201,7 +1201,8 @@ static stbi_uc * stbi__convert_16_to_8(stbi__uint16 * orig, int w, int h, int ch
     stbi_uc * reduced;
 
     reduced = (stbi_uc *) stbi__malloc(img_len);
-    if(reduced == NULL) return stbi__errpuc("outofmem", "Out of memory");
+    // Changed for Tactility: the original leaked here
+    if(reduced == NULL) { STBI_FREE(orig); return stbi__errpuc("outofmem", "Out of memory"); }
 
     for(i = 0; i < img_len; ++i)
         reduced[i] = (stbi_uc)((orig[i] >> 8) & 0xFF); // top half of each byte is sufficient approx of 16->8 bit scaling
@@ -3526,6 +3527,8 @@ static int stbi__process_frame_header(stbi__jpeg * z, int scan)
             return stbi__free_jpeg_components(z, i + 1, stbi__err("outofmem", "Out of memory"));
         // align blocks for idct using mmx/sse
         z->img_comp[i].data = (stbi_uc *)(((size_t) z->img_comp[i].raw_data + 15) & ~15);
+        // Changed for Tactility: what a damaged file doesn't fill must not show old memory
+        memset(z->img_comp[i].raw_data, 0, (size_t) z->img_comp[i].w2 * z->img_comp[i].h2 + 15);
         if(z->progressive) {
             // w2, h2 are multiples of 8 (see above)
             z->img_comp[i].coeff_w = z->img_comp[i].w2 / 8;
@@ -3534,6 +3537,8 @@ static int stbi__process_frame_header(stbi__jpeg * z, int scan)
             if(z->img_comp[i].raw_coeff == NULL)
                 return stbi__free_jpeg_components(z, i + 1, stbi__err("outofmem", "Out of memory"));
             z->img_comp[i].coeff = (short *)(((size_t) z->img_comp[i].raw_coeff + 15) & ~15);
+            // Changed for Tactility: components without a scan are read too
+            memset(z->img_comp[i].raw_coeff, 0, (size_t) z->img_comp[i].w2 * z->img_comp[i].h2 * sizeof(short) + 15);
         }
     }
 
@@ -3626,7 +3631,8 @@ static int stbi__decode_jpeg_image(stbi__jpeg * j)
             m = stbi__get_marker(j);
         }
         else {
-            if(!stbi__process_marker(j, m)) return 1;
+            // Changed for Tactility: a progressive picture isn't built yet at this point
+            if(!stbi__process_marker(j, m)) return j->progressive ? 0 : 1;
             m = stbi__get_marker(j);
         }
     }

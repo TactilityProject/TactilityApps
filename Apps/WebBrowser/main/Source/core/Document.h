@@ -168,11 +168,13 @@ private:
     Vector<String> links;
     Vector<ImageSource> images;
     Vector<Anchor> anchors;
+    size_t placedAnchors = 0;
     Vector<Form> forms;
     Vector<Field> fields;
 
     bool reserve(size_t bytes);
     void commit();
+    void placeAnchors();
 };
 
 }

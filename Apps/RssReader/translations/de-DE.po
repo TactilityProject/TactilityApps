@@ -20,6 +20,9 @@ msgstr "Alle Feeds"
 msgid "Article"
 msgstr "Artikel"
 
+msgid "Bad redirect"
+msgstr "Ungültige Weiterleitung"
+
 msgid "Can't connect"
 msgstr "Keine Verbindung"
 
@@ -61,6 +64,9 @@ msgstr "Gib eine Webadresse ein"
 
 msgid "Enter address"
 msgstr "Adresse eingeben"
+
+msgid "Feed is too large"
+msgstr "Feed ist zu groß"
 
 msgid "Feeds"
 msgstr "Feeds"

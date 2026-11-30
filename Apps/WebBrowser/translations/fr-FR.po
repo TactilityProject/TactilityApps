@@ -32,6 +32,9 @@ msgstr "Intégrée"
 msgid "Can't connect"
 msgstr "Connexion impossible"
 
+msgid "Can't delete %s"
+msgstr "Impossible de supprimer %s"
+
 msgid "Can't open the file selection"
 msgstr "Impossible d'ouvrir le sélecteur de fichiers"
 
@@ -118,6 +121,9 @@ msgstr "Formulaire"
 
 msgid "Form not sent"
 msgstr "Formulaire non envoyé"
+
+msgid "Forward"
+msgstr "Suivant"
 
 msgid "Go"
 msgstr "Aller"

@@ -137,10 +137,19 @@ bool save(App* app, FetchRequest& request) {
     }
     auto* existing = app->store.find(app->editId);
     if (existing != nullptr && existing->url == url) {
+        const std::string previous = existing->name;
         if (!app->formName.empty()) existing->name = app->formName;
-        app->store.saveSources();
+        if (!app->store.saveSources()) {
+            existing->name = previous;
+            setFormMessage(app, tr("Can't save the feed to storage"), true);
+            return false;
+        }
         app->view = afterForm(app);
         render(app);
+        return false;
+    }
+    if (existing == nullptr && app->store.sources.size() >= rss::MAX_FEEDS) {
+        setFormMessage(app, tr("No room for more feeds"), true);
         return false;
     }
     app->formUrl = url;
@@ -220,6 +229,7 @@ void handleFetch(App* app) {
         return;
     }
     auto results = app->fetcher.finish();
+    bool wantsRefresh = false;
     lvgl_lock();
     if (app->validating) {
         if (!results.empty()) addValidated(app, results.front());
@@ -237,7 +247,13 @@ void handleFetch(App* app) {
         // Elsewhere, the view isn't affected and may hold a position or input
         if (app->view == View::Headlines) render(app);
     }
+    // Feeds that were added while this fetch ran
+    if (app->view == View::Headlines && app->fetchAdded) {
+        app->fetchAdded = false;
+        wantsRefresh = true;
+    }
     lvgl_unlock();
+    if (wantsRefresh) refresh(app);
 }
 
 void handleActions(App* app) {

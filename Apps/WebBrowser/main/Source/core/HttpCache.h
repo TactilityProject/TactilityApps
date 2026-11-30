@@ -27,9 +27,10 @@ struct CachePolicy {
 };
 
 /**
- * @param cacheControl, expires, date the response headers, "" when absent
+ * @param cacheControl, expires, date, vary the response headers, "" when absent
  */
-CachePolicy cachePolicy(const std::string& cacheControl, const std::string& expires, const std::string& date);
+CachePolicy cachePolicy(const std::string& cacheControl, const std::string& expires, const std::string& date,
+    const std::string& vary = "");
 
 /** Parses an HTTP date such as "Sun, 06 Nov 1994 08:49:37 GMT" into seconds since 1970, or returns -1 */
 int64_t parseHttpDate(const std::string& text);
@@ -86,6 +87,7 @@ private:
     void touch(const std::string& key, uint32_t size);
     void erase(const std::string& key);
     void saveIndex();
+    void removeUnlisted();
 };
 
 }

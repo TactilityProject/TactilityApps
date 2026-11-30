@@ -20,6 +20,9 @@ msgstr "所有订阅源"
 msgid "Article"
 msgstr "文章"
 
+msgid "Bad redirect"
+msgstr "无效的重定向"
+
 msgid "Can't connect"
 msgstr "无法连接"
 
@@ -61,6 +64,9 @@ msgstr "请输入网址"
 
 msgid "Enter address"
 msgstr "输入地址"
+
+msgid "Feed is too large"
+msgstr "订阅源过大"
 
 msgid "Feeds"
 msgstr "订阅源"

@@ -106,6 +106,26 @@ std::string clean(const std::string& in, bool latin) {
     return out;
 }
 
+bool isText(const std::string& type) {
+    return type.empty() || type == "text";
+}
+
+/** Entities decoded and white space collapsed, keeping anything that looks like a tag */
+std::string plainLine(const std::string& text) {
+    std::string out;
+    bool space = false;
+    for (const char c : decodeEntities(text)) {
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n') {
+            space = !out.empty();
+        } else {
+            if (space) out += ' ';
+            space = false;
+            out += c;
+        }
+    }
+    return out;
+}
+
 std::string singleLine(const std::string& text) {
     auto result = htmlToText(text);
     std::replace(result.begin(), result.end(), '\n', ' ');
@@ -241,6 +261,16 @@ int64_t parseDate(const std::string& input) {
         int hours = 0, minutes = 0;
         if (sscanf(zone.c_str() + 1, "%2d:%2d", &hours, &minutes) != 2) sscanf(zone.c_str() + 1, "%2d%2d", &hours, &minutes);
         offset = (hours * 60 + minutes) * 60 * (zone[0] == '-' ? -1 : 1);
+    } else {
+        // The North American names of RFC 822. GMT, UT and Z are no offset.
+        static constexpr struct { const char* name; int hours; } ZONES[] = {
+            {"est", -5}, {"edt", -4}, {"cst", -6}, {"cdt", -5}, {"mst", -7}, {"mdt", -6}, {"pst", -8}, {"pdt", -7},
+            {nullptr, 0}
+        };
+        const auto wanted = lowered(zone);
+        for (int i = 0; ZONES[i].name != nullptr; i++) {
+            if (wanted == ZONES[i].name) offset = ZONES[i].hours * 3600;
+        }
     }
 
     // Days since 1970-01-01, with March as the first month of the year
@@ -297,6 +327,13 @@ std::string resolveUrl(const std::string& base, const std::string& location) {
     const auto scheme = base.find("://");
     if (scheme == std::string::npos) return location;
     if (location.compare(0, 2, "//") == 0) return base.substr(0, scheme + 1) + location;
+    // A query or a fragment keeps the path
+    if (location[0] == '#') return base.substr(0, base.find('#')) + location;
+    if (location[0] == '?') {
+        const auto end = base.find_first_of("?#");
+        const auto kept = base.substr(0, end);
+        return (kept.find('/', scheme + 3) == std::string::npos ? kept + "/" : kept) + location;
+    }
     const auto path = base.find('/', scheme + 3);
     const auto root = base.substr(0, path);
     if (location[0] == '/') return root + location;
@@ -379,7 +416,9 @@ void Parser::handleTag() {
     const size_t start = closing ? 1 : 0;
     size_t end = start;
     while (end < tag.size() && !strchr(" \t\r\n/", tag[end])) end++;
-    const auto name = lowered(tag.substr(start, end - start));
+    auto name = lowered(tag.substr(start, end - start));
+    // Atom elements may all have a namespace prefix, which the root shows
+    if (!prefix.empty() && name.compare(0, prefix.size(), prefix) == 0) name.erase(0, prefix.size());
 
     if (field != Field::None) {
         // Markup inside a field, e.g. XHTML content of Atom
@@ -404,6 +443,7 @@ void Parser::handleTag() {
 
 void Parser::capture(Field newField, const std::string& name) {
     field = newField;
+    fieldType = lowered(attribute(tag, "type"));
     fieldName = name;
     fieldDepth = 0;
     text.clear();
@@ -412,7 +452,15 @@ void Parser::capture(Field newField, const std::string& name) {
 void Parser::startElement(const std::string& name, bool selfClosing) {
     if (!rootSeen) {
         rootSeen = true;
-        recognized = name == "rss" || name == "feed" || name == "rdf:rdf";
+        const auto colon = name.find(':');
+        if (colon != std::string::npos && name.compare(colon + 1, std::string::npos, "feed") == 0) {
+            prefix = name.substr(0, colon + 1);
+            recognized = true;
+            atom = true;
+            return;
+        }
+        atom = name == "feed";
+        recognized = atom || name == "rss" || name == "rdf:rdf";
         return;
     }
     if (!recognized) return;
@@ -472,21 +520,23 @@ void Parser::store() {
     const auto raw = clean(text, latin);
     const auto markup = raw.find('<') == std::string::npos ? decodeEntities(raw) : raw;
     switch (field) {
-        case Field::FeedTitle: title = singleLine(markup); break;
-        case Field::Title: item.title = singleLine(markup); break;
+        // In Atom a title is text unless it says otherwise, so what looks like markup stays
+        case Field::FeedTitle: title = atom && isText(fieldType) ? plainLine(raw) : singleLine(markup); break;
+        case Field::Title: item.title = atom && isText(fieldType) ? plainLine(raw) : singleLine(markup); break;
         case Field::Link: item.link = trimmed(decodeEntities(raw)); break;
         case Field::Key: item.key = trimmed(decodeEntities(raw)); break;
         case Field::Date: item.date = parseDate(raw); break;
         case Field::Updated: updated = parseDate(raw); break;
-        case Field::Body: item.body = htmlToText(markup); break;
-        case Field::Summary: summary = htmlToText(markup); break;
+        case Field::Body: item.body = atom && fieldType == "text" ? trimmed(decodeEntities(raw)) : htmlToText(markup); break;
+        case Field::Summary: summary = atom && fieldType == "text" ? trimmed(decodeEntities(raw)) : htmlToText(markup); break;
         case Field::Author: {
             std::string value = raw;
             if (inAuthor) {
-                const auto start = value.find("<name>");
+                const auto open = "<" + prefix + "name>";
+                const auto start = value.find(open);
                 if (start != std::string::npos) {
-                    const auto end = value.find("</name>", start);
-                    value = value.substr(start + 6, end == std::string::npos ? end : end - start - 6);
+                    const auto end = value.find("</" + prefix + "name>", start);
+                    value = value.substr(start + open.size(), end == std::string::npos ? end : end - start - open.size());
                 }
                 inAuthor = false;
             }
@@ -511,7 +561,17 @@ void Parser::finishItem() {
     }
     if (item.date == 0) item.date = updated;
     if (item.title.empty()) item.title = "(untitled)";
-    if (item.key.empty()) item.key = item.link.empty() ? item.title : item.link;
+    if (item.key.empty()) item.key = item.link;
+    if (item.key.empty()) {
+        // Titles recur, e.g. "Daily summary": the date tells them apart
+        item.key = item.date == 0 ? item.title : item.title + " " + std::to_string(item.date);
+    }
+    // The read state is per key, so two items must not share one
+    const std::string key = item.key;
+    auto taken = [this](const std::string& wanted) {
+        return std::any_of(items.begin(), items.end(), [&wanted](const Item& other) { return other.key == wanted; });
+    };
+    for (int n = 2; taken(item.key); n++) item.key = key + " #" + std::to_string(n);
     items.push_back(item);
     item = {};
     summary.clear();

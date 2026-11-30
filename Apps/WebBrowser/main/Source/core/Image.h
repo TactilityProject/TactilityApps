@@ -21,6 +21,10 @@ struct ImageInfo {
     /** Progressive JPEG or interlaced PNG, which take more memory to decode */
     bool progressive = false;
     bool deep = false; // 16 bits per channel
+    /** JPEG with four colour components */
+    bool fourComponents = false;
+    /** The size of the pixel data of a PNG, which the decoder copies */
+    uint32_t compressed = 0;
 };
 
 ImageInfo readImageInfo(const uint8_t* data, size_t size);

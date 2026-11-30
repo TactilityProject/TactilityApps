@@ -20,6 +20,9 @@ msgstr "모든 피드"
 msgid "Article"
 msgstr "기사"
 
+msgid "Bad redirect"
+msgstr "잘못된 리디렉션"
+
 msgid "Can't connect"
 msgstr "연결할 수 없음"
 
@@ -61,6 +64,9 @@ msgstr "웹 주소를 입력하세요"
 
 msgid "Enter address"
 msgstr "주소 입력"
+
+msgid "Feed is too large"
+msgstr "피드가 너무 큽니다"
 
 msgid "Feeds"
 msgstr "피드"

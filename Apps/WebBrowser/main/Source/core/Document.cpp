@@ -25,8 +25,8 @@ void Document::commit() {
     const size_t count = runs.size() - current.firstRun;
     if (count > 0) {
         current.runCount = static_cast<uint16_t>(count);
+        // Paid for when its first text was added
         blocks.push_back(current);
-        used += sizeof(Block);
     }
 }
 
@@ -67,7 +67,8 @@ void Document::append(const char* data, size_t length, uint8_t style, uint16_t l
     }
 
     const bool extend = hasOpenText() && runs.back().style == style && runs.back().link == link;
-    if (!reserve(length + (extend ? 0 : sizeof(Run)))) return;
+    if (!reserve(length + (extend ? 0 : sizeof(Run)) + (hasOpenText() ? 0 : sizeof(Block)))) return;
+    placeAnchors();
     if (extend) {
         runs.back().length += static_cast<uint32_t>(length);
     } else {
@@ -79,6 +80,7 @@ void Document::append(const char* data, size_t length, uint8_t style, uint16_t l
 void Document::addRule() {
     endBlock();
     if (!reserve(sizeof(Block))) return;
+    placeAnchors();
     blocks.push_back({ static_cast<uint32_t>(runs.size()), 0, BlockKind::Rule, 0, true });
 }
 
@@ -88,7 +90,10 @@ void Document::addImage(const ImageSource& source, const std::string& text, uint
     beginBlock(BlockKind::Image, indent, false);
     current.image = static_cast<uint16_t>(images.size() - 1);
     append(text.data(), text.size(), STYLE_IMAGE, link);
+    const bool shown = hasOpenText();
     endBlock();
+    // A picture that no block shows would still be loaded
+    if (!shown) images.pop_back();
 }
 
 uint16_t Document::addLink(const std::string& url) {
@@ -102,7 +107,15 @@ void Document::addAnchor(const std::string& name) {
     // Anchors may use at most an eighth of the budget
     if (name.empty() || name.size() > 80 || anchors.size() * sizeof(Anchor) > budget / 8) return;
     if (!reserve(name.size() + sizeof(Anchor))) return;
+    // Where it is when nothing follows. The text that follows decides otherwise.
     anchors.push_back({ toString(name), static_cast<uint32_t>(blocks.size() + (hasOpenText() ? 1 : 0)) });
+}
+
+/** Points the anchors that wait to the block that the next content is in */
+void Document::placeAnchors() {
+    for (; placedAnchors < anchors.size(); placedAnchors++) {
+        anchors[placedAnchors].block = static_cast<uint32_t>(blocks.size());
+    }
 }
 
 uint16_t Document::addForm(const std::string& action, bool post, bool unsupported) {

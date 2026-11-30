@@ -32,6 +32,9 @@ msgstr "내장"
 msgid "Can't connect"
 msgstr "연결할 수 없음"
 
+msgid "Can't delete %s"
+msgstr "%s을(를) 삭제할 수 없습니다"
+
 msgid "Can't open the file selection"
 msgstr "파일 선택 창을 열 수 없습니다"
 
@@ -118,6 +121,9 @@ msgstr "양식"
 
 msgid "Form not sent"
 msgstr "양식이 전송되지 않음"
+
+msgid "Forward"
+msgstr "앞으로"
 
 msgid "Go"
 msgstr "이동"

@@ -177,21 +177,21 @@ static void testForms() {
         "<button name=go value=1>Go <b>now</b></button><input type=submit name=other></form><input name=outside>");
     CHECK(d.getForms().size() == 1 && d.getFields().size() == 10);
     CHECK_EQ(dump(d), "~{field}|{[_]} One {[_]} {(_)} {(_)}|{field}|{field}|{[ Go now ]} {[ Submit ]}|");
-    CHECK_EQ(submit(d), "https://example.com/s?h=a%26b&q=x+y&d=2&r=a&s=Second+one&t=line%0D%0A%C3%A9&go=1");
+    CHECK_EQ(submit(d), "https://example.com/s?h=a%26b&q=x+y&d=2&r=a&s=Second+one&t=line%0D%0A%C3%A9&go=1#x");
     d.setValue(1, "z+1");
     d.toggle(2);
     d.toggle(3);
     d.toggle(5);
     d.select(6, 0);
     d.select(6, 9);
-    CHECK_EQ(submit(d), "https://example.com/s?h=a%26b&q=z%2B1&c=on&r=b&s=1&t=line%0D%0A%C3%A9&go=1");
+    CHECK_EQ(submit(d), "https://example.com/s?h=a%26b&q=z%2B1&c=on&r=b&s=1&t=line%0D%0A%C3%A9&go=1#x");
     CHECK(d.fieldOfLink(d.getFields()[1].link) == 1 && d.fieldOfLink(NO_LINK) == NO_FIELD);
     CHECK(d.getLink(d.getFields()[1].link).empty());
 
     // No action: the page itself
     CHECK_EQ(submit(parse("<form><input name=q></form>")), "https://example.com/dir/page.html?q=");
     CHECK_EQ(submit(parse("<form method=POST action='/p?k=1#f'><input name=q value='a b'><input name=r value=2></form>")),
-        "POST https://example.com/p?k=1 q=a+b&r=2");
+        "POST https://example.com/p?k=1#f q=a+b&r=2");
     CHECK_EQ(submit(parse("<form method=put action=/p><input name=q></form>")), "https://example.com/p?q=");
     CHECK_EQ(submit(parse("<form method=post enctype='multipart/form-data'><input name=q></form>")), "error 1");
     CHECK_EQ(submit(parse("<form method=dialog><input name=q></form>")), "error 1");
@@ -311,6 +311,49 @@ static void testImages() {
     CHECK(document.getImages()[0].width == 40);
 }
 
+static void testReviewed() {
+    uint32_t width = 0;
+    uint32_t height = 0;
+    fitImage(10, 1000, 0, 20, 0, width, height);
+    CHECK(width == 1 && height == 20);
+
+    CHECK(cachePolicy("x-max-age=3600, max-age=0", "", "").lifetime == 0);
+    CHECK(!cachePolicy("", "", "", "Accept-Encoding, Accept").store);
+    CHECK(cachePolicy("", "", "", "Accept-Encoding").store);
+    CHECK(downloadName("https://x/" + std::string(79, 'a') + "." + std::string(11, 'b'), "", "").back() == 'a');
+
+    // The character set is declared after the first chunk, and a surrogate isn't UTF-8
+    TextDecoder decoder;
+    std::string out;
+    decoder.begin("");
+    decoder.feed("<", 1, out);
+    const std::string rest = "meta charset=iso-8859-1>\xC3\xA9";
+    decoder.feed(rest.data(), rest.size(), out);
+    decoder.finish(out);
+    CHECK_EQ(out, "<meta charset=iso-8859-1>\xC3\x83\xC2\xA9");
+    out.clear();
+    decoder.begin("utf-8");
+    decoder.feed("\xED\xA0\x80", 3, out);
+    CHECK(out != "\xED\xA0\x80");
+
+    // An anchor inside a paragraph points to that paragraph
+    Document document(1 << 20);
+    document.beginBlock(BlockKind::Text, 0, false);
+    document.append("before", 6, 0, NO_LINK);
+    document.addAnchor("inline");
+    document.append("after", 5, 0, NO_LINK);
+    document.beginBlock(BlockKind::Text, 0, false);
+    document.addAnchor("next");
+    document.append("x", 1, 0, NO_LINK);
+    document.endBlock();
+    CHECK(document.findAnchor("inline") == 0 && document.findAnchor("next") == 1);
+
+    Document small(sizeof(Run) + 1);
+    small.append("a", 1, 0, NO_LINK);
+    small.endBlock();
+    CHECK(small.getSize() <= sizeof(Run) + 1 && small.isTruncated());
+}
+
 static void testBookmarks() {
     const std::string path = "/tmp/webbrowser-bookmarks-test";
     remove(path.c_str());
@@ -367,6 +410,17 @@ static void testDownloads() {
     CHECK(reloaded.getAll().front().bytes == 105);
     reloaded.clearFinished();
     CHECK(reloaded.getAll().empty());
+
+    // A pending download holds its name, and a finished one takes its file over from older entries
+    const uint32_t first = reloaded.add("https://x/1", "/sd/same");
+    CHECK(reloaded.isPending("/sd/same"));
+    CHECK_EQ(reloaded.freeTarget("/sd/same"), "/sd/same-1");
+    reloaded.setState(first, DownloadState::Done, 1);
+    const uint32_t second = reloaded.add("https://x/2", "/sd/same");
+    reloaded.setState(second, DownloadState::Failed);
+    CHECK(reloaded.getAll().size() == 2);
+    reloaded.setState(reloaded.add("https://x/3", "/sd/same"), DownloadState::Done, 3);
+    CHECK(reloaded.getAll().size() == 2 && reloaded.find(first) == nullptr);
     remove(list.c_str());
 }
 
@@ -417,6 +471,7 @@ int main() {
     testFileUrls();
     testParser();
     testForms();
+    testReviewed();
     testLayout();
     testImages();
     testBookmarks();

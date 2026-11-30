@@ -20,6 +20,9 @@ msgstr "すべてのフィード"
 msgid "Article"
 msgstr "記事"
 
+msgid "Bad redirect"
+msgstr "不正なリダイレクト"
+
 msgid "Can't connect"
 msgstr "接続できません"
 
@@ -61,6 +64,9 @@ msgstr "Webアドレスを入力してください"
 
 msgid "Enter address"
 msgstr "アドレスを入力"
+
+msgid "Feed is too large"
+msgstr "フィードが大きすぎます"
 
 msgid "Feeds"
 msgstr "フィード"

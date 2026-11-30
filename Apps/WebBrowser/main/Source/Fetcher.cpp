@@ -1,5 +1,6 @@
 #include "Fetcher.h"
 #include "Downloads.h"
+#include "ReplaceFile.h"
 #include "Url.h"
 
 #include <AppLocalisation.h>
@@ -375,7 +376,8 @@ void Fetcher::receive(const std::string& requestUrl, const std::string& finalUrl
 
     const std::string etag = header(client, "etag");
     const std::string modified = header(client, "last-modified");
-    const web::CachePolicy policy = web::cachePolicy(header(client, "cache-control"), header(client, "expires"), header(client, "date"));
+    const web::CachePolicy policy = web::cachePolicy(header(client, "cache-control"), header(client, "expires"), header(client, "date"),
+        header(client, "vary"));
     const bool store = !sentForm && status == 200 && policy.store;
     if (store) cache.beginStore(requestUrl);
 
@@ -458,7 +460,7 @@ void Fetcher::loadFile() {
         size_t total = 0;
         size_t updated = 0;
         while (!cancelled && !parser.isFull() && total < limits.downloadBytes &&
-               (count = fread(buffer, 1, sizeof(buffer), file)) > 0) {
+               (count = fread(buffer, 1, limits.downloadBytes - total < sizeof(buffer) ? limits.downloadBytes - total : sizeof(buffer), file)) > 0) {
             parse(parser, buffer, count);
             total += count;
             if (total - updated >= UPDATE_BYTES) {
@@ -466,7 +468,14 @@ void Fetcher::loadFile() {
                 signal();
             }
         }
-        finishPage(parser, !cancelled);
+        // A file of exactly the limit is complete
+        const bool truncated = total >= limits.downloadBytes && fgetc(file) != EOF;
+        finishPage(parser, !cancelled && !truncated);
+        if (truncated) {
+            lvgl_lock();
+            page->notice = tr("Page truncated");
+            lvgl_unlock();
+        }
     }
     fclose(file);
 }
@@ -512,7 +521,8 @@ bool Fetcher::downloadImage(const std::string& address, ImageDownload& download)
         const int64_t length = http_client_get_content_length(client);
         if (status != 200 || length > static_cast<int64_t>(limits.downloadBytes)) return false;
 
-        const web::CachePolicy policy = web::cachePolicy(header(client, "cache-control"), header(client, "expires"), header(client, "date"));
+        const web::CachePolicy policy = web::cachePolicy(header(client, "cache-control"), header(client, "expires"), header(client, "date"),
+            header(client, "vary"));
         if (policy.store) cache.beginStore(requestUrl);
         web::CacheEntry stored;
         stored.url = requestUrl;
@@ -621,6 +631,8 @@ bool Fetcher::saveFile() {
         size_t count;
         bool copied = file != nullptr;
         while (copied && !cancelled && (count = fread(buffer, 1, sizeof(buffer), input)) > 0) copied = add(count);
+        // A read error also ends the loop
+        if (ferror(input) != 0) copied = false;
         fclose(input);
         return copied;
     };
@@ -630,7 +642,7 @@ bool Fetcher::saveFile() {
     std::string bodyPath;
     if (web::isFileUrl(url)) {
         ok = copy(web::filePath(url));
-    } else if (cache.lookup(requestUrl, entry, bodyPath)) {
+    } else if (cache.lookup(requestUrl, entry, bodyPath) && web::isFresh(entry, time(nullptr))) {
         // E.g. an image of the page on screen
         ok = copy(bodyPath);
     } else {
@@ -665,9 +677,8 @@ bool Fetcher::saveFile() {
 
     if (file != nullptr && fclose(file) != 0) ok = false;
     if (ok && !cancelled && file != nullptr) {
-        // FAT can't rename onto an existing file: it was confirmed that it may be replaced
-        remove(downloadTarget.c_str());
-        if (rename(temporary.c_str(), downloadTarget.c_str()) == 0) return true;
+        // It was confirmed that an existing file may be replaced
+        if (web::replaceFile(temporary, downloadTarget)) return true;
     }
     remove(temporary.c_str());
     return false;
@@ -690,7 +701,7 @@ void Fetcher::run() {
     const std::string requestUrl = web::withoutFragment(url);
     web::CacheEntry entry;
     std::string bodyPath;
-    const bool cached = !sentForm && cache.lookup(requestUrl, entry, bodyPath);
+    bool cached = !sentForm && cache.lookup(requestUrl, entry, bodyPath);
     if (cached && (mode == LoadMode::History || (mode == LoadMode::Normal && web::isFresh(entry, time(nullptr))))) {
         if (loadFromCache(entry, bodyPath, nullptr)) return;
     }
@@ -738,6 +749,11 @@ void Fetcher::run() {
             entry.expiresAt = static_cast<int64_t>(time(nullptr)) + policy.lifetime;
             cache.refresh(entry);
             if (loadFromCache(entry, bodyPath, nullptr)) return;
+            // The copy is gone: asks once more, for all of it
+            cache.remove(requestUrl);
+            cached = false;
+            redirect--;
+            continue;
         }
         if (status == 301 || status == 302 || status == 303 || status == 307 || status == 308) {
             const std::string next = web::resolveUrl(target, header(client, "location"));
@@ -750,6 +766,12 @@ void Fetcher::run() {
             } else if (posting && !web::isSameOrigin(target, next)) {
                 showError(tr("Form not sent"), filled(tr("The server wanted the form to be sent to another site: %s"), next));
                 return;
+            }
+            // A fragment of the new address replaces the one that was asked for
+            if (!web::fragmentOf(next).empty()) {
+                lvgl_lock();
+                page->fragment = web::fragmentOf(next);
+                lvgl_unlock();
             }
             target = web::withoutFragment(next);
             continue;

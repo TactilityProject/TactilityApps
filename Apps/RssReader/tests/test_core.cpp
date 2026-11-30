@@ -52,6 +52,25 @@ int main() {
     CHECK(atom.items[0].body == "Hi\nnested");
     CHECK(atom.items[0].date == 1767319445);
 
+    const auto prefixed = parse(
+        "<atom:feed xmlns:atom=\"http://www.w3.org/2005/Atom\"><atom:title>P</atom:title><atom:entry><atom:title>E</atom:title>"
+        "<atom:author><atom:name>Bo</atom:name></atom:author><atom:summary>S</atom:summary></atom:entry></atom:feed>");
+    CHECK(prefixed.isFeed() && prefixed.title == "P" && prefixed.items.size() == 1);
+    CHECK(prefixed.items[0].title == "E" && prefixed.items[0].author == "Bo" && prefixed.items[0].body == "S");
+
+    const auto literal = parse("<feed><title type=\"text\">Use &lt;vector&gt;</title><entry><title>a &lt;b&gt;</title></entry></feed>");
+    CHECK(literal.title == "Use <vector>" && literal.items[0].title == "a <b>");
+    const auto same = parse("<rss><channel><item><title>Daily</title><pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate></item>"
+        "<item><title>Daily</title><pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate></item>"
+        "<item><title>Daily</title></item><item><title>Daily</title></item></channel></rss>");
+    CHECK(same.items[0].key != same.items[1].key && same.items[2].key != same.items[3].key);
+    CHECK(parseDate("Sat, 28 Nov 2026 10:00:00 EST") == parseDate("2026-11-28T15:00:00Z"));
+    CHECK(resolveUrl("https://a.b/c/feed.xml?x=/y", "?page=2") == "https://a.b/c/feed.xml?page=2");
+    Store homeless;
+    homeless.load("");
+    homeless.add("n", "https://x/");
+    CHECK(!homeless.saveSources() && !homeless.saveItems(homeless.sources[0]));
+
     CHECK(!parse("<!DOCTYPE html><html><title>No</title></html>").isFeed());
     CHECK(!parse("plain text").isFeed());
 
@@ -109,6 +128,12 @@ int main() {
     CHECK(loaded.sources[0].items[0].body == "One two\nIt's");
     Store::update(loaded.sources[0], rss2.items);
     CHECK(loaded.sources[0].items[0].read && !loaded.sources[0].items[1].read);
+    // A replacement that was interrupted leaves only the old copy
+    const std::string feeds = std::string(directory) + "/feeds.tsv";
+    CHECK(rename(feeds.c_str(), (feeds + ".old").c_str()) == 0);
+    Store recovered;
+    recovered.load(directory);
+    CHECK(recovered.sources.size() == 1);
     loaded.remove(1);
     CHECK(loaded.saveSources());
     remove((std::string(directory) + "/feeds.tsv").c_str());

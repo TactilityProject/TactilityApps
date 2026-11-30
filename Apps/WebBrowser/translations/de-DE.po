@@ -32,6 +32,9 @@ msgstr "Integriert"
 msgid "Can't connect"
 msgstr "Keine Verbindung"
 
+msgid "Can't delete %s"
+msgstr "%s kann nicht gelöscht werden"
+
 msgid "Can't open the file selection"
 msgstr "Dateiauswahl nicht verfügbar"
 
@@ -118,6 +121,9 @@ msgstr "Formular"
 
 msgid "Form not sent"
 msgstr "Formular nicht gesendet"
+
+msgid "Forward"
+msgstr "Vorwärts"
 
 msgid "Go"
 msgstr "Öffnen"

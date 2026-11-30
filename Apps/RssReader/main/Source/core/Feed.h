@@ -48,6 +48,11 @@ private:
     std::string text;
     Field field = Field::None;
     std::string fieldName;
+    /** The "type" attribute of an Atom text field */
+    std::string fieldType;
+    bool atom = false;
+    /** The namespace prefix of an Atom document, with its colon */
+    std::string prefix;
     int fieldDepth = 0;
     bool inItem = false;
     bool inAuthor = false;

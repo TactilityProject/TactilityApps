@@ -32,6 +32,9 @@ msgstr "内蔵"
 msgid "Can't connect"
 msgstr "接続できません"
 
+msgid "Can't delete %s"
+msgstr "%s を削除できません"
+
 msgid "Can't open the file selection"
 msgstr "ファイル選択を開けません"
 
@@ -118,6 +121,9 @@ msgstr "フォーム"
 
 msgid "Form not sent"
 msgstr "フォームは送信されませんでした"
+
+msgid "Forward"
+msgstr "進む"
 
 msgid "Go"
 msgstr "移動"

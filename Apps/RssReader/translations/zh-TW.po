@@ -20,6 +20,9 @@ msgstr "所有訂閱源"
 msgid "Article"
 msgstr "文章"
 
+msgid "Bad redirect"
+msgstr "無效的重新導向"
+
 msgid "Can't connect"
 msgstr "無法連線"
 
@@ -61,6 +64,9 @@ msgstr "請輸入網址"
 
 msgid "Enter address"
 msgstr "輸入網址"
+
+msgid "Feed is too large"
+msgstr "訂閱源過大"
 
 msgid "Feeds"
 msgstr "訂閱源"

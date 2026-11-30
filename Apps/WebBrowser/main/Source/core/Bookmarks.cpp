@@ -1,4 +1,5 @@
 #include "Bookmarks.h"
+#include "ReplaceFile.h"
 
 #include <cstdio>
 
@@ -27,9 +28,8 @@ std::string oneLine(const std::string& text) {
 void Bookmarks::load(const std::string& newPath) {
     path = newPath;
     items.clear();
+    if (!path.empty()) recoverFile(path);
     FILE* file = path.empty() ? nullptr : fopen(path.c_str(), "r");
-    // A save that was interrupted after removing the old file
-    if (file == nullptr && !path.empty()) file = fopen((path + ".tmp").c_str(), "r");
     if (file == nullptr) return;
 
     std::string line;
@@ -63,9 +63,7 @@ bool Bookmarks::save() const {
         ::remove(temporary.c_str());
         return false;
     }
-    // FAT can't rename onto an existing file
-    ::remove(path.c_str());
-    return ::rename(temporary.c_str(), path.c_str()) == 0;
+    return replaceFile(temporary, path);
 }
 
 bool Bookmarks::add(const std::string& url, const std::string& name) {
