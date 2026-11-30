@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "0.25 to 600 seconds"
+msgstr "0.25~600초"
+
+msgid "20 to 20000 Hz"
+msgstr "20~20000 Hz"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Enter frequency"
+msgstr "주파수 입력"
+
+msgid "Fixed"
+msgstr "고정"
+
+msgid "Frequency"
+msgstr "주파수"
+
+msgid "From"
+msgstr "시작"
+
+msgid "Noise"
+msgstr "노이즈"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Period"
+msgstr "주기"
+
+msgid "Play"
+msgstr "재생"
+
+msgid "Playback failed (%s)"
+msgstr "재생 실패 (%s)"
+
+msgid "Presets"
+msgstr "프리셋"
+
+msgid "Presets (Hz)"
+msgstr "프리셋 (Hz)"
+
+msgid "Saw"
+msgstr "톱니"
+
+msgid "Sine"
+msgstr "사인"
+
+msgid "Square"
+msgstr "사각"
+
+msgid "Stop"
+msgstr "정지"
+
+msgid "Sweep"
+msgstr "스윕"
+
+msgid "Sweep frequency"
+msgstr "스윕 주파수"
+
+msgid "Sweep period"
+msgstr "스윕 주기"
+
+msgid "To"
+msgstr "끝"
+
+msgid "Tone"
+msgstr "톤"
+
+msgid "Tri"
+msgstr "삼각"
+
+msgid "Volume"
+msgstr "음량"
+
+msgid "playing"
+msgstr "재생 중"
+
+msgid "ready"
+msgstr "준비"
+
+msgid "sweep - %s"
+msgstr "스윕 - %s"

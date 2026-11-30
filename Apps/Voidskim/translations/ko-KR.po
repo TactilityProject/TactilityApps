@@ -1,0 +1,21 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Could not set up the display. It may be unsupported, or memory is low."
+msgstr "디스플레이를 설정할 수 없습니다. 지원되지 않거나 메모리가 부족할 수 있습니다."
+
+msgid "Error"
+msgstr "오류"
+
+msgid "No display device was found."
+msgstr "디스플레이 장치를 찾을 수 없습니다."
+
+msgid "Not enough memory to start the game."
+msgstr "메모리가 부족해 게임을 시작할 수 없습니다."
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Voidskim needs a keyboard, trackball or touch screen."
+msgstr "Voidskim에는 키보드, 트랙볼 또는 터치스크린이 필요합니다."

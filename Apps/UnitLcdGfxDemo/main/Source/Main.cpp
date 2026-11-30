@@ -1,5 +1,7 @@
 #include "Application.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <esp_log.h>
@@ -31,8 +33,8 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
     check(app_event_subscribe(&subscription, &state.eventGroup) == ERROR_NONE);
     const WindowId window = window_manager_create(appInstanceId, [](lv_obj_t*, void*) {}, nullptr);
 
-    static const char* const buttons[] = { "OK" };
-    const error_t result = window_manager_alert_dialog(appInstanceId, "Error", message, buttons, 1, [](int32_t, void* userData) {
+    const char* const buttons[] = { tr("OK") };
+    const error_t result = window_manager_alert_dialog(appInstanceId, tr("Error"), message, buttons, 1, [](int32_t, void* userData) {
         auto* dialogState = static_cast<DialogState*>(userData);
         task_event_group_signal(&dialogState->eventGroup, dialogState->closedBit);
     }, &state);
@@ -59,19 +61,20 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
 extern "C" {
 
 int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.unitlcdgfxdemo");
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
 
     struct Device* display_device;
     if (device_get_first_active_by_type(&DISPLAY_TYPE, &display_device) != ERROR_NONE) {
         ESP_LOGE(TAG, "No display device found");
-        showErrorAndWait(app_instance_id, "No display device was found.");
+        showErrorAndWait(app_instance_id, tr("No display device was found."));
         return 0;
     }
 
     auto input = new AnyInput();
     if (!input->available()) {
         delete input;
-        showErrorAndWait(app_instance_id, "No input device was found.");
+        showErrorAndWait(app_instance_id, tr("No input device was found."));
         return 0;
     }
 

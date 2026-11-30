@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Tabs.h"
+
+#include <AppLocalisation.h>
 #include "Widgets.h"
 
 #include <lvgl/devices/keyboard.h>
@@ -51,7 +53,7 @@ void MessageCard::create(lv_obj_t* parent, const Theme& theme, lv_event_cb_t onS
     // The theme styles the button, except in night mode
     button = lv_button_create(card);
     lv_obj_t* label = lv_label_create(button);
-    lv_label_set_text(label, "Open settings");
+    lv_label_set_text(label, tr("Open settings"));
     if (theme.night) {
         lv_obj_set_style_bg_color(button, theme.accent, LV_PART_MAIN);
         lv_obj_set_style_text_color(label, theme.background, LV_PART_MAIN);
@@ -92,25 +94,25 @@ bool MessageCard::update(SourceStatus status, const char* dataDirectory) {
         visible = false;
         return false;
     }
-    char help[PATH_LENGTH + 40];
+    char help[PATH_LENGTH + 160];
     const char* title = "";
     help[0] = '\0';
     switch (status) {
         case SourceStatus::NoReceiver:
-            title = "No GPS receiver";
-            snprintf(help, sizeof(help), "Set one up in Tactility's GPS settings.");
+            title = tr("No GPS receiver");
+            snprintf(help, sizeof(help), tr("Set one up in Tactility's GPS settings."));
             break;
         case SourceStatus::LocationOff:
-            title = "Location is off";
-            snprintf(help, sizeof(help), "Turn it on in Tactility's location settings.");
+            title = tr("Location is off");
+            snprintf(help, sizeof(help), tr("Turn it on in Tactility's location settings."));
             break;
         case SourceStatus::ReceiverStarting:
-            title = "Starting GPS receiver...";
-            snprintf(help, sizeof(help), "If this takes long, check the receiver in the GPS settings.");
+            title = tr("Starting GPS receiver...");
+            snprintf(help, sizeof(help), tr("If this takes long, check the receiver in the GPS settings."));
             break;
         case SourceStatus::ReceiverLost:
-            title = "GPS receiver stopped";
-            snprintf(help, sizeof(help), "Waiting for it to come back...");
+            title = tr("GPS receiver stopped");
+            snprintf(help, sizeof(help), tr("Waiting for it to come back..."));
             break;
         default:
             break;

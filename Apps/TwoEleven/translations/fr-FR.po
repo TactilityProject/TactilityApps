@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "RECORD"
+
+msgid "GAME OVER!"
+msgstr "PARTIE TERMINÉE !"
+
+msgid "How to Play"
+msgstr "Comment jouer"
+
+msgid "NEW HIGH SCORE!"
+msgstr "NOUVEAU RECORD !"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "SCORE"
+msgstr "SCORE"
+
+msgid "Swipe or use arrow keys to move tiles.\nTiles with the same number merge.\nReach 2048 to win!"
+msgstr "Glissez ou utilisez les flèches pour déplacer les tuiles.\nLes tuiles identiques fusionnent.\nAtteignez 2048 pour gagner !"
+
+msgid "YOU WIN!"
+msgstr "VOUS AVEZ GAGNÉ !"

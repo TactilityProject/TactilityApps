@@ -1,0 +1,216 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "  %02d:%02d local"
+msgstr "  현지 %02d:%02d"
+
+msgid "2D FIX"
+msgstr "2D 측위"
+
+msgid "3D FIX"
+msgstr "3D 측위"
+
+msgid "< Back"
+msgstr "< 뒤로"
+
+msgid "Alt %s MSL"
+msgstr "고도 %s (해발)"
+
+msgid "Alt --"
+msgstr "고도 --"
+
+msgid "Avg SNR (used) %d dB-Hz   %d used / %d in view"
+msgstr "평균 SNR(사용) %d dB-Hz   사용 %d / 관측 %d"
+
+msgid "Avg SNR (used) --   %d used / %d in view"
+msgstr "평균 SNR(사용) --   사용 %d / 관측 %d"
+
+msgid "Coordinates"
+msgstr "좌표"
+
+msgid "Coordinates: %s"
+msgstr "좌표: %s"
+
+msgid "Course %d° %s"
+msgstr "진로 %d° %s"
+
+msgid "Deg. min. seconds"
+msgstr "도 분 초"
+
+msgid "Deg. minutes"
+msgstr "도 분"
+
+msgid "Degrees"
+msgstr "도"
+
+msgid "Excellent"
+msgstr "매우 좋음"
+
+msgid "Exit"
+msgstr "종료"
+
+msgid "Fair"
+msgstr "약함"
+
+msgid "GPS receiver stopped"
+msgstr "GPS 수신기 중지됨"
+
+msgid "Good"
+msgstr "좋음"
+
+msgid "Ideal"
+msgstr "이상적"
+
+msgid "If this takes long, check the receiver in the GPS settings."
+msgstr "오래 걸리면 GPS 설정에서 수신기를 확인하세요."
+
+msgid "Imperial"
+msgstr "야드파운드법"
+
+msgid "Lat --"
+msgstr "위도 --"
+
+msgid "Location is off"
+msgstr "위치가 꺼져 있음"
+
+msgid "Lon --"
+msgstr "경도 --"
+
+msgid "Max %s\nAvg %s"
+msgstr "최고 %s\n평균 %s"
+
+msgid "Max %s | Avg %s"
+msgstr "최고 %s | 평균 %s"
+
+msgid "Metric"
+msgstr "미터법"
+
+msgid "Moderate"
+msgstr "보통"
+
+msgid "NO FIX"
+msgstr "측위 안 됨"
+
+msgid "Nautical"
+msgstr "해리 단위"
+
+msgid "Night mode: %s"
+msgstr "야간 모드: %s"
+
+msgid "Night mode: off"
+msgstr "야간 모드: 끔"
+
+msgid "Night mode: on"
+msgstr "야간 모드: 켬"
+
+msgid "No GPS receiver"
+msgstr "GPS 수신기 없음"
+
+msgid "No satellites"
+msgstr "위성 없음"
+
+msgid "No satellites in view"
+msgstr "관측되는 위성 없음"
+
+msgid "No storage: can't record or save settings"
+msgstr "저장소 없음: 기록·설정 저장 불가"
+
+msgid "Open settings"
+msgstr "설정 열기"
+
+msgid "Polar day"
+msgstr "백야"
+
+msgid "Polar night"
+msgstr "극야"
+
+msgid "Poor"
+msgstr "나쁨"
+
+msgid "Position"
+msgstr "위치"
+
+msgid "REC  "
+msgstr "REC  "
+
+msgid "Receiver: %s"
+msgstr "수신기: %s"
+
+msgid "Receiver: unknown"
+msgstr "수신기: 알 수 없음"
+
+msgid "Reset max/average speed"
+msgstr "최고/평균 속도 초기화"
+
+msgid "Rise %02d:%02d"
+msgstr "일출 %02d:%02d"
+
+msgid "Satellites used / in view"
+msgstr "사용 / 관측 위성"
+
+msgid "Set %02d:%02d"
+msgstr "일몰 %02d:%02d"
+
+msgid "Set one up in Tactility's GPS settings."
+msgstr "Tactility의 GPS 설정에서 추가하세요."
+
+msgid "Settings"
+msgstr "설정"
+
+msgid "Signal"
+msgstr "신호"
+
+msgid "Sky"
+msgstr "하늘"
+
+msgid "Speed"
+msgstr "속도"
+
+msgid "Start recording"
+msgstr "기록 시작"
+
+msgid "Starting GPS receiver..."
+msgstr "GPS 수신기 시작 중..."
+
+msgid "Status"
+msgstr "상태"
+
+msgid "Stop recording (%lu lines)"
+msgstr "기록 중지 (%lu줄)"
+
+msgid "Sun --"
+msgstr "태양 --"
+
+msgid "Time --"
+msgstr "시간 --"
+
+msgid "Time to first fix"
+msgstr "최초 측위 시간"
+
+msgid "Turn it on in Tactility's location settings."
+msgstr "Tactility의 위치 설정에서 켜세요."
+
+msgid "Units: %s"
+msgstr "단위: %s"
+
+msgid "Used / in view"
+msgstr "사용 / 관측"
+
+msgid "Waiting for it to come back..."
+msgstr "복귀를 기다리는 중..."
+
+msgid "est."
+msgstr "추정"
+
+msgid "off"
+msgstr "끔"
+
+msgid "on"
+msgstr "켬"
+
+msgid "searching %s"
+msgstr "검색 중 %s"
+
+msgid "since app start"
+msgstr "앱 시작 후"

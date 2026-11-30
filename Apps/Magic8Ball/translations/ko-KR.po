@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "As I see it, yes."
+msgstr "제가 보기엔 그렇습니다."
+
+msgid "Ask again later."
+msgstr "나중에 다시 물어보세요."
+
+msgid "Better not tell you now."
+msgstr "지금은 말하지 않겠습니다."
+
+msgid "Cannot predict now."
+msgstr "지금은 예측할 수 없습니다."
+
+msgid "Concentrate and ask again."
+msgstr "집중해서 다시 물어보세요."
+
+msgid "Don't count on it."
+msgstr "기대하지 마세요."
+
+msgid "It is certain."
+msgstr "확실합니다."
+
+msgid "It is decidedly so."
+msgstr "단연코 그렇습니다."
+
+msgid "Magic 8-Ball"
+msgstr "마법의 8번 공"
+
+msgid "Most likely."
+msgstr "아마 그럴 겁니다."
+
+msgid "My reply is no."
+msgstr "제 대답은 아니오입니다."
+
+msgid "My sources say no."
+msgstr "제 정보로는 아닙니다."
+
+msgid "Outlook good."
+msgstr "전망이 좋습니다."
+
+msgid "Outlook not so good."
+msgstr "전망이 좋지 않습니다."
+
+msgid "Reply hazy, try again."
+msgstr "흐릿하니 다시 물어보세요."
+
+msgid "Signs point to yes."
+msgstr "징조는 긍정적입니다."
+
+msgid "Touch or Space to ask  Q to exit"
+msgstr "터치/스페이스: 질문  Q: 종료"
+
+msgid "Touch the ball to ask"
+msgstr "공을 터치해 질문하세요"
+
+msgid "Very doubtful."
+msgstr "매우 의심스럽습니다."
+
+msgid "Without a doubt."
+msgstr "의심의 여지가 없습니다."
+
+msgid "Yes, definitely."
+msgstr "네, 틀림없습니다."
+
+msgid "Yes."
+msgstr "네."
+
+msgid "You may rely on it."
+msgstr "믿어도 좋습니다."

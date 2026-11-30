@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Tabs.h"
+
+#include <AppLocalisation.h>
 #include "Widgets.h"
 
 #include <cstdio>
@@ -126,10 +128,10 @@ void SignalTab::update(const TabView& view) {
     }
     char text[96];
     if (used > 0) {
-        snprintf(text, sizeof(text), "Avg SNR (used) %d dB-Hz   %d used / %d in view", (sum + used / 2) / used,
+        snprintf(text, sizeof(text), tr("Avg SNR (used) %d dB-Hz   %d used / %d in view"), (sum + used / 2) / used,
                  s.satellitesUsed, s.satellitesInView);
     } else {
-        snprintf(text, sizeof(text), "Avg SNR (used) --   %d used / %d in view", s.satellitesUsed, s.satellitesInView);
+        snprintf(text, sizeof(text), tr("Avg SNR (used) --   %d used / %d in view"), s.satellitesUsed, s.satellitesInView);
     }
     setLabelText(summaryLabel, text);
 }
@@ -220,7 +222,7 @@ void SignalTab::onDraw(lv_event_t* event) {
         lv_area_t box = area;
         box.y1 = area.y1 + ((area.y2 - area.y1 + 1) - lineHeight) / 2;
         box.y2 = box.y1 + lineHeight;
-        drawText(layer, "No satellites in view", font, theme.dim, box, LV_TEXT_ALIGN_CENTER);
+        drawText(layer, tr("No satellites in view"), font, theme.dim, box, LV_TEXT_ALIGN_CENTER);
         return;
     }
 

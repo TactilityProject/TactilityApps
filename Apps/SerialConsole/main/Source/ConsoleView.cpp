@@ -1,4 +1,6 @@
 #include "ConsoleView.h"
+
+#include <AppLocalisation.h>
 #include "SerialConsole.h"
 
 #include <tactility/log.h>
@@ -186,7 +188,7 @@ void buildWidgets(Context* app, lv_obj_t* parent) {
     lv_obj_set_style_pad_gap(parent, 2, 0);
 
     state->logTextarea = lv_textarea_create(parent);
-    lv_textarea_set_placeholder_text(state->logTextarea, "Waiting for data...");
+    lv_textarea_set_placeholder_text(state->logTextarea, tr("Waiting for data..."));
     lv_obj_set_flex_grow(state->logTextarea, 1);
     lv_obj_set_width(state->logTextarea, LV_PCT(100));
     lv_obj_add_state(state->logTextarea, LV_STATE_DISABLED);
@@ -201,7 +203,7 @@ void buildWidgets(Context* app, lv_obj_t* parent) {
 
     state->inputTextarea = lv_textarea_create(input_wrapper);
     lv_textarea_set_one_line(state->inputTextarea, true);
-    lv_textarea_set_placeholder_text(state->inputTextarea, "Text to send");
+    lv_textarea_set_placeholder_text(state->inputTextarea, tr("Text to send"));
     lv_obj_set_width(state->inputTextarea, LV_PCT(100));
     lv_obj_set_flex_grow(state->inputTextarea, 1);
 
@@ -212,7 +214,7 @@ void buildWidgets(Context* app, lv_obj_t* parent) {
 
     auto* button = lv_button_create(input_wrapper);
     auto* button_label = lv_label_create(button);
-    lv_label_set_text(button_label, "Send");
+    lv_label_set_text(button_label, tr("Send"));
     lv_obj_add_event_cb(button, onSendClickedCallback, LV_EVENT_SHORT_CLICKED, app);
 }
 

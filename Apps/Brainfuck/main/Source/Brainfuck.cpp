@@ -1,5 +1,7 @@
 #include "Brainfuck.h"
 
+#include <AppLocalisation.h>
+
 #include <app/paths.h>
 #include <lvgl/fonts.h>
 #include <lvgl/icons/shared.h>
@@ -158,7 +160,7 @@ static void bfRun(BfVM& vm, const char* code) {
         vm.cycles++;
         if (vm.cycles > MAX_CYCLES) {
             vm.error = true;
-            snprintf(vm.errorMsg, sizeof(vm.errorMsg), "Halted after %d cycles (infinite loop?)", MAX_CYCLES);
+            snprintf(vm.errorMsg, sizeof(vm.errorMsg), tr("Halted after %d cycles (infinite loop?)"), MAX_CYCLES);
             return;
         }
 
@@ -168,7 +170,7 @@ static void bfRun(BfVM& vm, const char* code) {
                 vm.ptr++;
                 if (vm.ptr >= TAPE_SIZE) {
                     vm.error = true;
-                    snprintf(vm.errorMsg, sizeof(vm.errorMsg), "Pointer overflow (>%d)", TAPE_SIZE);
+                    snprintf(vm.errorMsg, sizeof(vm.errorMsg), tr("Pointer overflow (>%d)"), TAPE_SIZE);
                     return;
                 }
                 break;
@@ -176,7 +178,7 @@ static void bfRun(BfVM& vm, const char* code) {
                 vm.ptr--;
                 if (vm.ptr < 0) {
                     vm.error = true;
-                    snprintf(vm.errorMsg, sizeof(vm.errorMsg), "Pointer underflow (<0)");
+                    snprintf(vm.errorMsg, sizeof(vm.errorMsg), tr("Pointer underflow (<0)"));
                     return;
                 }
                 break;
@@ -194,7 +196,7 @@ static void bfRun(BfVM& vm, const char* code) {
                     int target = bfFindBracket(code, vm.pc, 1);
                     if (target < 0) {
                         vm.error = true;
-                        snprintf(vm.errorMsg, sizeof(vm.errorMsg), "Unmatched '[' at pos %d", vm.pc);
+                        snprintf(vm.errorMsg, sizeof(vm.errorMsg), tr("Unmatched '[' at pos %d"), vm.pc);
                         return;
                     }
                     vm.pc = target;
@@ -205,7 +207,7 @@ static void bfRun(BfVM& vm, const char* code) {
                     int target = bfFindBracket(code, vm.pc, -1);
                     if (target < 0) {
                         vm.error = true;
-                        snprintf(vm.errorMsg, sizeof(vm.errorMsg), "Unmatched ']' at pos %d", vm.pc);
+                        snprintf(vm.errorMsg, sizeof(vm.errorMsg), tr("Unmatched ']' at pos %d"), vm.pc);
                         return;
                     }
                     vm.pc = target;
@@ -231,7 +233,7 @@ static void runCode(Context* ctx) {
     if (ctx->inputTa == nullptr || ctx->outputTa == nullptr) return;
     const char* code = lv_textarea_get_text(ctx->inputTa);
     if (code[0] == '\0') {
-        setStatus(ctx, "Type some code first", LVGL_STATUSLINE_LEVEL_WARNING);
+        setStatus(ctx, tr("Type some code first"), LVGL_STATUSLINE_LEVEL_WARNING);
         return;
     }
 
@@ -244,8 +246,8 @@ static void runCode(Context* ctx) {
     if (ctx->vm.error) {
         setStatus(ctx, ctx->vm.errorMsg, LVGL_STATUSLINE_LEVEL_ERROR);
     } else {
-        char status[64];
-        snprintf(status, sizeof(status), "%s in %d cycles", ctx->vm.outLen > 0 ? "Finished" : "Finished without output", ctx->vm.cycles);
+        char status[128];
+        snprintf(status, sizeof(status), ctx->vm.outLen > 0 ? tr("Finished in %d cycles") : tr("Finished without output in %d cycles"), ctx->vm.cycles);
         setStatus(ctx, status, LVGL_STATUSLINE_LEVEL_OK);
     }
 }
@@ -290,19 +292,19 @@ static void save(Context* ctx, const std::string& path) {
     lvgl_unlock();
 
     if (code.size() > static_cast<size_t>(MAX_SCRIPT_SIZE)) {
-        showStatus(ctx, "Too large to save (over 32 KB)", LVGL_STATUSLINE_LEVEL_ERROR);
+        showStatus(ctx, tr("Too large to save (over 32 KB)"), LVGL_STATUSLINE_LEVEL_ERROR);
         return;
     }
 
     if (!writeScript(path, code)) {
-        showStatus(ctx, "Can't save the file", LVGL_STATUSLINE_LEVEL_ERROR);
+        showStatus(ctx, tr("Can't save the file"), LVGL_STATUSLINE_LEVEL_ERROR);
         return;
     }
 
     lvgl_lock();
     ctx->filePath = path;
     updateTitle(ctx);
-    setStatus(ctx, "Saved", LVGL_STATUSLINE_LEVEL_OK);
+    setStatus(ctx, tr("Saved"), LVGL_STATUSLINE_LEVEL_OK);
     lvgl_unlock();
 }
 
@@ -337,14 +339,14 @@ static void onMenuClicked(lv_event_t* e) {
         items.push_back(label);
         icons.push_back(icon);
     };
-    add(BfAction::New, "New", LVGL_ICON_SHARED_NOTE_ADD);
-    add(BfAction::Open, "Open", LVGL_ICON_SHARED_FOLDER_OPEN);
+    add(BfAction::New, tr("New"), LVGL_ICON_SHARED_NOTE_ADD);
+    add(BfAction::Open, tr("Open"), LVGL_ICON_SHARED_FOLDER_OPEN);
     // Saving needs a file, which "Save as" picks
     if (!ctx->filePath.empty()) {
-        add(BfAction::Save, "Save", LVGL_ICON_SHARED_SAVE);
+        add(BfAction::Save, tr("Save"), LVGL_ICON_SHARED_SAVE);
     }
-    add(BfAction::SaveAs, "Save as...", LVGL_ICON_SHARED_SAVE_AS);
-    add(BfAction::Examples, "Examples", LVGL_ICON_SHARED_LIST_ALT);
+    add(BfAction::SaveAs, tr("Save as..."), LVGL_ICON_SHARED_SAVE_AS);
+    add(BfAction::Examples, tr("Examples"), LVGL_ICON_SHARED_LIST_ALT);
     showSelection(ctx, BfDialog::Menu, "Brainfuck", items, icons);
 }
 
@@ -355,7 +357,7 @@ static void showExamples(Context* ctx) {
         items.push_back(examples[i].name);
         icons.push_back(LVGL_ICON_SHARED_LIST_ALT);
     }
-    showSelection(ctx, BfDialog::Examples, "Examples", items, icons);
+    showSelection(ctx, BfDialog::Examples, tr("Examples"), items, icons);
 }
 
 /** Runs on the dialog task */
@@ -383,7 +385,7 @@ static void selectFile(Context* ctx, bool saving) {
     ctx->filePending = true;
     if (window_manager_file_dialog(ctx->appInstanceId, &options, onFileDialogResult, ctx) != ERROR_NONE) {
         ctx->filePending = false;
-        showStatus(ctx, "Can't open the file selection", LVGL_STATUSLINE_LEVEL_ERROR);
+        showStatus(ctx, tr("Can't open the file selection"), LVGL_STATUSLINE_LEVEL_ERROR);
     }
 }
 
@@ -421,7 +423,7 @@ void brainfuckFileResult(Context* ctx) {
         if (readScript(path, code)) {
             setDocument(ctx, code, path);
         } else {
-            showStatus(ctx, "Can't read the file (over 32 KB?)", LVGL_STATUSLINE_LEVEL_ERROR);
+            showStatus(ctx, tr("Can't read the file (over 32 KB?)"), LVGL_STATUSLINE_LEVEL_ERROR);
         }
     }
 }
@@ -459,10 +461,10 @@ void brainfuckCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_border_width(content, 0, 0);
     lv_obj_set_scrollable(content, false);
 
-    ctx->inputTa = createTextArea(content, "Type code here, or pick an example from the menu");
+    ctx->inputTa = createTextArea(content, tr("Type code here, or pick an example from the menu"));
     lv_textarea_set_text(ctx->inputTa, ctx->code.c_str());
 
-    ctx->outputTa = createTextArea(content, "Output");
+    ctx->outputTa = createTextArea(content, tr("Output"));
     lv_textarea_set_text(ctx->outputTa, ctx->vm.output);
     lv_textarea_set_cursor_click_pos(ctx->outputTa, false);
     lv_obj_add_state(ctx->outputTa, LV_STATE_DISABLED);

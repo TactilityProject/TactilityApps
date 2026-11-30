@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "0.25 to 600 seconds"
+msgstr "0,25 à 600 secondes"
+
+msgid "20 to 20000 Hz"
+msgstr "20 à 20000 Hz"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Enter frequency"
+msgstr "Saisir la fréquence"
+
+msgid "Fixed"
+msgstr "Fixe"
+
+msgid "Frequency"
+msgstr "Fréquence"
+
+msgid "From"
+msgstr "De"
+
+msgid "Noise"
+msgstr "Bruit"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Period"
+msgstr "Période"
+
+msgid "Play"
+msgstr "Lire"
+
+msgid "Playback failed (%s)"
+msgstr "Échec de la lecture (%s)"
+
+msgid "Presets"
+msgstr "Préréglages"
+
+msgid "Presets (Hz)"
+msgstr "Préréglages (Hz)"
+
+msgid "Saw"
+msgstr "Scie"
+
+msgid "Sine"
+msgstr "Sinus"
+
+msgid "Square"
+msgstr "Carré"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Sweep"
+msgstr "Balayage"
+
+msgid "Sweep frequency"
+msgstr "Fréquence de balayage"
+
+msgid "Sweep period"
+msgstr "Période de balayage"
+
+msgid "To"
+msgstr "À"
+
+msgid "Tone"
+msgstr "Tonalité"
+
+msgid "Tri"
+msgstr "Triangle"
+
+msgid "Volume"
+msgstr "Volume"
+
+msgid "playing"
+msgstr "lecture"
+
+msgid "ready"
+msgstr "prêt"
+
+msgid "sweep - %s"
+msgstr "balayage - %s"

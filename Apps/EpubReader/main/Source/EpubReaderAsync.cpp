@@ -1,4 +1,6 @@
 #include "EpubReader.h"
+
+#include <AppLocalisation.h>
 #include <tactility/log.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
@@ -27,7 +29,7 @@ struct OpenArgs {
 
 static void failOpen(Context* ctx, const std::string& path) {
     LOG_E(TAG, "Failed to open: %s", path.c_str());
-    ctx->libraryError_ = "Can't open " + path.substr(path.find_last_of('/') + 1);
+    ctx->libraryError_ = std::string(tr("Can't open")) + " " + path.substr(path.find_last_of('/') + 1);
     // The book stays in the recent books: the failure may be temporary, and its position is there
     ctx->view = View::Library;
 }
@@ -76,7 +78,7 @@ void openBook(Context* ctx, const std::string& path) {
             != pdPASS) {
         LOG_E(TAG, "Failed to create open task - out of memory");
         delete args;
-        ctx->libraryError_ = "Not enough memory to open the book";
+        ctx->libraryError_ = tr("Not enough memory to open the book");
         ctx->view = View::Library;
     }
 }
@@ -202,7 +204,7 @@ void updateStatus(Context* ctx, int percent) {
     const int32_t maxY = y + LV_MAX(lv_obj_get_scroll_bottom(scroll), 0);
     const int pages = static_cast<int>((maxY + step - 1) / step) + 1;
     const int page = static_cast<int>((y + step - 1) / step) + 1;
-    lv_label_set_text_fmt(ctx->statusLabel_, "Page %d of %d  -  %d%%", page, pages, percent);
+    lv_label_set_text_fmt(ctx->statusLabel_, tr("Page %d of %d  -  %d%%"), page, pages, percent);
 }
 
 void doPrev(Context* ctx) {

@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Co-processor firmware: %s"
+msgstr "協同處理器韌體：%s"
+
+msgid "Co-processor firmware: unknown (link not up)"
+msgstr "協同處理器韌體：未知（連線未建立）"
+
+msgid "Co-processor link not available - update cancelled"
+msgstr "協同處理器無法連線 - 已取消更新"
+
+msgid "Enable WiFi (required for co-processor link)"
+msgstr "啟用 Wi-Fi（協同處理器連線所需）"
+
+msgid "Failed to activate new firmware - co-processor still running old firmware"
+msgstr "無法啟用新韌體 - 協同處理器仍執行舊韌體"
+
+msgid "Failed to determine file size"
+msgstr "無法判斷檔案大小"
+
+msgid "Failed to finalize OTA on co-processor"
+msgstr "無法完成協同處理器 OTA"
+
+msgid "Failed to open selected file"
+msgstr "無法開啟所選檔案"
+
+msgid "Failed to read first segment header"
+msgstr "讀取第一個區段檔頭失敗"
+
+msgid "Failed to read image header"
+msgstr "讀取映像檔頭失敗"
+
+msgid "Failed to seek to firmware start"
+msgstr "無法定位到韌體起始處"
+
+msgid "Failed to start OTA on co-processor"
+msgstr "無法在協同處理器上啟動 OTA"
+
+msgid "Firmware %s activated - restarting..."
+msgstr "韌體 %s 已啟用 - 正在重新啟動..."
+
+msgid "Firmware %s pushed - restarting to apply..."
+msgstr "韌體 %s 已傳送 - 重新啟動以套用..."
+
+msgid "Merged bin's app partition is outside the file - selected file looks truncated"
+msgstr "合併映像的應用分割區超出檔案範圍 - 檔案似乎不完整"
+
+msgid "Pushing firmware %s..."
+msgstr "正在傳送韌體 %s..."
+
+msgid "Ready"
+msgstr "就緒"
+
+msgid "Selected file is not a valid firmware image (bad magic)"
+msgstr "所選檔案不是有效的韌體映像（魔數錯誤）"
+
+msgid "This WiFi device has no updatable co-processor"
+msgstr "此 Wi-Fi 裝置沒有可更新的協同處理器"
+
+msgid "Update failed while transferring firmware"
+msgstr "傳輸韌體時更新失敗"
+
+msgid "Update from SD card..."
+msgstr "從 SD 卡更新..."
+
+msgid "Update to bundled firmware"
+msgstr "更新為內建韌體"
+
+msgid "Waiting for co-processor link..."
+msgstr "正在等待協同處理器連線..."
+
+msgid "Wrong chip: image targets chip id %u, expected ESP32-C6"
+msgstr "晶片錯誤：映像目標晶片 ID %u，應為 ESP32-C6"
+
+msgid "unknown"
+msgstr "未知"

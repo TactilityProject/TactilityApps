@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Air Mouse"
+msgstr "エアマウス"
+
+msgid "Calibrate gyro"
+msgstr "ジャイロを校正"
+
+msgid "Freeze pointer while repositioning"
+msgstr "持ち直し中はポインタを固定"
+
+msgid "Inv:X"
+msgstr "反転:X"
+
+msgid "Inv:XY"
+msgstr "反転:XY"
+
+msgid "Inv:Y"
+msgstr "反転:Y"
+
+msgid "Inv:off"
+msgstr "反転:なし"
+
+msgid "Keep still: calibrating..."
+msgstr "動かさないで: 校正中..."
+
+msgid "Left"
+msgstr "左"
+
+msgid "No IMU found"
+msgstr "IMUが見つかりません"
+
+msgid "Pointer direction"
+msgstr "ポインタの向き"
+
+msgid "Repositioning - pointer frozen"
+msgstr "持ち直し中 - ポインタ固定"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Sensitivity (%)"
+msgstr "感度 (%)"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Settings are saved automatically."
+msgstr "設定は自動保存されます。"
+
+msgid "Tilt-aware orientation (use gravity)"
+msgstr "傾きに対応（重力を使用）"
+
+msgid "bias:--"
+msgstr "バイアス:--"
+
+msgid "fixed"
+msgstr "固定"
+
+msgid "tilt-aware"
+msgstr "傾き対応"

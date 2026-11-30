@@ -1,0 +1,216 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "  %02d:%02d local"
+msgstr "  本地 %02d:%02d"
+
+msgid "2D FIX"
+msgstr "2D 定位"
+
+msgid "3D FIX"
+msgstr "3D 定位"
+
+msgid "< Back"
+msgstr "< 返回"
+
+msgid "Alt %s MSL"
+msgstr "海拔 %s"
+
+msgid "Alt --"
+msgstr "海拔 --"
+
+msgid "Avg SNR (used) %d dB-Hz   %d used / %d in view"
+msgstr "平均 SNR（使用）%d dB-Hz   使用 %d / 可見 %d"
+
+msgid "Avg SNR (used) --   %d used / %d in view"
+msgstr "平均 SNR（使用）--   使用 %d / 可見 %d"
+
+msgid "Coordinates"
+msgstr "座標"
+
+msgid "Coordinates: %s"
+msgstr "座標：%s"
+
+msgid "Course %d° %s"
+msgstr "航向 %d° %s"
+
+msgid "Deg. min. seconds"
+msgstr "度分秒"
+
+msgid "Deg. minutes"
+msgstr "度分"
+
+msgid "Degrees"
+msgstr "度"
+
+msgid "Excellent"
+msgstr "極佳"
+
+msgid "Exit"
+msgstr "結束"
+
+msgid "Fair"
+msgstr "普通"
+
+msgid "GPS receiver stopped"
+msgstr "GPS 接收器已停止"
+
+msgid "Good"
+msgstr "良好"
+
+msgid "Ideal"
+msgstr "理想"
+
+msgid "If this takes long, check the receiver in the GPS settings."
+msgstr "如果耗時過長，請在 GPS 設定中檢查接收器。"
+
+msgid "Imperial"
+msgstr "英制"
+
+msgid "Lat --"
+msgstr "緯度 --"
+
+msgid "Location is off"
+msgstr "定位已關閉"
+
+msgid "Lon --"
+msgstr "經度 --"
+
+msgid "Max %s\nAvg %s"
+msgstr "最高 %s\n平均 %s"
+
+msgid "Max %s | Avg %s"
+msgstr "最高 %s | 平均 %s"
+
+msgid "Metric"
+msgstr "公制"
+
+msgid "Moderate"
+msgstr "中等"
+
+msgid "NO FIX"
+msgstr "未定位"
+
+msgid "Nautical"
+msgstr "航海單位"
+
+msgid "Night mode: %s"
+msgstr "夜間模式：%s"
+
+msgid "Night mode: off"
+msgstr "夜間模式：關"
+
+msgid "Night mode: on"
+msgstr "夜間模式：開"
+
+msgid "No GPS receiver"
+msgstr "無 GPS 接收器"
+
+msgid "No satellites"
+msgstr "無衛星"
+
+msgid "No satellites in view"
+msgstr "沒有可見衛星"
+
+msgid "No storage: can't record or save settings"
+msgstr "無儲存空間：無法記錄或儲存設定"
+
+msgid "Open settings"
+msgstr "開啟設定"
+
+msgid "Polar day"
+msgstr "永晝"
+
+msgid "Polar night"
+msgstr "永夜"
+
+msgid "Poor"
+msgstr "差"
+
+msgid "Position"
+msgstr "位置"
+
+msgid "REC  "
+msgstr "REC  "
+
+msgid "Receiver: %s"
+msgstr "接收器：%s"
+
+msgid "Receiver: unknown"
+msgstr "接收器：未知"
+
+msgid "Reset max/average speed"
+msgstr "重設最高/平均速度"
+
+msgid "Rise %02d:%02d"
+msgstr "日出 %02d:%02d"
+
+msgid "Satellites used / in view"
+msgstr "使用 / 可見衛星"
+
+msgid "Set %02d:%02d"
+msgstr "日落 %02d:%02d"
+
+msgid "Set one up in Tactility's GPS settings."
+msgstr "請在 Tactility 的 GPS 設定中新增。"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Signal"
+msgstr "訊號"
+
+msgid "Sky"
+msgstr "天空"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Start recording"
+msgstr "開始記錄"
+
+msgid "Starting GPS receiver..."
+msgstr "正在啟動 GPS 接收器..."
+
+msgid "Status"
+msgstr "狀態"
+
+msgid "Stop recording (%lu lines)"
+msgstr "停止記錄（%lu 行）"
+
+msgid "Sun --"
+msgstr "太陽 --"
+
+msgid "Time --"
+msgstr "時間 --"
+
+msgid "Time to first fix"
+msgstr "首次定位時間"
+
+msgid "Turn it on in Tactility's location settings."
+msgstr "請在 Tactility 的定位設定中開啟。"
+
+msgid "Units: %s"
+msgstr "單位：%s"
+
+msgid "Used / in view"
+msgstr "使用 / 可見"
+
+msgid "Waiting for it to come back..."
+msgstr "正在等待其恢復..."
+
+msgid "est."
+msgstr "估計"
+
+msgid "off"
+msgstr "關"
+
+msgid "on"
+msgstr "開"
+
+msgid "searching %s"
+msgstr "搜尋中 %s"
+
+msgid "since app start"
+msgstr "自應用程式啟動"

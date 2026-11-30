@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "15 seconds\n30 seconds\n1 minute\n2 minutes\n5 minutes"
+msgstr "15 秒\n30 秒\n1 分钟\n2 分钟\n5 分钟"
+
+msgid "None\nBouncing Balls\nMystify\nMatrix Rain\nStackChan"
+msgstr "无\n弹跳小球\nMystify\n矩阵雨\nStackChan"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Preview"
+msgstr "预览"
+
+msgid "Screensaver"
+msgstr "屏幕保护"
+
+msgid "Start after"
+msgstr "启动时间"
+
+msgid "Starts after the screen was not used for a while. Touching the screen stops it. After 5 minutes the backlight turns off."
+msgstr "屏幕闲置一段时间后启动。触摸屏幕即可停止。5 分钟后关闭背光。"
+
+msgid "The screensaver module is not running.\nInstall the Screensaver package again or restart the device."
+msgstr "屏保模块未运行。\n请重新安装屏保软件包或重启设备。"

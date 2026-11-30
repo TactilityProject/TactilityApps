@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0
 #include "Tone.h"
+
+#include <AppLocalisation.h>
+#include <string>
 #include "ToneSynth.h"
 
 #include <app/event.h>
@@ -33,7 +36,7 @@ constexpr int32_t MAX_PERIOD_SLIDER_S = 30;
 constexpr uint32_t PRESETS[TONE_PRESET_COUNT] = { 50, 100, 220, 440, 880, 1000, 5000, 10000 };
 // One string, as tables of pointers need relocation
 constexpr char PRESET_NAMES[TONE_PRESET_COUNT][4] = { "50", "100", "220", "440", "880", "1k", "5k", "10k" };
-constexpr char WAVEFORM_NAMES[TONE_WAVEFORM_COUNT][7] = { "Sine", "Square", "Saw", "Tri", "Noise" };
+constexpr char WAVEFORM_NAMES[TONE_WAVEFORM_COUNT][7] = { tr_noop("Sine"), tr_noop("Square"), tr_noop("Saw"), tr_noop("Tri"), tr_noop("Noise") };
 constexpr char NOTE_NAMES[12][3] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
 
 enum Action : int32_t { ACTION_NONE, ACTION_MENU, ACTION_PRESET, ACTION_BACK };
@@ -103,7 +106,7 @@ void updateReadout(Context* ctx) {
     const bool sweep = ctx->playback.sweep.load();
     const uint32_t currentHz = ctx->playback.currentHz.load();
     const uint32_t fixedHz = ctx->playback.fixedHz.load();
-    const char* state = playing ? "playing" : "ready";
+    const char* state = playing ? tr("playing") : tr("ready");
 
     if (sweep && !(playing && currentHz > 0)) {
         lv_label_set_text_fmt(ctx->frequencyLabel, "%" PRIu32 "-%" PRIu32 " Hz",
@@ -113,7 +116,7 @@ void updateReadout(Context* ctx) {
     }
 
     if (sweep) {
-        lv_label_set_text_fmt(ctx->statusLabel, "sweep - %s", state);
+        lv_label_set_text_fmt(ctx->statusLabel, tr("sweep - %s"), state);
     } else {
         char note[16];
         formatNote(fixedHz, note, sizeof(note));
@@ -124,7 +127,7 @@ void updateReadout(Context* ctx) {
 void updatePlayButton(Context* ctx) {
     if (ctx->playButton == nullptr) return;
     const bool playing = ctx->playback.playing.load();
-    lv_label_set_text(ctx->playLabel, playing ? LV_SYMBOL_STOP " Stop" : LV_SYMBOL_PLAY " Play");
+    lv_label_set_text(ctx->playLabel, (std::string(playing ? LV_SYMBOL_STOP " " : LV_SYMBOL_PLAY " ") + (playing ? tr("Stop") : tr("Play"))).c_str());
 }
 
 void drawPreview(Context* ctx) {
@@ -260,7 +263,7 @@ void onSweepValueEntered(bool confirmed, const char* text, void* userData) {
 void showFrequencyDialog(Context* ctx) {
     char current[16];
     snprintf(current, sizeof(current), "%" PRIu32, ctx->playback.fixedHz.load());
-    window_manager_input_dialog(ctx->appInstanceId, "Frequency", "20 to 20000 Hz", current, "OK", "Cancel", onFrequencyEntered, ctx);
+    window_manager_input_dialog(ctx->appInstanceId, tr("Frequency"), tr("20 to 20000 Hz"), current, tr("OK"), tr("Cancel"), onFrequencyEntered, ctx);
 }
 
 /* ── Widget events ────────────────────────────────────────────────── */
@@ -291,7 +294,7 @@ void onPlayPressed(lv_event_t* event) {
             updatePlayButton(ctx);
             updateReadout(ctx);
             if (result != ERROR_NONE) {
-                lv_label_set_text_fmt(ctx->statusLabel, "Playback failed (%s)", error_to_string(result));
+                lv_label_set_text_fmt(ctx->statusLabel, tr("Playback failed (%s)"), error_to_string(result));
             }
         }
     }
@@ -366,8 +369,8 @@ void onSweepValuePressed(lv_event_t* event) {
     auto* ctx = contextOf(event);
     ctx->editedSweepValue = static_cast<SweepValue>(indexOf(event));
     const bool period = ctx->editedSweepValue == SweepValue::Period;
-    window_manager_input_dialog(ctx->appInstanceId, period ? "Sweep period" : "Sweep frequency",
-        period ? "0.25 to 600 seconds" : "20 to 20000 Hz", "", "OK", "Cancel", onSweepValueEntered, ctx);
+    window_manager_input_dialog(ctx->appInstanceId, period ? tr("Sweep period") : tr("Sweep frequency"),
+        period ? tr("0.25 to 600 seconds") : tr("20 to 20000 Hz"), "", tr("OK"), tr("Cancel"), onSweepValueEntered, ctx);
 }
 
 void onVolumeChanged(lv_event_t* event) {
@@ -394,10 +397,10 @@ void onMenuPressed(lv_event_t* event) {
         items[count] = label;
         count++;
     };
-    if (!ctx->presetsShown) add(MENU_PRESETS, "Presets");
-    if (ctx->compact) add(MENU_SWEEP, "Sweep");
-    add(MENU_FREQUENCY, "Enter frequency");
-    window_manager_selection_dialog(ctx->appInstanceId, "Tone", items, count, onMenuChoice, ctx);
+    if (!ctx->presetsShown) add(MENU_PRESETS, tr("Presets"));
+    if (ctx->compact) add(MENU_SWEEP, tr("Sweep"));
+    add(MENU_FREQUENCY, tr("Enter frequency"));
+    window_manager_selection_dialog(ctx->appInstanceId, tr("Tone"), items, count, onMenuChoice, ctx);
 }
 
 void onPresetChoice(int32_t item, void* userData) {
@@ -538,7 +541,7 @@ void createWaveforms(Context* ctx, lv_obj_t* parent, int32_t gap) {
     auto* row = createBox(parent, LV_FLEX_FLOW_ROW_WRAP, gap);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_START);
     for (uint32_t i = 0; i < TONE_WAVEFORM_COUNT; i++) {
-        ctx->waveformChips[i] = createChip(ctx, row, WAVEFORM_NAMES[i], i, onWaveformPressed);
+        ctx->waveformChips[i] = createChip(ctx, row, tr(WAVEFORM_NAMES[i]), i, onWaveformPressed);
     }
     if (isWrapped(ctx, row)) {
         lv_obj_set_style_pad_column(row, 2, 0);
@@ -552,7 +555,7 @@ void createWaveforms(Context* ctx, lv_obj_t* parent, int32_t gap) {
 
 lv_obj_t* createPresets(Context* ctx, lv_obj_t* parent, int32_t gap) {
     auto* card = createCard(parent, gap);
-    createLabel(card, "Presets (Hz)");
+    createLabel(card, tr("Presets (Hz)"));
     for (uint32_t i = 0; i < TONE_PRESET_COUNT; i += 4) {
         auto* row = createBox(card, LV_FLEX_FLOW_ROW, gap);
         for (uint32_t j = i; j < i + 4; j++) {
@@ -567,9 +570,9 @@ lv_obj_t* createPresets(Context* ctx, lv_obj_t* parent, int32_t gap) {
 void createSweep(Context* ctx, lv_obj_t* parent, int32_t gap) {
     auto* card = createCard(parent, gap);
     auto* modes = createBox(card, LV_FLEX_FLOW_ROW, gap);
-    ctx->fixedChip = createChip(ctx, modes, "Fixed", 0, onSweepModePressed);
+    ctx->fixedChip = createChip(ctx, modes, tr("Fixed"), 0, onSweepModePressed);
     lv_obj_set_flex_grow(ctx->fixedChip, 1);
-    ctx->sweepChip = createChip(ctx, modes, "Sweep", 1, onSweepModePressed);
+    ctx->sweepChip = createChip(ctx, modes, tr("Sweep"), 1, onSweepModePressed);
     lv_obj_set_flex_grow(ctx->sweepChip, 1);
     lv_obj_t* modeChips[] = { ctx->fixedChip, ctx->sweepChip };
     fitGrowingChips(modes, modeChips, 2, gap);
@@ -577,7 +580,7 @@ void createSweep(Context* ctx, lv_obj_t* parent, int32_t gap) {
     for (uint32_t i = 0; i < 3; i++) {
         auto* row = createBox(card, LV_FLEX_FLOW_ROW, gap + 8);
         lv_obj_set_style_pad_right(row, 2, 0);
-        createLabel(row, i == 0 ? "From" : (i == 1 ? "To" : "Period"));
+        createLabel(row, i == 0 ? tr("From") : (i == 1 ? tr("To") : tr("Period")));
         const bool period = i == static_cast<uint32_t>(SweepValue::Period);
         ctx->sweepSliders[i] = createSlider(ctx, row, period ? 1 : 0, period ? MAX_PERIOD_SLIDER_S : SLIDER_STEPS, onSweepSlider);
         setIndex(ctx->sweepSliders[i], i);
@@ -592,7 +595,7 @@ void createSweep(Context* ctx, lv_obj_t* parent, int32_t gap) {
 
 void createVolume(Context* ctx, lv_obj_t* parent, int32_t gap) {
     auto* row = createBox(parent, LV_FLEX_FLOW_ROW, gap + 4);
-    createLabel(row, "Volume");
+    createLabel(row, tr("Volume"));
     auto* box = lvgl_sliderbox_create(row, 0, 100, 5, ctx->volumePercent);
     lv_obj_set_width(box, 0);
     lv_obj_set_flex_grow(box, 1);
@@ -647,7 +650,7 @@ void rebuild(Context* ctx) {
     clearWidgetPointers(ctx);
     lv_obj_clean(root);
 
-    auto* toolbar = lvgl_toolbar_create(root, "Tone");
+    auto* toolbar = lvgl_toolbar_create(root, tr("Tone"));
 
     auto* body = createBox(root, LV_FLEX_FLOW_ROW, 0);
     lv_obj_set_flex_grow(body, 1);
@@ -662,7 +665,7 @@ void rebuild(Context* ctx) {
     if (!ctx->compact) ctx->sweepPage = false;
 
     if (ctx->sweepPage) {
-        lvgl_toolbar_set_title(toolbar, "Sweep");
+        lvgl_toolbar_set_title(toolbar, tr("Sweep"));
         lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_LEFT, onBackPressed, ctx);
         auto* column = createColumn(body, gap);
         createSweep(ctx, column, gap);
@@ -749,7 +752,7 @@ void toneRunAction(Context* ctx) {
             case MENU_PRESETS: {
                 const char* items[TONE_PRESET_COUNT];
                 for (uint32_t i = 0; i < TONE_PRESET_COUNT; i++) items[i] = PRESET_NAMES[i];
-                window_manager_selection_dialog(ctx->appInstanceId, "Presets (Hz)", items, TONE_PRESET_COUNT, onPresetChoice, ctx);
+                window_manager_selection_dialog(ctx->appInstanceId, tr("Presets (Hz)"), items, TONE_PRESET_COUNT, onPresetChoice, ctx);
                 break;
             }
             case MENU_SWEEP:

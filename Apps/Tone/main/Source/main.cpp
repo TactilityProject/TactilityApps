@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0
 #include "Tone.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/manager.h>
 #include <app/scheduler.h>
@@ -16,6 +18,7 @@
 extern "C" {
 
 int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.tone");
     AppInstanceId appInstanceId = app_scheduler_current_app_id();
 
     Context ctx {};

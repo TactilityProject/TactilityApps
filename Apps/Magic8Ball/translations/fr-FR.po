@@ -1,0 +1,72 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "As I see it, yes."
+msgstr "D'après moi, oui."
+
+msgid "Ask again later."
+msgstr "Redemandez plus tard."
+
+msgid "Better not tell you now."
+msgstr "Mieux vaut ne pas le dire."
+
+msgid "Cannot predict now."
+msgstr "Impossible à prédire."
+
+msgid "Concentrate and ask again."
+msgstr "Concentrez-vous et redemandez."
+
+msgid "Don't count on it."
+msgstr "N'y comptez pas."
+
+msgid "It is certain."
+msgstr "C'est certain."
+
+msgid "It is decidedly so."
+msgstr "C'est décidément ainsi."
+
+msgid "Magic 8-Ball"
+msgstr "Boule magique 8"
+
+msgid "Most likely."
+msgstr "Très probable."
+
+msgid "My reply is no."
+msgstr "Ma réponse est non."
+
+msgid "My sources say no."
+msgstr "Mes sources disent non."
+
+msgid "Outlook good."
+msgstr "Bonnes perspectives."
+
+msgid "Outlook not so good."
+msgstr "Perspectives peu favorables."
+
+msgid "Reply hazy, try again."
+msgstr "Réponse floue, réessayez."
+
+msgid "Signs point to yes."
+msgstr "Les signes disent oui."
+
+msgid "Touch or Space to ask  Q to exit"
+msgstr "Toucher/Espace : demander  Q : quitter"
+
+msgid "Touch the ball to ask"
+msgstr "Touchez la boule pour demander"
+
+msgid "Very doubtful."
+msgstr "Très douteux."
+
+msgid "Without a doubt."
+msgstr "Sans aucun doute."
+
+msgid "Yes, definitely."
+msgstr "Oui, absolument."
+
+msgid "Yes."
+msgstr "Oui."
+
+msgid "You may rely on it."
+msgstr "Vous pouvez compter dessus."

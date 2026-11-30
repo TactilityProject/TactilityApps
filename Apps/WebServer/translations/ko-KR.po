@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Access point"
+msgstr "액세스 포인트"
+
+msgid "Not connected"
+msgstr "연결 안 됨"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Open network"
+msgstr "개방형 네트워크"
+
+msgid "Password"
+msgstr "비밀번호"
+
+msgid "Require authentication"
+msgstr "인증 필요"
+
+msgid "Station"
+msgstr "스테이션"
+
+msgid "Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\nAccess point mode makes the device a WiFi network. Its password needs 8 to 63 characters, unless the network is open. A change of these settings applies when the app closes."
+msgstr "스테이션 모드는 기기의 Wi-Fi 연결을 사용합니다. Wi-Fi 메뉴에서 네트워크에 연결하세요.\n\n액세스 포인트 모드는 기기를 Wi-Fi 네트워크로 만듭니다. 개방형이 아니면 비밀번호는 8~63자여야 합니다. 설정 변경은 앱을 닫을 때 적용됩니다."
+
+msgid "The web server module is not running.\nInstall the Web Server package again or restart the device."
+msgstr "웹 서버 모듈이 실행 중이 아닙니다.\n패키지를 다시 설치하거나 기기를 재시작하세요."
+
+msgid "Username"
+msgstr "사용자 이름"
+
+msgid "Web Server"
+msgstr "웹 서버"
+
+msgid "Web server address"
+msgstr "웹 서버 주소"
+
+msgid "WiFi mode"
+msgstr "Wi-Fi 모드"

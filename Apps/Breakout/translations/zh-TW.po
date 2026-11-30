@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s\nBest Score: %d"
+msgstr "%s\n最高分：%d"
+
+msgid "Game Over\nScore: %d\nBest Score: %d"
+msgstr "遊戲結束\n得分：%d\n最高分：%d"
+
+msgid "Level %d\n%s"
+msgstr "第 %d 關\n%s"
+
+msgid "NEW HIGH SCORE!\n%d"
+msgstr "新紀錄！\n%d"
+
+msgid "PAUSED"
+msgstr "已暫停"
+
+msgid "SCORE: %d"
+msgstr "得分：%d"
+
+msgid "Space to start!"
+msgstr "按空白鍵開始！"
+
+msgid "Touch to start!"
+msgstr "觸控開始！"

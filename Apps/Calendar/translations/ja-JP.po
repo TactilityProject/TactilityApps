@@ -1,0 +1,174 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s; upcoming report failed: %s%s"
+msgstr "%s。今後の予定の取得に失敗: %s%s"
+
+msgid "; cache not saved."
+msgstr "（キャッシュは未保存）"
+
+msgid "Agenda incomplete"
+msgstr "予定は不完全です"
+
+msgid "Agenda rebuilt"
+msgstr "予定を再作成しました"
+
+msgid "Agenda unavailable"
+msgstr "予定は利用できません"
+
+msgid "Agenda updated; full refresh failed: %s%s"
+msgstr "予定を更新しました。全体更新は失敗: %s%s"
+
+msgid "Agenda uses previous report"
+msgstr "予定は前回の結果を使用"
+
+msgid "App storage is unavailable; settings cannot be saved."
+msgstr "保存先がないため設定を保存できません。"
+
+msgid "Back to month"
+msgstr "月表示に戻る"
+
+msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
+msgstr "保存した予定は今後30日をカバーしていません。同期してください。"
+
+msgid "Cached Agenda window expired. Sync to refresh."
+msgstr "保存した予定の期間が過ぎました。同期してください。"
+
+msgid "CalDAV authentication failed or access was denied."
+msgstr "CalDAVの認証に失敗したか、アクセスが拒否されました。"
+
+msgid "CalDAV password"
+msgstr "CalDAVパスワード"
+
+msgid "CalDAV server returned HTTP %d."
+msgstr "CalDAVサーバーがHTTP %dを返しました。"
+
+msgid "CalDAV username"
+msgstr "CalDAVユーザー名"
+
+msgid "Calendar"
+msgstr "カレンダー"
+
+msgid "Calendar changed. Sync to load its events."
+msgstr "カレンダーが変わりました。同期して予定を読み込んでください。"
+
+msgid "Calendar data unavailable. Sync to download the calendar."
+msgstr "データがありません。同期してダウンロードしてください。"
+
+msgid "Calendar downloaded, but its local cache could not be saved."
+msgstr "ダウンロードしましたが、保存できませんでした。"
+
+msgid "Calendar response exceeds the 512 KB limit."
+msgstr "カレンダーの応答が512 KBを超えています。"
+
+msgid "Calendar settings could not be loaded completely."
+msgstr "設定を完全には読み込めませんでした。"
+
+msgid "Calendar settings saved."
+msgstr "設定を保存しました。"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Configure a CalDAV calendar to get started."
+msgstr "まずCalDAVカレンダーを設定してください。"
+
+msgid "Could not create the CalDAV request."
+msgstr "CalDAVリクエストを作成できません。"
+
+msgid "Could not create the HTTPS connection."
+msgstr "HTTPS接続を作成できません。"
+
+msgid "Could not create the full-calendar CalDAV request."
+msgstr "カレンダー全体のCalDAVリクエストを作成できません。"
+
+msgid "Could not format the sync date range."
+msgstr "同期期間を作成できません。"
+
+msgid "Could not locate app storage; settings were not saved."
+msgstr "保存先が見つからず、設定は保存されませんでした。"
+
+msgid "Could not open app storage; settings were not saved."
+msgstr "保存先を開けず、設定は保存されませんでした。"
+
+msgid "Could not read calendar settings."
+msgstr "設定を読み込めません。"
+
+msgid "Could not read the device clock."
+msgstr "時計を読み取れません。"
+
+msgid "Could not start the Agenda coverage timer."
+msgstr "予定のタイマーを開始できません。"
+
+msgid "Downloaded %zu calendar events."
+msgstr "%zu件の予定をダウンロードしました。"
+
+msgid "Enter a valid HTTPS calendar collection URL in Settings."
+msgstr "設定で有効なHTTPSカレンダーURLを入力してください。"
+
+msgid "HTTPS calendar URL"
+msgstr "HTTPSカレンダーURL"
+
+msgid "Loaded %zu cached events. Sync to update."
+msgstr "保存済みの予定%zu件を読み込みました。同期で更新します。"
+
+msgid "No events found in the next 30 days."
+msgstr "今後30日間の予定はありません。"
+
+msgid "No events found; some recurring events could not be expanded."
+msgstr "予定なし。一部の繰り返し予定は展開できませんでした。"
+
+msgid "No events scheduled for this day."
+msgstr "この日の予定はありません。"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Ready to sync the full calendar."
+msgstr "カレンダー全体を同期できます。"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Saved calendar cache is invalid; sync to refresh."
+msgstr "保存データが無効です。同期してください。"
+
+msgid "Selected day"
+msgstr "選択した日"
+
+msgid "Set the device clock before syncing."
+msgstr "同期の前に時計を設定してください。"
+
+msgid "Set the device clock to view the Agenda."
+msgstr "予定を表示するには時計を設定してください。"
+
+msgid "Some cached events cannot be calculated. Sync may be needed."
+msgstr "一部の予定を計算できません。同期が必要かもしれません。"
+
+msgid "Some recurring events could not be expanded."
+msgstr "一部の繰り返し予定を展開できませんでした。"
+
+msgid "Sync discarded because calendar settings changed."
+msgstr "設定が変更されたため同期を破棄しました。"
+
+msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "同期失敗。Wi-Fi、URL、証明書を確認してください。"
+
+msgid "Syncing CalDAV calendar..."
+msgstr "カレンダーを同期中..."
+
+msgid "The full-calendar response is incomplete or invalid."
+msgstr "カレンダー全体の応答が不完全か無効です。"
+
+msgid "The upcoming-events response is incomplete or invalid."
+msgstr "今後の予定の応答が不完全か無効です。"
+
+msgid "This firmware has no HTTPS certificate bundle."
+msgstr "このファームウェアにはHTTPS証明書がありません。"
+
+msgid "Use your CalDAV calendar collection URL."
+msgstr "CalDAVカレンダーのURLを入力してください。"
+
+msgid "Username"
+msgstr "ユーザー名"

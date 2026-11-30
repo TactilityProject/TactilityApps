@@ -1,0 +1,75 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(example)"
+msgstr "（示例）"
+
+msgid "+Bar"
+msgstr "+小节"
+
+msgid "Bar"
+msgstr "小节"
+
+msgid "Bar %d/%d"
+msgstr "小节 %d/%d"
+
+msgid "Can't open"
+msgstr "无法打开"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Close without saving the song?"
+msgstr "不保存歌曲就关闭？"
+
+msgid "Copy"
+msgstr "复制"
+
+msgid "Could not write"
+msgstr "无法写入"
+
+msgid "Del"
+msgstr "删除"
+
+msgid "Discard"
+msgstr "放弃"
+
+msgid "MUTE"
+msgstr "静音"
+
+msgid "Name of the song"
+msgstr "歌曲名称"
+
+msgid "New song"
+msgstr "新歌曲"
+
+msgid "Not saved"
+msgstr "未保存"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Open"
+msgstr "打开"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as"
+msgstr "另存为"
+
+msgid "Save the song before opening another?"
+msgstr "打开其他歌曲前先保存吗？"
+
+msgid "Unsaved changes"
+msgstr "有未保存的更改"
+
+msgid "Untitled"
+msgstr "未命名"
+
+msgid "Use letters, digits, '-' or '_' for the name."
+msgstr "名称请使用字母、数字、'-' 或 '_'。"

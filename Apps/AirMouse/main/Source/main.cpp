@@ -1,5 +1,7 @@
 #include "AirMouse.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/manager.h>
 #include <app/scheduler.h>
@@ -13,6 +15,7 @@
 extern "C" {
 
 int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.airmouse");
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
 
     // Heap-allocated: BT event subscription/HID background work holds a raw Context* across the

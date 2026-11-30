@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All done"
+msgstr "Tout est fait"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Clear done"
+msgstr "Effacer les terminées"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete \"%s\" and its %u task(s)?"
+msgstr "Supprimer « %s » et ses %u tâche(s) ?"
+
+msgid "Delete \"%s\"?"
+msgstr "Supprimer « %s » ?"
+
+msgid "Delete all finished tasks in this group?"
+msgstr "Supprimer les tâches terminées de ce groupe ?"
+
+msgid "Delete group"
+msgstr "Supprimer le groupe"
+
+msgid "Delete task"
+msgstr "Supprimer la tâche"
+
+msgid "Details..."
+msgstr "Détails..."
+
+msgid "Done"
+msgstr "Terminé"
+
+msgid "Hide done"
+msgstr "Masquer terminées"
+
+msgid "Move to"
+msgstr "Déplacer vers"
+
+msgid "Move to group"
+msgstr "Déplacer vers un groupe"
+
+msgid "Name of the group"
+msgstr "Nom du groupe"
+
+msgid "New group"
+msgstr "Nouveau groupe"
+
+msgid "New task..."
+msgstr "Nouvelle tâche..."
+
+msgid "No tasks in this group"
+msgstr "Aucune tâche dans ce groupe"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Rename"
+msgstr "Renommer"
+
+msgid "Rename group"
+msgstr "Renommer le groupe"
+
+msgid "Reopen"
+msgstr "Rouvrir"
+
+msgid "Show done"
+msgstr "Afficher terminées"
+
+msgid "Storage error: changes may not be saved"
+msgstr "Erreur de stockage : changements peut-être perdus"
+
+msgid "Task"
+msgstr "Tâche"
+
+msgid "Title"
+msgstr "Titre"
+
+msgid "To-do"
+msgstr "Tâches"

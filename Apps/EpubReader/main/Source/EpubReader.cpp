@@ -1,4 +1,6 @@
 #include "EpubReader.h"
+
+#include <AppLocalisation.h>
 #include "HtmlStrip.h"              // stripHtmlToText
 
 #include <app/paths.h>
@@ -170,7 +172,7 @@ void renderPage(Context* ctx) {
     lv_obj_clean(ctx->contentWidget_);
     if (ctx->pageContent_.empty()) {
         lv_obj_t* lbl = lv_label_create(ctx->contentWidget_);
-        lv_label_set_text(lbl, "(Empty chapter)");
+        lv_label_set_text(lbl, tr("(Empty chapter)"));
         lv_obj_scroll_to_y(lv_obj_get_parent(ctx->contentWidget_), 0, LV_ANIM_OFF);
         return;
     }
@@ -204,7 +206,7 @@ void loadChapter(Context* ctx, int index, int direction) {
             LOG_W(TAG, "Chapter %d stripped to nothing and no direction to skip - blank chapter", index);
             lv_obj_clean(ctx->contentWidget_);
             lv_obj_t* lbl = lv_label_create(ctx->contentWidget_);
-            lv_label_set_text(lbl, "(Chapter content unavailable)");
+            lv_label_set_text(lbl, tr("(Chapter content unavailable)"));
             return;
         }
         index += direction;

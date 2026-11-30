@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Can't open the file selection"
+msgstr "無法開啟檔案選擇器"
+
+msgid "Can't read the file (over 32 KB?)"
+msgstr "無法讀取檔案（超過 32 KB？）"
+
+msgid "Can't save the file"
+msgstr "無法儲存檔案"
+
+msgid "Examples"
+msgstr "範例"
+
+msgid "Finished in %d cycles"
+msgstr "完成，共 %d 個週期"
+
+msgid "Finished without output in %d cycles"
+msgstr "完成，無輸出，共 %d 個週期"
+
+msgid "Halted after %d cycles (infinite loop?)"
+msgstr "執行 %d 個週期後停止（無窮迴圈？）"
+
+msgid "New"
+msgstr "新增"
+
+msgid "Open"
+msgstr "開啟"
+
+msgid "Output"
+msgstr "輸出"
+
+msgid "Pointer overflow (>%d)"
+msgstr "指標上溢 (>%d)"
+
+msgid "Pointer underflow (<0)"
+msgstr "指標下溢 (<0)"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Save as..."
+msgstr "另存新檔..."
+
+msgid "Saved"
+msgstr "已儲存"
+
+msgid "Too large to save (over 32 KB)"
+msgstr "檔案過大，無法儲存（超過 32 KB）"
+
+msgid "Type code here, or pick an example from the menu"
+msgstr "在此輸入程式碼，或從選單中選擇範例"
+
+msgid "Type some code first"
+msgstr "請先輸入程式碼"
+
+msgid "Unmatched '[' at pos %d"
+msgstr "位置 %d 的 '[' 不匹配"
+
+msgid "Unmatched ']' at pos %d"
+msgstr "位置 %d 的 ']' 不匹配"

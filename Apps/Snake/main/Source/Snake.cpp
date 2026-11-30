@@ -4,6 +4,8 @@
  */
 #include "Snake.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <inttypes.h>
@@ -106,19 +108,19 @@ void snakeEventCb(lv_event_t* e) {
                 saveHighScore(ctx, ctx->currentDifficulty, score);
             }
 
-            const char* alertTitle = isNewHighScore && score > 0 ? "NEW HIGH SCORE!" : "GAME OVER!";
-            char message[120];
+            const char* alertTitle = isNewHighScore && score > 0 ? tr("NEW HIGH SCORE!") : tr("GAME OVER!");
+            char message[256];
             if (isNewHighScore && score > 0) {
-                snprintf(message, sizeof(message), "NEW HIGH SCORE!\n\nSCORE: %" PRId32 "\nLENGTH: %" PRId32,
-                        score, length);
+                snprintf(message, sizeof(message), "%s\n\n%s: %" PRId32 "\n%s: %" PRId32,
+                        tr("NEW HIGH SCORE!"), tr("SCORE"), score, tr("LENGTH"), length);
             } else {
-                snprintf(message, sizeof(message), "GAME OVER!\n\nSCORE: %" PRId32 "\nLENGTH: %" PRId32 "\nBEST: %" PRId32,
-                        score, length, getHighScore(ctx, ctx->currentDifficulty));
+                snprintf(message, sizeof(message), "%s\n\n%s: %" PRId32 "\n%s: %" PRId32 "\n%s: %" PRId32,
+                        tr("GAME OVER!"), tr("SCORE"), score, tr("LENGTH"), length, tr("BEST"), getHighScore(ctx, ctx->currentDifficulty));
             }
             snakeShowAlert(ctx, GameDialog::GameOver, alertTitle, message);
         } else {
             // Update score display
-            lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %u", snake_get_score(ctx->gameObject));
+            lv_label_set_text_fmt(ctx->scoreLabel, tr("SCORE: %u"), snake_get_score(ctx->gameObject));
         }
     }
 }
@@ -131,7 +133,7 @@ void newGameBtnEvent(lv_event_t* e) {
     snake_set_new_game(ctx->gameObject);
     // Update score label
     if (ctx->scoreLabel) {
-        lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %u", snake_get_score(ctx->gameObject));
+        lv_label_set_text_fmt(ctx->scoreLabel, tr("SCORE: %u"), snake_get_score(ctx->gameObject));
     }
 }
 
@@ -162,7 +164,7 @@ void createGame(Context* ctx, lv_obj_t* parent, uint16_t cell_count, bool wallCo
 
     // Create score label
     ctx->scoreLabel = lv_label_create(ctx->scoreWrapper);
-    lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %u", snake_get_score(ctx->gameObject));
+    lv_label_set_text_fmt(ctx->scoreLabel, tr("SCORE: %u"), snake_get_score(ctx->gameObject));
     lv_obj_set_style_text_align(ctx->scoreLabel, LV_TEXT_ALIGN_LEFT, LV_STATE_DEFAULT);
     lv_obj_align(ctx->scoreLabel, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_size(ctx->scoreLabel, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -189,7 +191,7 @@ void snakeCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
     // Create toolbar
-    ctx->toolbar = lvgl_toolbar_create(parent, "Snake");
+    ctx->toolbar = lvgl_toolbar_create(parent, tr("Snake"));
     lv_obj_align(ctx->toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     // Create main wrapper
@@ -227,15 +229,15 @@ void snakeTeardown(Context* ctx) {
 }
 
 void snakeShowSelectionDialog(Context* ctx) {
-    static const char* const items[] = { "How to Play", "Easy", "Medium", "Hard", "Hell" };
+    const char* const items[] = { tr("How to Play"), tr("Easy"), tr("Medium"), tr("Hard"), tr("Hell") };
     ctx->dialog = GameDialog::Selection;
-    if (window_manager_selection_dialog(ctx->appInstanceId, "Snake", items, 5, onDialogResult, ctx) != ERROR_NONE) {
+    if (window_manager_selection_dialog(ctx->appInstanceId, tr("Snake"), items, 5, onDialogResult, ctx) != ERROR_NONE) {
         ctx->dialog = GameDialog::None;
     }
 }
 
 void snakeShowAlert(Context* ctx, GameDialog kind, const char* title, const char* message) {
-    static const char* const buttons[] = { "OK" };
+    const char* const buttons[] = { tr("OK") };
     ctx->dialog = kind;
     if (window_manager_alert_dialog(ctx->appInstanceId, title, message, buttons, 1, onDialogResult, ctx) != ERROR_NONE) {
         ctx->dialog = GameDialog::None;
@@ -243,10 +245,10 @@ void snakeShowAlert(Context* ctx, GameDialog kind, const char* title, const char
 }
 
 void snakeShowHelpDialog(Context* ctx) {
-    snakeShowAlert(ctx, GameDialog::Help, "How to Play",
-        "Swipe or use arrow keys to change direction.\n"
+    snakeShowAlert(ctx, GameDialog::Help, tr("How to Play"),
+        tr("Swipe or use arrow keys to change direction.\n"
         "Eat food to grow longer.\n"
-        "Don't hit yourself!");
+        "Don't hit yourself!"));
 }
 
 void snakeClearGame(Context* ctx) {

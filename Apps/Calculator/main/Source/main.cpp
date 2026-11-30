@@ -1,5 +1,7 @@
 #include "Calculator.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/manager.h>
 #include <app/scheduler.h>
@@ -12,6 +14,8 @@ extern "C" {
 
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
+
+    app_l10n_open("tactility.calculator");
 
     Context ctx {};
     ctx.appInstanceId = app_instance_id;
@@ -40,6 +44,7 @@ int main(int argc, char* argv[]) {
     window_manager_remove(window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_destruct(&event_group);
+    app_l10n_close();
 
     return 0;
 }

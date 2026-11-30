@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s\nBest Score: %d"
+msgstr "%s\nRécord: %d"
+
+msgid "Game Over\nScore: %d\nBest Score: %d"
+msgstr "Fin del juego\nPuntos: %d\nRécord: %d"
+
+msgid "Level %d\n%s"
+msgstr "Nivel %d\n%s"
+
+msgid "NEW HIGH SCORE!\n%d"
+msgstr "¡NUEVO RÉCORD!\n%d"
+
+msgid "PAUSED"
+msgstr "EN PAUSA"
+
+msgid "SCORE: %d"
+msgstr "PUNTOS: %d"
+
+msgid "Space to start!"
+msgstr "¡Espacio para empezar!"
+
+msgid "Touch to start!"
+msgstr "¡Toca para empezar!"

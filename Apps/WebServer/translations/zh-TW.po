@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Access point"
+msgstr "存取點"
+
+msgid "Not connected"
+msgstr "未連接"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Open network"
+msgstr "開放網路"
+
+msgid "Password"
+msgstr "密碼"
+
+msgid "Require authentication"
+msgstr "需要身分驗證"
+
+msgid "Station"
+msgstr "工作站"
+
+msgid "Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\nAccess point mode makes the device a WiFi network. Its password needs 8 to 63 characters, unless the network is open. A change of these settings applies when the app closes."
+msgstr "工作站模式使用裝置的 Wi-Fi 連線。請在 Wi-Fi 選單中連接網路。\n\n存取點模式使裝置成為 Wi-Fi 網路。除開放網路外，密碼需 8 至 63 個字元。設定變更會在應用程式關閉時套用。"
+
+msgid "The web server module is not running.\nInstall the Web Server package again or restart the device."
+msgstr "網頁伺服器模組未執行。\n請重新安裝套件或重新啟動裝置。"
+
+msgid "Username"
+msgstr "使用者名稱"
+
+msgid "Web Server"
+msgstr "網頁伺服器"
+
+msgid "Web server address"
+msgstr "網頁伺服器位址"
+
+msgid "WiFi mode"
+msgstr "Wi-Fi 模式"

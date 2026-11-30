@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(Chapter content unavailable)"
+msgstr "(챕터 내용을 사용할 수 없음)"
+
+msgid "(Empty chapter)"
+msgstr "(빈 챕터)"
+
+msgid "Book"
+msgstr "책"
+
+msgid "Can't open"
+msgstr "열 수 없음:"
+
+msgid "Close book"
+msgstr "책 닫기"
+
+msgid "Contents"
+msgstr "목차"
+
+msgid "No books yet. Open an .epub or .txt file."
+msgstr "아직 책이 없습니다. .epub 또는 .txt 파일을 여세요."
+
+msgid "Not enough memory to open the book"
+msgstr "메모리가 부족해 책을 열 수 없음"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Open file"
+msgstr "파일 열기"
+
+msgid "Opening..."
+msgstr "여는 중..."
+
+msgid "PSRAM Required"
+msgstr "PSRAM 필요"
+
+msgid "Page %d of %d  -  %d%%"
+msgstr "%d / %d 페이지  -  %d%%"
+
+msgid "Table of Contents"
+msgstr "목차"
+
+msgid "ePub Reader"
+msgstr "ePub 리더"
+
+msgid "ePub Reader requires a device with PSRAM and cannot run on this hardware."
+msgstr "ePub 리더는 PSRAM이 있는 기기가 필요하며 이 하드웨어에서는 실행할 수 없습니다."

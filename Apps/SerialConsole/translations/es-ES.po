@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Baud"
+msgstr "Baudios"
+
+msgid "Bus"
+msgstr "Bus"
+
+msgid "Connect"
+msgstr "Conectar"
+
+msgid "Error"
+msgstr "Error"
+
+msgid "Failed to open UART"
+msgstr "No se pudo abrir el UART"
+
+msgid "Failed to set baud rate"
+msgstr "No se pudo fijar la velocidad"
+
+msgid "Invalid speed"
+msgstr "Velocidad no válida"
+
+msgid "No UART selected"
+msgstr "No hay UART seleccionado"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Send"
+msgstr "Enviar"
+
+msgid "Serial Console"
+msgstr "Consola serie"
+
+msgid "Text to send"
+msgstr "Texto a enviar"
+
+msgid "Waiting for data..."
+msgstr "Esperando datos..."

@@ -1,7 +1,13 @@
 include("$ENV{TACTILITY_SDK_PATH}/TactilitySDK.cmake")
 
 file(GLOB_RECURSE SOURCE_FILES Source/*.c*)
-tactility_component_register(SRCS ${SOURCE_FILES})
+set(L10N_DIR ../../../Libraries/AppLocalisation)
+
+tactility_component_register(
+    SRCS ${SOURCE_FILES} ${L10N_DIR}/Source/AppLocalisation.c
+    INCLUDE_DIRS ${L10N_DIR}/Include $ENV{TACTILITY_SDK_PATH}/Modules/localisation-module/include
+    REQUIRES localisation-module
+)
 
 # Mach-O links shared libraries with undefined-symbol errors by default, but posix apps are
 # dlopen()ed into a running Tactility process (app-posix-module) and resolve Tactility's own

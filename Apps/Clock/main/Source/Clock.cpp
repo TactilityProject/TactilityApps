@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ClockSettings.h"
+
+#include <AppLocalisation.h>
 #include "ClockUi.h"
 
 #include <app/event.h>
@@ -43,6 +45,7 @@ extern "C" int main(int argc, char* argv[]) {
     (void)argv;
 
     AppInstanceId appInstanceId = app_scheduler_current_app_id();
+    app_l10n_open("tactility.clock");
 
     clockapp::Context context {};
     context.appInstanceId = appInstanceId;
@@ -87,5 +90,6 @@ extern "C" int main(int argc, char* argv[]) {
     task_event_group_release_bit(&eventGroup, context.menuBit);
     task_event_group_destruct(&eventGroup);
 
+    app_l10n_close();
     return 0;
 }

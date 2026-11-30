@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Baud"
+msgstr "보"
+
+msgid "Bus"
+msgstr "버스"
+
+msgid "Connect"
+msgstr "연결"
+
+msgid "Error"
+msgstr "오류"
+
+msgid "Failed to open UART"
+msgstr "UART 열기 실패"
+
+msgid "Failed to set baud rate"
+msgstr "보레이트 설정 실패"
+
+msgid "Invalid speed"
+msgstr "잘못된 속도"
+
+msgid "No UART selected"
+msgstr "선택된 UART 없음"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Send"
+msgstr "보내기"
+
+msgid "Serial Console"
+msgstr "시리얼 콘솔"
+
+msgid "Text to send"
+msgstr "보낼 텍스트"
+
+msgid "Waiting for data..."
+msgstr "데이터 대기 중..."

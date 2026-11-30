@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Calculator"
+msgstr "계산기"
+
+msgid "Error"
+msgstr "오류"

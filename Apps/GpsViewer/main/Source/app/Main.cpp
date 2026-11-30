@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "AppContext.h"
+
+#include <AppLocalisation.h>
 #include "Sources.h"
 #include "Ui.h"
 
@@ -144,6 +146,7 @@ extern "C" int main(int argc, char* argv[]) {
     (void)argc;
     (void)argv;
     using namespace gpsviewer;
+    AppL10nScope l10n(APP_ID);
 
     // The app state is large, so it goes to external memory when there is some
     auto* context = tt::newObject<AppContext>();

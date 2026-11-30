@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Co-processor firmware: %s"
+msgstr "보조 프로세서 펌웨어: %s"
+
+msgid "Co-processor firmware: unknown (link not up)"
+msgstr "보조 프로세서 펌웨어: 알 수 없음 (연결 안 됨)"
+
+msgid "Co-processor link not available - update cancelled"
+msgstr "보조 프로세서 연결 불가 - 업데이트 취소됨"
+
+msgid "Enable WiFi (required for co-processor link)"
+msgstr "Wi-Fi 켜기 (보조 프로세서 연결에 필요)"
+
+msgid "Failed to activate new firmware - co-processor still running old firmware"
+msgstr "새 펌웨어 활성화 실패 - 이전 펌웨어가 계속 실행 중"
+
+msgid "Failed to determine file size"
+msgstr "파일 크기를 확인하지 못함"
+
+msgid "Failed to finalize OTA on co-processor"
+msgstr "보조 프로세서 OTA 마무리 실패"
+
+msgid "Failed to open selected file"
+msgstr "선택한 파일을 열지 못함"
+
+msgid "Failed to read first segment header"
+msgstr "첫 세그먼트 헤더를 읽지 못함"
+
+msgid "Failed to read image header"
+msgstr "이미지 헤더를 읽지 못함"
+
+msgid "Failed to seek to firmware start"
+msgstr "펌웨어 시작 위치로 이동 실패"
+
+msgid "Failed to start OTA on co-processor"
+msgstr "보조 프로세서 OTA 시작 실패"
+
+msgid "Firmware %s activated - restarting..."
+msgstr "펌웨어 %s 활성화됨 - 재시작 중..."
+
+msgid "Firmware %s pushed - restarting to apply..."
+msgstr "펌웨어 %s 전송됨 - 적용을 위해 재시작 중..."
+
+msgid "Merged bin's app partition is outside the file - selected file looks truncated"
+msgstr "앱 파티션이 파일 범위를 벗어남 - 파일이 잘린 것 같음"
+
+msgid "Pushing firmware %s..."
+msgstr "펌웨어 %s 전송 중..."
+
+msgid "Ready"
+msgstr "준비됨"
+
+msgid "Selected file is not a valid firmware image (bad magic)"
+msgstr "선택한 파일은 올바른 펌웨어 이미지가 아님 (매직 오류)"
+
+msgid "This WiFi device has no updatable co-processor"
+msgstr "이 Wi-Fi 장치에는 업데이트 가능한 보조 프로세서가 없음"
+
+msgid "Update failed while transferring firmware"
+msgstr "펌웨어 전송 중 업데이트 실패"
+
+msgid "Update from SD card..."
+msgstr "SD 카드에서 업데이트..."
+
+msgid "Update to bundled firmware"
+msgstr "내장 펌웨어로 업데이트"
+
+msgid "Waiting for co-processor link..."
+msgstr "보조 프로세서 연결 대기 중..."
+
+msgid "Wrong chip: image targets chip id %u, expected ESP32-C6"
+msgstr "칩 불일치: 이미지 대상 칩 ID %u, ESP32-C6 필요"
+
+msgid "unknown"
+msgstr "알 수 없음"

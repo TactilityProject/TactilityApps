@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Access point"
+msgstr "接入点"
+
+msgid "Not connected"
+msgstr "未连接"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Open network"
+msgstr "开放网络"
+
+msgid "Password"
+msgstr "密码"
+
+msgid "Require authentication"
+msgstr "需要身份验证"
+
+msgid "Station"
+msgstr "站点"
+
+msgid "Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\nAccess point mode makes the device a WiFi network. Its password needs 8 to 63 characters, unless the network is open. A change of these settings applies when the app closes."
+msgstr "站点模式使用设备的 Wi-Fi 连接。请在 Wi-Fi 菜单中连接网络。\n\n接入点模式使设备成为一个 Wi-Fi 网络。除开放网络外，密码需 8 至 63 个字符。设置更改在应用关闭时生效。"
+
+msgid "The web server module is not running.\nInstall the Web Server package again or restart the device."
+msgstr "网页服务器模块未运行。\n请重新安装软件包或重启设备。"
+
+msgid "Username"
+msgstr "用户名"
+
+msgid "Web Server"
+msgstr "网页服务器"
+
+msgid "Web server address"
+msgstr "网页服务器地址"
+
+msgid "WiFi mode"
+msgstr "Wi-Fi 模式"

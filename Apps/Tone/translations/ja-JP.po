@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "0.25 to 600 seconds"
+msgstr "0.25～600秒"
+
+msgid "20 to 20000 Hz"
+msgstr "20～20000 Hz"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Enter frequency"
+msgstr "周波数を入力"
+
+msgid "Fixed"
+msgstr "固定"
+
+msgid "Frequency"
+msgstr "周波数"
+
+msgid "From"
+msgstr "開始"
+
+msgid "Noise"
+msgstr "ノイズ"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Period"
+msgstr "周期"
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Playback failed (%s)"
+msgstr "再生に失敗しました（%s）"
+
+msgid "Presets"
+msgstr "プリセット"
+
+msgid "Presets (Hz)"
+msgstr "プリセット (Hz)"
+
+msgid "Saw"
+msgstr "ノコギリ"
+
+msgid "Sine"
+msgstr "サイン波"
+
+msgid "Square"
+msgstr "矩形波"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Sweep"
+msgstr "スイープ"
+
+msgid "Sweep frequency"
+msgstr "スイープ周波数"
+
+msgid "Sweep period"
+msgstr "スイープ周期"
+
+msgid "To"
+msgstr "終了"
+
+msgid "Tone"
+msgstr "トーン"
+
+msgid "Tri"
+msgstr "三角波"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "playing"
+msgstr "再生中"
+
+msgid "ready"
+msgstr "待機"
+
+msgid "sweep - %s"
+msgstr "スイープ - %s"

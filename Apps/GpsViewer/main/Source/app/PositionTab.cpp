@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Tabs.h"
+
+#include <AppLocalisation.h>
 #include "Widgets.h"
 #include "../core/SunTimes.h"
 
@@ -72,7 +74,7 @@ void PositionTab::create(lv_obj_t* parent, const Theme& theme) {
     lv_obj_t* left = createColumn(grid);
     lv_obj_set_width(left, LV_PCT(56));
     setDivider(left, theme, LV_BORDER_SIDE_RIGHT);
-    createCaption(left, theme, "Coordinates");
+    createCaption(left, theme, tr("Coordinates"));
     latitudeLabel = createLabel(left, FONT_SIZE_LARGE, theme.text);
     longitudeLabel = createLabel(left, FONT_SIZE_LARGE, theme.text);
     createSpacer(left);
@@ -82,7 +84,7 @@ void PositionTab::create(lv_obj_t* parent, const Theme& theme) {
     // Right tile: speed, statistics, sunrise and sunset
     lv_obj_t* right = createColumn(grid);
     lv_obj_set_flex_grow(right, 1);
-    createCaption(right, theme, "Speed");
+    createCaption(right, theme, tr("Speed"));
     lv_obj_t* speedRow = createRow(right, LV_DPX(4));
     lv_obj_set_flex_align(speedRow, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
     speedLabel = createLabel(speedRow, FONT_SIZE_LARGE, theme.accent);
@@ -139,19 +141,19 @@ void PositionTab::update(const TabView& view) {
         formatCoordinate(s.longitude, false, view.settings.coordinateFormat, part, sizeof(part));
         setFittedText(longitudeLabel, part, columnWidth);
     } else {
-        setFittedText(latitudeLabel, "Lat --", columnWidth);
-        setFittedText(longitudeLabel, "Lon --", columnWidth);
+        setFittedText(latitudeLabel, tr("Lat --"), columnWidth);
+        setFittedText(longitudeLabel, tr("Lon --"), columnWidth);
     }
 
     if (s.hasAltitude) {
         formatAltitude(s.altitudeMeters, units, part, sizeof(part));
-        snprintf(text, sizeof(text), "Alt %s MSL", part);
+        snprintf(text, sizeof(text), tr("Alt %s MSL"), part);
     } else {
-        snprintf(text, sizeof(text), "Alt --");
+        snprintf(text, sizeof(text), tr("Alt --"));
     }
     setLabelText(altitudeLabel, text);
     if (!std::isnan(s.courseDegrees)) {
-        snprintf(text, sizeof(text), "Course %d\xC2\xB0 %s", static_cast<int>(s.courseDegrees + 0.5f) % 360,
+        snprintf(text, sizeof(text), tr("Course %d\xC2\xB0 %s"), static_cast<int>(s.courseDegrees + 0.5f) % 360,
                  compass(s.courseDegrees));
         setLabelText(courseLabel, text);
         setHidden(courseLabel, false);
@@ -171,10 +173,10 @@ void PositionTab::update(const TabView& view) {
     formatSpeed(s.maxSpeedMps, units, maxText, sizeof(maxText));
     formatSpeed(s.averageSpeedMps, units, avgText, sizeof(avgText));
     // On one line when it fits the column, otherwise on two, so large fonts keep both values
-    snprintf(text, sizeof(text), "Max %s | Avg %s", maxText, avgText);
+    snprintf(text, sizeof(text), tr("Max %s | Avg %s"), maxText, avgText);
     const int statsWidth = lv_obj_get_content_width(lv_obj_get_parent(speedStatsLabel));
     if (measureTextWidth(text, lvgl_get_text_font(FONT_SIZE_SMALL)) > statsWidth) {
-        snprintf(text, sizeof(text), "Max %s\nAvg %s", maxText, avgText);
+        snprintf(text, sizeof(text), tr("Max %s\nAvg %s"), maxText, avgText);
     }
     setLabelText(speedStatsLabel, text);
 
@@ -188,15 +190,15 @@ void PositionTab::update(const TabView& view) {
         int length = snprintf(text, sizeof(text), "%04d-%02d-%02d %02d:%02d UTC", s.utc.year, s.utc.month, s.utc.day,
                               s.utc.hour, s.utc.minute);
         if ((hour != s.utc.hour || minute != s.utc.minute) && length > 0 && length < static_cast<int>(sizeof(text))) {
-            snprintf(text + length, sizeof(text) - static_cast<size_t>(length), "  %02d:%02d local", hour, minute);
+            snprintf(text + length, sizeof(text) - static_cast<size_t>(length), tr("  %02d:%02d local"), hour, minute);
         }
         setLabelText(timeLabel, text);
     } else {
-        setLabelText(timeLabel, "Time --");
+        setLabelText(timeLabel, tr("Time --"));
     }
 
     if (!s.hasPosition || !s.utc.valid) {
-        setLabelText(riseLabel, "Sun --");
+        setLabelText(riseLabel, tr("Sun --"));
         setHidden(setRow, true);
         riseText[0] = '\0';
         sunYear = 0;
@@ -212,10 +214,10 @@ void PositionTab::update(const TabView& view) {
         sunLongitude = s.longitude;
         const SunTimes sun = computeSunTimes(sunYear, sunMonth, sunDay, sunLatitude, sunLongitude);
         if (sun.day == SunDay::PolarDay) {
-            snprintf(riseText, sizeof(riseText), "Polar day");
+            snprintf(riseText, sizeof(riseText), tr("Polar day"));
             setText[0] = '\0';
         } else if (sun.day == SunDay::PolarNight) {
-            snprintf(riseText, sizeof(riseText), "Polar night");
+            snprintf(riseText, sizeof(riseText), tr("Polar night"));
             setText[0] = '\0';
         } else {
             const long long base = utcToEpoch(sunYear, sunMonth, sunDay, 0, 0, 0);
@@ -225,8 +227,8 @@ void PositionTab::update(const TabView& view) {
             int setMinute;
             localClock(base + static_cast<long long>(std::floor(sun.sunriseUtcMinutes * 60.0 + 0.5)), riseHour, riseMinute);
             localClock(base + static_cast<long long>(std::floor(sun.sunsetUtcMinutes * 60.0 + 0.5)), setHour, setMinute);
-            snprintf(riseText, sizeof(riseText), "Rise %02d:%02d", riseHour, riseMinute);
-            snprintf(setText, sizeof(setText), "Set %02d:%02d", setHour, setMinute);
+            snprintf(riseText, sizeof(riseText), tr("Rise %02d:%02d"), riseHour, riseMinute);
+            snprintf(setText, sizeof(setText), tr("Set %02d:%02d"), setHour, setMinute);
         }
     }
     setLabelText(riseLabel, riseText);

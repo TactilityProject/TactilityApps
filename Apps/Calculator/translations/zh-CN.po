@@ -1,0 +1,9 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Calculator"
+msgstr "计算器"
+
+msgid "Error"
+msgstr "错误"

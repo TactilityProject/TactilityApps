@@ -1,5 +1,7 @@
 #include "CalendarApp.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/paths.h>
 #include <lvgl/lvgl.h>
@@ -155,7 +157,7 @@ void invalidateCalendarData(CalendarContext* context) {
     context->upcomingWindowStart[0] = '\0';
     context->upcomingWindowEnd[0] = '\0';
     copyText(context->status, sizeof(context->status),
-             "Calendar changed. Sync to load its events.");
+             tr("Calendar changed. Sync to load its events."));
     if (context->statusLabel != nullptr) {
         lv_label_set_text(context->statusLabel, context->status);
         lv_obj_clear_flag(context->statusLabel, LV_OBJ_FLAG_HIDDEN);
@@ -262,7 +264,7 @@ void refreshEventList(CalendarContext* context) {
         const int64_t now = static_cast<int64_t>(time(nullptr));
         if (now < 1735689600) {
             lv_obj_t* unavailable = lv_label_create(context->agendaPanel);
-            lv_label_set_text(unavailable, "Set the device clock to view the Agenda.");
+            lv_label_set_text(unavailable, tr("Set the device clock to view the Agenda."));
             lv_obj_set_width(unavailable, LV_PCT(100));
             lv_label_set_long_mode(unavailable, LV_LABEL_LONG_MODE_WRAP);
             return;
@@ -277,7 +279,7 @@ void refreshEventList(CalendarContext* context) {
         } else if (!complete) {
             lv_obj_t* warning = lv_label_create(context->agendaPanel);
             lv_label_set_text(warning,
-                "Some cached events cannot be calculated. Sync may be needed.");
+                tr("Some cached events cannot be calculated. Sync may be needed."));
             lv_obj_set_width(warning, LV_PCT(100));
             lv_label_set_long_mode(warning, LV_LABEL_LONG_MODE_WRAP);
         }
@@ -287,13 +289,13 @@ void refreshEventList(CalendarContext* context) {
         lv_obj_set_width(unavailable, LV_PCT(100));
         lv_label_set_long_mode(unavailable, LV_LABEL_LONG_MODE_WRAP);
         lv_label_set_text(unavailable,
-            "Cached Agenda does not cover the current 30-day window. Sync to refresh.");
+            tr("Cached Agenda does not cover the current 30-day window. Sync to refresh."));
         return;
     }
 
     if (shownEvents->empty()) {
         lv_obj_t* empty = lv_label_create(context->agendaPanel);
-        lv_label_set_text(empty, "No events found in the next 30 days.");
+        lv_label_set_text(empty, tr("No events found in the next 30 days."));
         lv_obj_set_width(empty, LV_PCT(100));
         lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
         return;
@@ -451,7 +453,7 @@ void refreshMonthAgenda(CalendarContext* context) {
     char dateText[11] {};
     if (!calendarFormatDateKey(dateText, sizeof(dateText),
             context->selectedYear, context->selectedMonth, context->selectedDay)) {
-        lv_label_set_text(context->selectedDayTitle, "Selected day");
+        lv_label_set_text(context->selectedDayTitle, tr("Selected day"));
         return;
     }
     lv_label_set_text(context->selectedDayTitle, dateText);
@@ -460,7 +462,7 @@ void refreshMonthAgenda(CalendarContext* context) {
     if (!context->fullCalendarAvailable ||
         context->fullCalendarGeneration != context->settingsGeneration.load()) {
         lv_obj_t* unavailable = lv_label_create(context->selectedDayEvents);
-        lv_label_set_text(unavailable, "Calendar data unavailable. Sync to download the calendar.");
+        lv_label_set_text(unavailable, tr("Calendar data unavailable. Sync to download the calendar."));
         lv_obj_set_width(unavailable, LV_PCT(100));
         lv_label_set_long_mode(unavailable, LV_LABEL_LONG_MODE_WRAP);
         return;
@@ -478,8 +480,8 @@ void refreshMonthAgenda(CalendarContext* context) {
     if (shownCount == 0) {
         lv_obj_t* empty = lv_label_create(context->selectedDayEvents);
         lv_label_set_text(empty, expansionComplete
-            ? "No events scheduled for this day."
-            : "No events found; some recurring events could not be expanded.");
+            ? tr("No events scheduled for this day.")
+            : tr("No events found; some recurring events could not be expanded."));
         lv_obj_set_width(empty, LV_PCT(100));
         lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
         return;
@@ -509,7 +511,7 @@ void refreshMonthAgenda(CalendarContext* context) {
     }
     if (!expansionComplete) {
         lv_obj_t* warning = lv_label_create(context->selectedDayEvents);
-        lv_label_set_text(warning, "Some recurring events could not be expanded.");
+        lv_label_set_text(warning, tr("Some recurring events could not be expanded."));
         lv_obj_set_width(warning, LV_PCT(100));
         lv_label_set_long_mode(warning, LV_LABEL_LONG_MODE_WRAP);
     }
@@ -639,7 +641,7 @@ void setStatusForGeneration(CalendarContext* context, uint32_t generation,
     lvgl_lock();
     const char* message = context->settingsGeneration.load() == generation
         ? status
-        : "Sync discarded because calendar settings changed.";
+        : tr("Sync discarded because calendar settings changed.");
     setStatusLocked(context, message, true);
     lvgl_unlock();
 }
@@ -691,12 +693,12 @@ void saveSettings(CalendarContext* context) {
     const CalendarSyncSettings settings = getCalendarSyncSettings(context);
     char path[256];
     if (!getSettingsPath(path, sizeof(path))) {
-        setStatus(context, "Could not locate app storage; settings were not saved.");
+        setStatus(context, tr("Could not locate app storage; settings were not saved."));
         return;
     }
     Preferences* preferences = preferences_open(path);
     if (preferences == nullptr) {
-        setStatus(context, "Could not open app storage; settings were not saved.");
+        setStatus(context, tr("Could not open app storage; settings were not saved."));
         return;
     }
     preferences_put_string(preferences, "cacheIdentity", settings.cacheIdentity);
@@ -704,7 +706,7 @@ void saveSettings(CalendarContext* context) {
     preferences_put_string(preferences, "username", settings.username);
     preferences_put_string(preferences, "password", settings.password);
     preferences_close(preferences);
-    setStatus(context, "Calendar settings saved.");
+    setStatus(context, tr("Calendar settings saved."));
 }
 
 
@@ -713,12 +715,12 @@ void saveSettings(CalendarContext* context) {
 void calendarLoadSettings(CalendarContext* context) {
     char path[256];
     if (!getSettingsPath(path, sizeof(path))) {
-        copyText(context->status, sizeof(context->status), "App storage is unavailable; settings cannot be saved.");
+        copyText(context->status, sizeof(context->status), tr("App storage is unavailable; settings cannot be saved."));
         return;
     }
     Preferences* preferences = preferences_open(path);
     if (preferences == nullptr) {
-        copyText(context->status, sizeof(context->status), "Could not read calendar settings.");
+        copyText(context->status, sizeof(context->status), tr("Could not read calendar settings."));
         return;
     }
     const error_t urlResult = preferences_opt_string(preferences, "calendarUrl", context->calendarUrl, sizeof(context->calendarUrl));
@@ -736,11 +738,11 @@ void calendarLoadSettings(CalendarContext* context) {
         (usernameResult != ERROR_NONE && usernameResult != ERROR_NOT_FOUND) ||
         (passwordResult != ERROR_NONE && passwordResult != ERROR_NOT_FOUND) ||
         (identityResult != ERROR_NONE && identityResult != ERROR_NOT_FOUND)) {
-        copyText(context->status, sizeof(context->status), "Calendar settings could not be loaded completely.");
+        copyText(context->status, sizeof(context->status), tr("Calendar settings could not be loaded completely."));
         return;
     }
     if (context->calendarUrl[0] != '\0') {
-        copyText(context->status, sizeof(context->status), "Ready to sync the full calendar.");
+        copyText(context->status, sizeof(context->status), tr("Ready to sync the full calendar."));
     }
 }
 
@@ -762,7 +764,7 @@ void calendarLoadCachedEvents(CalendarContext* context) {
                            context->upcomingWindowEnd,
                            sizeof(context->upcomingWindowEnd),
                            found, matchesSettings)) {
-        copyText(context->status, sizeof(context->status), "Saved calendar cache is invalid; sync to refresh.");
+        copyText(context->status, sizeof(context->status), tr("Saved calendar cache is invalid; sync to refresh."));
         return;
     }
     if (!found || !matchesSettings) return;
@@ -777,10 +779,10 @@ void calendarLoadCachedEvents(CalendarContext* context) {
         calendarUpcomingWindowCoversNow(context->upcomingWindowStart,
                                         context->upcomingWindowEnd)) {
         snprintf(context->status, sizeof(context->status),
-            "Loaded %zu cached events. Sync to update.", context->events.size());
+            tr("Loaded %zu cached events. Sync to update."), context->events.size());
     } else {
         copyText(context->status, sizeof(context->status),
-                 "Cached Agenda window expired. Sync to refresh.");
+                 tr("Cached Agenda window expired. Sync to refresh."));
     }
     context->statusShouldExpire = true;
 }
@@ -803,7 +805,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_border_width(parent, 0, LV_PART_MAIN);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Calendar");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Calendar"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onClose, context);
 
@@ -898,7 +900,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_all(context->selectedDayPanel, 8, LV_PART_MAIN);
     lv_obj_set_style_pad_gap(context->selectedDayPanel, 8, LV_PART_MAIN);
     lv_obj_set_style_border_width(context->selectedDayPanel, 0, LV_PART_MAIN);
-    createButton(context->selectedDayPanel, "Back to month", onBackToMonth, context);
+    createButton(context->selectedDayPanel, tr("Back to month"), onBackToMonth, context);
 
     context->selectedDayTitle = lv_label_create(context->selectedDayPanel);
     lv_obj_set_width(context->selectedDayTitle, LV_PCT(100));
@@ -935,7 +937,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     refreshEventList(context);
     context->agendaCoverageTimer = lv_timer_create(onAgendaCoverageTimer, 60000, context);
     if (context->agendaCoverageTimer == nullptr) {
-        setStatus(context, "Could not start the Agenda coverage timer.");
+        setStatus(context, tr("Could not start the Agenda coverage timer."));
     }
 
     context->settingsPanel = lv_obj_create(parent);
@@ -948,19 +950,19 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_hidden(context->settingsPanel, true);
 
     lv_obj_t* hint = lv_label_create(context->settingsPanel);
-    lv_label_set_text(hint, "Use your CalDAV calendar collection URL.");
+    lv_label_set_text(hint, tr("Use your CalDAV calendar collection URL."));
     lv_obj_set_width(hint, LV_PCT(100));
     lv_label_set_long_mode(hint, LV_LABEL_LONG_MODE_WRAP);
 
-    addInput(context->settingsPanel, "HTTPS calendar URL", "https://server/.../calendar/", settingsSnapshot.calendarUrl,
+    addInput(context->settingsPanel, tr("HTTPS calendar URL"), "https://server/.../calendar/", settingsSnapshot.calendarUrl,
              sizeof(context->calendarUrl) - 1, false, &context->urlInput);
-    addInput(context->settingsPanel, "Username", "CalDAV username", settingsSnapshot.username,
+    addInput(context->settingsPanel, tr("Username"), tr("CalDAV username"), settingsSnapshot.username,
              sizeof(context->username) - 1, false, &context->usernameInput);
-    addInput(context->settingsPanel, "Password", "CalDAV password", settingsSnapshot.password,
+    addInput(context->settingsPanel, tr("Password"), tr("CalDAV password"), settingsSnapshot.password,
              sizeof(context->password) - 1, true, &context->passwordInput);
 
-    createButton(context->settingsPanel, "Save", onSaveSettings, context);
-    createButton(context->settingsPanel, "Cancel", onCancelSettings, context);
+    createButton(context->settingsPanel, tr("Save"), onSaveSettings, context);
+    createButton(context->settingsPanel, tr("Cancel"), onCancelSettings, context);
     showSettings(context, context->settingsVisible);
     setCalendarPage(context, context->page);
 }
@@ -1001,7 +1003,7 @@ void calendarProcessRequests(CalendarContext* context) {
         saveSettings(context);
     }
     if ((requests & REQUEST_SYNC) != 0) {
-        setStatus(context, "Syncing CalDAV calendar...");
+        setStatus(context, tr("Syncing CalDAV calendar..."));
         uint32_t syncGeneration = 0;
         const CalendarSyncSettings settings = getCalendarSyncSettings(context, &syncGeneration);
         CalendarSyncResult sync;
@@ -1050,24 +1052,24 @@ void calendarProcessRequests(CalendarContext* context) {
 
         if (stale) {
             copyText(message, sizeof(message),
-                     "Sync discarded because calendar settings changed.");
+                     tr("Sync discarded because calendar settings changed."));
         } else if (sync.fullSucceeded && sync.upcomingSucceeded) {
             if (cached) {
-                snprintf(message, sizeof(message), "Downloaded %zu calendar events.",
+                snprintf(message, sizeof(message), tr("Downloaded %zu calendar events."),
                          downloadedCount);
             } else {
                 copyText(message, sizeof(message),
-                         "Calendar downloaded, but its local cache could not be saved.");
+                         tr("Calendar downloaded, but its local cache could not be saved."));
             }
         } else if (sync.upcomingSucceeded) {
-            snprintf(message, sizeof(message), "Agenda updated; full refresh failed: %.38s%s",
-                     sync.fullError, cached ? "" : "; cache not saved.");
+            snprintf(message, sizeof(message), tr("Agenda updated; full refresh failed: %s%s"),
+                     sync.fullError, cached ? "" : tr("; cache not saved."));
         } else if (sync.fullSucceeded) {
-            const char* agendaStatus = !agendaClockValid ? "Agenda unavailable"
-                : localAgendaComplete ? "Agenda rebuilt"
-                : previousUpcomingCovered ? "Agenda uses previous report" : "Agenda incomplete";
-            snprintf(message, sizeof(message), "%s; upcoming report failed: %.22s%s",
-                     agendaStatus, sync.upcomingError, cached ? "" : "; cache not saved.");
+            const char* agendaStatus = !agendaClockValid ? tr("Agenda unavailable")
+                : localAgendaComplete ? tr("Agenda rebuilt")
+                : previousUpcomingCovered ? tr("Agenda uses previous report") : tr("Agenda incomplete");
+            snprintf(message, sizeof(message), tr("%s; upcoming report failed: %s%s"),
+                     agendaStatus, sync.upcomingError, cached ? "" : tr("; cache not saved."));
         } else {
             copyText(message, sizeof(message), sync.fullError);
         }

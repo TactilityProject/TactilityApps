@@ -1,5 +1,7 @@
 #include "CalendarApp.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/scheduler.h>
 #include <lvgl_window_manager/window_manager.h>
@@ -8,10 +10,12 @@
 #include <memory>
 
 extern "C" int main(int argc, char* argv[]) {
+    AppL10nScope l10n("tactility.calendar");
     (void)argc;
     (void)argv;
 
     auto context = std::make_unique<CalendarContext>();
+    snprintf(context->status, sizeof(context->status), "%s", tr("Configure a CalDAV calendar to get started."));
     context->appInstanceId = app_scheduler_current_app_id();
 
     TaskEventGroup eventGroup {};

@@ -1,0 +1,42 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Access point"
+msgstr "アクセスポイント"
+
+msgid "Not connected"
+msgstr "未接続"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open network"
+msgstr "オープンネットワーク"
+
+msgid "Password"
+msgstr "パスワード"
+
+msgid "Require authentication"
+msgstr "認証を必須にする"
+
+msgid "Station"
+msgstr "ステーション"
+
+msgid "Station mode uses the WiFi connection of the device. Use the WiFi menu to connect to a network.\n\nAccess point mode makes the device a WiFi network. Its password needs 8 to 63 characters, unless the network is open. A change of these settings applies when the app closes."
+msgstr "ステーションモードは端末のWi-Fi接続を使います。Wi-Fiメニューで接続してください。\n\nアクセスポイントモードでは端末がWi-Fiネットワークになります。オープンでない場合、パスワードは8～63文字必要です。変更はアプリ終了時に反映されます。"
+
+msgid "The web server module is not running.\nInstall the Web Server package again or restart the device."
+msgstr "Webサーバーモジュールが動作していません。\nパッケージを再インストールするか再起動してください。"
+
+msgid "Username"
+msgstr "ユーザー名"
+
+msgid "Web Server"
+msgstr "Webサーバー"
+
+msgid "Web server address"
+msgstr "Webサーバーのアドレス"
+
+msgid "WiFi mode"
+msgstr "Wi-Fiモード"

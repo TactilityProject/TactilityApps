@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "最高"
+
+msgid "Easy"
+msgstr "简单"
+
+msgid "GAME OVER!"
+msgstr "游戏结束！"
+
+msgid "Hard"
+msgstr "困难"
+
+msgid "Hell"
+msgstr "地狱"
+
+msgid "How to Play"
+msgstr "玩法说明"
+
+msgid "LENGTH"
+msgstr "长度"
+
+msgid "Medium"
+msgstr "中等"
+
+msgid "NEW HIGH SCORE!"
+msgstr "新纪录！"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "SCORE"
+msgstr "得分"
+
+msgid "SCORE: %u"
+msgstr "得分：%u"
+
+msgid "Snake"
+msgstr "贪吃蛇"
+
+msgid "Swipe or use arrow keys to change direction.\nEat food to grow longer.\nDon't hit yourself!"
+msgstr "滑动或使用方向键改变方向。\n吃食物让身体变长。\n别撞到自己！"

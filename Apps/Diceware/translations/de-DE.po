@@ -1,0 +1,39 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d days"
+msgstr "%d Tage"
+
+msgid "%d thousand years"
+msgstr "%d Tausend Jahre"
+
+msgid "%d years"
+msgstr "%d Jahre"
+
+msgid "%u bits - %s to crack at 1 trillion guesses/s"
+msgstr "%u Bit - %s zum Knacken bei 1 Billion Versuchen/s"
+
+msgid "%u words"
+msgstr "%u Wörter"
+
+msgid "Can't read the word list"
+msgstr "Wortliste nicht lesbar"
+
+msgid "Diceware Info"
+msgstr "Diceware-Info"
+
+msgid "Roll"
+msgstr "Würfeln"
+
+msgid "Rolling..."
+msgstr "Würfeln..."
+
+msgid "The hardware random number generator can use the Wi-Fi radio to improve randomness. There's no need to connect to a Wi-Fi network for this to work."
+msgstr "Der Hardware-Zufallsgenerator kann das WLAN-Funkmodul nutzen, um den Zufall zu verbessern. Eine Verbindung zu einem WLAN ist dafür nicht nötig."
+
+msgid "over a million years"
+msgstr "über eine Million Jahre"
+
+msgid "under a day"
+msgstr "unter einem Tag"

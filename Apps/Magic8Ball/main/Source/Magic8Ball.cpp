@@ -1,4 +1,6 @@
 #include "Magic8Ball.h"
+
+#include <AppLocalisation.h>
 #include <lvgl/fonts.h>
 #include <lvgl/widgets/toolbar.h>
 #include <tactility/device.h>
@@ -12,37 +14,37 @@ namespace {
 
 const char* responses[] = {
     /* Affirmative (10) */
-    "It is certain.",
-    "It is decidedly so.",
-    "Without a doubt.",
-    "Yes, definitely.",
-    "You may rely on it.",
-    "As I see it, yes.",
-    "Most likely.",
-    "Outlook good.",
-    "Yes.",
-    "Signs point to yes.",
+    tr_noop("It is certain."),
+    tr_noop("It is decidedly so."),
+    tr_noop("Without a doubt."),
+    tr_noop("Yes, definitely."),
+    tr_noop("You may rely on it."),
+    tr_noop("As I see it, yes."),
+    tr_noop("Most likely."),
+    tr_noop("Outlook good."),
+    tr_noop("Yes."),
+    tr_noop("Signs point to yes."),
     /* Non-committal (5) */
-    "Reply hazy, try again.",
-    "Ask again later.",
-    "Better not tell you now.",
-    "Cannot predict now.",
-    "Concentrate and ask again.",
+    tr_noop("Reply hazy, try again."),
+    tr_noop("Ask again later."),
+    tr_noop("Better not tell you now."),
+    tr_noop("Cannot predict now."),
+    tr_noop("Concentrate and ask again."),
     /* Negative (5) */
-    "Don't count on it.",
-    "My reply is no.",
-    "My sources say no.",
-    "Outlook not so good.",
-    "Very doubtful.",
+    tr_noop("Don't count on it."),
+    tr_noop("My reply is no."),
+    tr_noop("My sources say no."),
+    tr_noop("Outlook not so good."),
+    tr_noop("Very doubtful."),
 };
 
 #define NUM_RESPONSES (sizeof(responses) / sizeof(responses[0]))
 
 const char* getInputHint() {
     if (device_has_active_by_type(&KEYBOARD_TYPE)) {
-        return "Touch or Space to ask  Q to exit";
+        return tr("Touch or Space to ask  Q to exit");
     }
-    return "Touch the ball to ask";
+    return tr("Touch the ball to ask");
 }
 
 void resizeBall(lv_obj_t* container, Context* ctx) {
@@ -82,7 +84,7 @@ void revealAnswer(Context* ctx) {
     } while (idx == ctx->lastIdx && NUM_RESPONSES > 1);
     ctx->lastIdx = idx;
 
-    lv_label_set_text(ctx->answerLabel, responses[idx]);
+    lv_label_set_text(ctx->answerLabel, tr(responses[idx]));
     lv_label_set_text(ctx->hintLabel, getInputHint());
 }
 
@@ -123,7 +125,7 @@ void magic8BallCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
     /* Toolbar */
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Magic 8-Ball");
+    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Magic 8-Ball"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     /* Main container */

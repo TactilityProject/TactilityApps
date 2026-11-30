@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All done"
+msgstr "全部完成"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Clear done"
+msgstr "清除已完成"
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Delete \"%s\" and its %u task(s)?"
+msgstr "刪除「%s」及其 %u 個工作？"
+
+msgid "Delete \"%s\"?"
+msgstr "刪除「%s」？"
+
+msgid "Delete all finished tasks in this group?"
+msgstr "刪除此群組中所有已完成的工作？"
+
+msgid "Delete group"
+msgstr "刪除群組"
+
+msgid "Delete task"
+msgstr "刪除工作"
+
+msgid "Details..."
+msgstr "詳細資訊..."
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Hide done"
+msgstr "隱藏已完成"
+
+msgid "Move to"
+msgstr "移至"
+
+msgid "Move to group"
+msgstr "移至群組"
+
+msgid "Name of the group"
+msgstr "群組名稱"
+
+msgid "New group"
+msgstr "新增群組"
+
+msgid "New task..."
+msgstr "新工作..."
+
+msgid "No tasks in this group"
+msgstr "此群組中沒有工作"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Rename"
+msgstr "重新命名"
+
+msgid "Rename group"
+msgstr "重新命名群組"
+
+msgid "Reopen"
+msgstr "重新開啟"
+
+msgid "Show done"
+msgstr "顯示已完成"
+
+msgid "Storage error: changes may not be saved"
+msgstr "儲存錯誤：變更可能無法儲存"
+
+msgid "Task"
+msgstr "工作"
+
+msgid "Title"
+msgstr "標題"
+
+msgid "To-do"
+msgstr "待辦"

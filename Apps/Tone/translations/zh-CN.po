@@ -1,0 +1,87 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "0.25 to 600 seconds"
+msgstr "0.25 至 600 秒"
+
+msgid "20 to 20000 Hz"
+msgstr "20 至 20000 Hz"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Enter frequency"
+msgstr "输入频率"
+
+msgid "Fixed"
+msgstr "固定"
+
+msgid "Frequency"
+msgstr "频率"
+
+msgid "From"
+msgstr "起始"
+
+msgid "Noise"
+msgstr "噪声"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Period"
+msgstr "周期"
+
+msgid "Play"
+msgstr "播放"
+
+msgid "Playback failed (%s)"
+msgstr "播放失败（%s）"
+
+msgid "Presets"
+msgstr "预设"
+
+msgid "Presets (Hz)"
+msgstr "预设 (Hz)"
+
+msgid "Saw"
+msgstr "锯齿"
+
+msgid "Sine"
+msgstr "正弦"
+
+msgid "Square"
+msgstr "方波"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Sweep"
+msgstr "扫频"
+
+msgid "Sweep frequency"
+msgstr "扫频频率"
+
+msgid "Sweep period"
+msgstr "扫频周期"
+
+msgid "To"
+msgstr "结束"
+
+msgid "Tone"
+msgstr "音调"
+
+msgid "Tri"
+msgstr "三角"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "playing"
+msgstr "播放中"
+
+msgid "ready"
+msgstr "就绪"
+
+msgid "sweep - %s"
+msgstr "扫频 - %s"

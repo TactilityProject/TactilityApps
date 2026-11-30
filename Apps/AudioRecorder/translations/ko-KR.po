@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Delete \"%s\"?"
+msgstr "\"%s\"을(를) 삭제할까요?"
+
+msgid "Delete Recording?"
+msgstr "녹음을 삭제할까요?"
+
+msgid "No recordings yet"
+msgstr "아직 녹음이 없습니다"
+
+msgid "Pause"
+msgstr "일시 정지"
+
+msgid "Play"
+msgstr "재생"
+
+msgid "Ready to record"
+msgstr "녹음 준비됨"
+
+msgid "Record"
+msgstr "녹음"
+
+msgid "Recorder"
+msgstr "녹음기"
+
+msgid "Recording"
+msgstr "녹음 중"
+
+msgid "Recordings"
+msgstr "녹음 목록"
+
+msgid "Stop"
+msgstr "정지"
+
+msgid "Stop and Save"
+msgstr "정지 후 저장"
+
+msgid "Tap Record to make your first one"
+msgstr "녹음을 눌러 첫 녹음을 만드세요"
+
+msgid "up to %s"
+msgstr "최대 %s"

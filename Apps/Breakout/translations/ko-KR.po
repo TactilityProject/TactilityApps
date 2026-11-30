@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s\nBest Score: %d"
+msgstr "%s\n최고 점수: %d"
+
+msgid "Game Over\nScore: %d\nBest Score: %d"
+msgstr "게임 오버\n점수: %d\n최고 점수: %d"
+
+msgid "Level %d\n%s"
+msgstr "레벨 %d\n%s"
+
+msgid "NEW HIGH SCORE!\n%d"
+msgstr "최고 기록 경신!\n%d"
+
+msgid "PAUSED"
+msgstr "일시 정지"
+
+msgid "SCORE: %d"
+msgstr "점수: %d"
+
+msgid "Space to start!"
+msgstr "스페이스 키로 시작!"
+
+msgid "Touch to start!"
+msgstr "터치하여 시작!"

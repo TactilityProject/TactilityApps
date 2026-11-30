@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Air Mouse"
+msgstr "에어 마우스"
+
+msgid "Calibrate gyro"
+msgstr "자이로 보정"
+
+msgid "Freeze pointer while repositioning"
+msgstr "위치 조정 중 포인터 고정"
+
+msgid "Inv:X"
+msgstr "반전:X"
+
+msgid "Inv:XY"
+msgstr "반전:XY"
+
+msgid "Inv:Y"
+msgstr "반전:Y"
+
+msgid "Inv:off"
+msgstr "반전:끔"
+
+msgid "Keep still: calibrating..."
+msgstr "움직이지 마세요: 보정 중..."
+
+msgid "Left"
+msgstr "왼쪽"
+
+msgid "No IMU found"
+msgstr "IMU를 찾을 수 없음"
+
+msgid "Pointer direction"
+msgstr "포인터 방향"
+
+msgid "Repositioning - pointer frozen"
+msgstr "위치 조정 중 - 포인터 고정"
+
+msgid "Right"
+msgstr "오른쪽"
+
+msgid "Sensitivity (%)"
+msgstr "감도 (%)"
+
+msgid "Settings"
+msgstr "설정"
+
+msgid "Settings are saved automatically."
+msgstr "설정은 자동으로 저장됩니다."
+
+msgid "Tilt-aware orientation (use gravity)"
+msgstr "기울기 인식 방향 (중력 사용)"
+
+msgid "bias:--"
+msgstr "바이어스:--"
+
+msgid "fixed"
+msgstr "고정"
+
+msgid "tilt-aware"
+msgstr "기울기 인식"

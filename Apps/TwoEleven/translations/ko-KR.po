@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "최고"
+
+msgid "GAME OVER!"
+msgstr "게임 오버!"
+
+msgid "How to Play"
+msgstr "게임 방법"
+
+msgid "NEW HIGH SCORE!"
+msgstr "최고 기록 경신!"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "SCORE"
+msgstr "점수"
+
+msgid "Swipe or use arrow keys to move tiles.\nTiles with the same number merge.\nReach 2048 to win!"
+msgstr "밀거나 화살표 키로 타일을 움직이세요.\n같은 숫자는 합쳐집니다.\n2048을 만들면 승리!"
+
+msgid "YOU WIN!"
+msgstr "승리!"

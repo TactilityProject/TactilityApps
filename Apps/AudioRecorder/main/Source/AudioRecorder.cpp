@@ -1,5 +1,7 @@
 #include "AudioRecorder.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <app/paths.h>
@@ -79,7 +81,7 @@ void formatItemMeta(const RecordingItem& item, char* buf, size_t bufLen) {
 void formatRecorderLimit(char* buf, size_t bufLen) {
     char maxTime[16];
     formatDuration(RECORDER_MAX_SECONDS, maxTime, sizeof(maxTime));
-    snprintf(buf, bufLen, "up to %s", maxTime);
+    snprintf(buf, bufLen, tr("up to %s"), maxTime);
 }
 
 uint32_t getSelectedDurationSeconds(Context* ctx) {
@@ -282,7 +284,7 @@ void buildRecordCard(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_text_font(ctx->rec_status_label, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
     lv_obj_set_style_text_opa(ctx->rec_status_label, LV_OPA_70, 0);
     lv_obj_set_flex_grow(ctx->rec_status_label, 1);
-    lv_label_set_text(ctx->rec_status_label, "Ready to record");
+    lv_label_set_text(ctx->rec_status_label, tr("Ready to record"));
 
     ctx->rec_limit_label = lv_label_create(statusRow);
     lv_obj_set_style_text_font(ctx->rec_limit_label, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
@@ -304,7 +306,7 @@ void buildRecordCard(Context* ctx, lv_obj_t* parent) {
 
     ctx->rec_action_label = lv_label_create(ctx->rec_action_btn);
     lv_obj_set_style_text_font(ctx->rec_action_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
-    lv_label_set_text(ctx->rec_action_label, LV_SYMBOL_AUDIO "  Record");
+    lv_label_set_text(ctx->rec_action_label, (std::string(LV_SYMBOL_AUDIO "  ") + tr("Record")).c_str());
     lv_obj_center(ctx->rec_action_label);
 }
 
@@ -356,7 +358,7 @@ void addPlayerPanel(Context* ctx, lv_obj_t* list, const RecordingItem& item) {
 
     ctx->play_toggle_label = lv_label_create(ctx->play_toggle_btn);
     lv_obj_set_style_text_font(ctx->play_toggle_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
-    lv_label_set_text(ctx->play_toggle_label, LV_SYMBOL_PLAY "  Play");
+    lv_label_set_text(ctx->play_toggle_label, (std::string(LV_SYMBOL_PLAY "  ") + tr("Play")).c_str());
     lv_obj_center(ctx->play_toggle_label);
 
     // A low-emphasis action: the theme styles it without a container
@@ -366,7 +368,7 @@ void addPlayerPanel(Context* ctx, lv_obj_t* list, const RecordingItem& item) {
 
     lv_obj_t* stop_label = lv_label_create(ctx->play_stop_btn);
     lv_obj_set_style_text_font(stop_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
-    lv_label_set_text(stop_label, LV_SYMBOL_STOP "  Stop");
+    lv_label_set_text(stop_label, (std::string(LV_SYMBOL_STOP "  ") + tr("Stop")).c_str());
     lv_obj_center(stop_label);
 }
 
@@ -378,7 +380,7 @@ void buildListCard(Context* ctx, lv_obj_t* parent) {
     ctx->list_title_label = lv_label_create(header);
     lv_obj_set_style_text_font(ctx->list_title_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
     lv_obj_set_flex_grow(ctx->list_title_label, 1);
-    lv_label_set_text(ctx->list_title_label, "Recordings");
+    lv_label_set_text(ctx->list_title_label, tr("Recordings"));
 
     ctx->list_count_label = lv_label_create(header);
     lv_obj_set_style_text_font(ctx->list_count_label, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
@@ -410,7 +412,7 @@ void buildListCard(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_width(empty_title, LV_PCT(100));
     lv_obj_set_style_text_font(empty_title, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
     lv_obj_set_style_text_align(empty_title, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_text(empty_title, "No recordings yet");
+    lv_label_set_text(empty_title, tr("No recordings yet"));
 
     lv_obj_t* empty_hint = lv_label_create(ctx->empty_container);
     lv_obj_set_width(empty_hint, LV_PCT(100));
@@ -418,7 +420,7 @@ void buildListCard(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_text_opa(empty_hint, LV_OPA_70, 0);
     lv_obj_set_style_text_align(empty_hint, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(empty_hint, LV_LABEL_LONG_MODE_WRAP);
-    lv_label_set_text(empty_hint, "Tap Record to make your first one");
+    lv_label_set_text(empty_hint, tr("Tap Record to make your first one"));
 
     lv_obj_set_hidden(ctx->empty_container, true);
 }
@@ -486,10 +488,10 @@ void syncStateUi(Context* ctx) {
         lv_obj_set_state(ctx->rec_action_btn, LV_STATE_CHECKED, recording);
     }
     if (ctx->rec_action_label != nullptr) {
-        lv_label_set_text(ctx->rec_action_label, recording ? LV_SYMBOL_STOP "  Stop and Save" : LV_SYMBOL_AUDIO "  Record");
+        lv_label_set_text(ctx->rec_action_label, (std::string(recording ? LV_SYMBOL_STOP "  " : LV_SYMBOL_AUDIO "  ") + (recording ? tr("Stop and Save") : tr("Record"))).c_str());
     }
     if (ctx->rec_status_label != nullptr) {
-        lv_label_set_text(ctx->rec_status_label, recording ? "Recording" : "Ready to record");
+        lv_label_set_text(ctx->rec_status_label, recording ? tr("Recording") : tr("Ready to record"));
         if (recording && !lvgl_theme_is_mono()) {
             lv_obj_set_style_text_color(ctx->rec_status_label, getRecordingAccentColor(), 0);
             lv_obj_set_style_text_opa(ctx->rec_status_label, LV_OPA_COVER, 0);
@@ -504,7 +506,7 @@ void syncStateUi(Context* ctx) {
         lv_label_set_text(ctx->rec_time_label, time);
     }
     if (ctx->play_toggle_label != nullptr) {
-        lv_label_set_text(ctx->play_toggle_label, state == RecorderState::Playing ? LV_SYMBOL_PAUSE "  Pause" : LV_SYMBOL_PLAY "  Play");
+        lv_label_set_text(ctx->play_toggle_label, (std::string(state == RecorderState::Playing ? LV_SYMBOL_PAUSE "  " : LV_SYMBOL_PLAY "  ") + (state == RecorderState::Playing ? tr("Pause") : tr("Play"))).c_str());
     }
     if (ctx->play_stop_btn != nullptr) {
         lv_obj_set_state(ctx->play_stop_btn, LV_STATE_DISABLED, !playing);
@@ -573,7 +575,7 @@ void recorderRequestDelete(Context* ctx, const std::string& fullpath) {
     const std::string displayName = stripExtension(name);
 
     char message[192];
-    snprintf(message, sizeof(message), "Delete \"%s\"?", displayName.c_str());
+    snprintf(message, sizeof(message), tr("Delete \"%s\"?"), displayName.c_str());
 
     {
         std::lock_guard lg(ctx->deleteMutex);
@@ -583,8 +585,8 @@ void recorderRequestDelete(Context* ctx, const std::string& fullpath) {
         ctx->pendingDeletePath = fullpath;
     }
 
-    static const char* const buttons[] = { "Delete", "Cancel" };
-    const error_t err = window_manager_alert_dialog(ctx->appInstanceId, "Delete Recording?", message, buttons, 2,
+    const char* const buttons[] = { tr("Delete"), tr("Cancel") };
+    const error_t err = window_manager_alert_dialog(ctx->appInstanceId, tr("Delete Recording?"), message, buttons, 2,
         [](int32_t button, void* userData) {
             // The file is deleted on the app task
             auto* context = static_cast<Context*>(userData);
@@ -865,7 +867,7 @@ void audiorecorderCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
     lv_obj_set_style_pad_gap(parent, 0, LV_STATE_DEFAULT);
 
-    ctx->toolbar = lvgl_toolbar_create(parent, "Recorder");
+    ctx->toolbar = lvgl_toolbar_create(parent, tr("Recorder"));
     ctx->delete_btn = lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_TRASH, deleteBtnCb, ctx);
     ctx->refresh_btn = lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_REFRESH, refreshBtnCb, ctx);
 

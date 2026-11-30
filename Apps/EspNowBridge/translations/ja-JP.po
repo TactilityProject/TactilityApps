@@ -1,0 +1,78 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Co-processor firmware: %s"
+msgstr "コプロセッサのファームウェア: %s"
+
+msgid "Co-processor firmware: unknown (link not up)"
+msgstr "コプロセッサのファームウェア: 不明（未接続）"
+
+msgid "Co-processor link not available - update cancelled"
+msgstr "コプロセッサに接続できないため更新を中止しました"
+
+msgid "Enable WiFi (required for co-processor link)"
+msgstr "Wi-Fiを有効化（コプロセッサ接続に必要）"
+
+msgid "Failed to activate new firmware - co-processor still running old firmware"
+msgstr "新ファームウェアを有効化できません。旧版のまま動作中です"
+
+msgid "Failed to determine file size"
+msgstr "ファイルサイズを取得できません"
+
+msgid "Failed to finalize OTA on co-processor"
+msgstr "コプロセッサのOTAを完了できません"
+
+msgid "Failed to open selected file"
+msgstr "選択したファイルを開けません"
+
+msgid "Failed to read first segment header"
+msgstr "最初のセグメントヘッダーを読み込めません"
+
+msgid "Failed to read image header"
+msgstr "イメージヘッダーを読み込めません"
+
+msgid "Failed to seek to firmware start"
+msgstr "ファームウェア先頭へ移動できません"
+
+msgid "Failed to start OTA on co-processor"
+msgstr "コプロセッサのOTAを開始できません"
+
+msgid "Firmware %s activated - restarting..."
+msgstr "ファームウェア%sを有効化しました。再起動中..."
+
+msgid "Firmware %s pushed - restarting to apply..."
+msgstr "ファームウェア%sを送信しました。適用のため再起動中..."
+
+msgid "Merged bin's app partition is outside the file - selected file looks truncated"
+msgstr "アプリパーティションがファイル外です。ファイルが途中で切れているようです"
+
+msgid "Pushing firmware %s..."
+msgstr "ファームウェア%sを送信中..."
+
+msgid "Ready"
+msgstr "準備完了"
+
+msgid "Selected file is not a valid firmware image (bad magic)"
+msgstr "選択したファイルは有効なファームウェアではありません（マジック不正）"
+
+msgid "This WiFi device has no updatable co-processor"
+msgstr "このWi-Fiデバイスに更新可能なコプロセッサはありません"
+
+msgid "Update failed while transferring firmware"
+msgstr "ファームウェア転送中に更新が失敗しました"
+
+msgid "Update from SD card..."
+msgstr "SDカードから更新..."
+
+msgid "Update to bundled firmware"
+msgstr "同梱ファームウェアに更新"
+
+msgid "Waiting for co-processor link..."
+msgstr "コプロセッサの接続を待っています..."
+
+msgid "Wrong chip: image targets chip id %u, expected ESP32-C6"
+msgstr "チップ不一致: イメージはチップID %u用です（ESP32-C6が必要）"
+
+msgid "unknown"
+msgstr "不明"

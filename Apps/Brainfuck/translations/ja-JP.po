@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Can't open the file selection"
+msgstr "ファイル選択を開けません"
+
+msgid "Can't read the file (over 32 KB?)"
+msgstr "ファイルを読み込めません（32 KB超？）"
+
+msgid "Can't save the file"
+msgstr "ファイルを保存できません"
+
+msgid "Examples"
+msgstr "サンプル"
+
+msgid "Finished in %d cycles"
+msgstr "%dサイクルで完了"
+
+msgid "Finished without output in %d cycles"
+msgstr "%dサイクルで完了（出力なし）"
+
+msgid "Halted after %d cycles (infinite loop?)"
+msgstr "%dサイクルで停止しました（無限ループ？）"
+
+msgid "New"
+msgstr "新規"
+
+msgid "Open"
+msgstr "開く"
+
+msgid "Output"
+msgstr "出力"
+
+msgid "Pointer overflow (>%d)"
+msgstr "ポインタオーバーフロー (>%d)"
+
+msgid "Pointer underflow (<0)"
+msgstr "ポインタアンダーフロー (<0)"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as..."
+msgstr "名前を付けて保存..."
+
+msgid "Saved"
+msgstr "保存しました"
+
+msgid "Too large to save (over 32 KB)"
+msgstr "大きすぎて保存できません（32 KB超）"
+
+msgid "Type code here, or pick an example from the menu"
+msgstr "ここにコードを入力するか、メニューからサンプルを選択"
+
+msgid "Type some code first"
+msgstr "先にコードを入力してください"
+
+msgid "Unmatched '[' at pos %d"
+msgstr "位置%dの '[' が対応していません"
+
+msgid "Unmatched ']' at pos %d"
+msgstr "位置%dの ']' が対応していません"

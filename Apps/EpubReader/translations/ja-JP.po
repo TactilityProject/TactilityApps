@@ -1,0 +1,51 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "(Chapter content unavailable)"
+msgstr "（章の内容を表示できません）"
+
+msgid "(Empty chapter)"
+msgstr "（空の章）"
+
+msgid "Book"
+msgstr "本"
+
+msgid "Can't open"
+msgstr "開けません:"
+
+msgid "Close book"
+msgstr "本を閉じる"
+
+msgid "Contents"
+msgstr "目次"
+
+msgid "No books yet. Open an .epub or .txt file."
+msgstr "本がまだありません。.epubか.txtファイルを開いてください。"
+
+msgid "Not enough memory to open the book"
+msgstr "メモリ不足で本を開けません"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Open file"
+msgstr "ファイルを開く"
+
+msgid "Opening..."
+msgstr "読み込み中..."
+
+msgid "PSRAM Required"
+msgstr "PSRAMが必要です"
+
+msgid "Page %d of %d  -  %d%%"
+msgstr "%d / %dページ  -  %d%%"
+
+msgid "Table of Contents"
+msgstr "目次"
+
+msgid "ePub Reader"
+msgstr "ePubリーダー"
+
+msgid "ePub Reader requires a device with PSRAM and cannot run on this hardware."
+msgstr "ePubリーダーにはPSRAM搭載デバイスが必要で、このハードウェアでは動作しません。"

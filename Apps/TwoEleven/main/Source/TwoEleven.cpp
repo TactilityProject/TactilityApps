@@ -4,6 +4,8 @@
  */
 #include "TwoEleven.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <inttypes.h>
 #include <tactility/log.h>
@@ -96,12 +98,12 @@ void twoElevenEventCb(lv_event_t* e) {
                 saveHighScore(ctx, ctx->currentGridSize, score);
             }
 
-            char message[100];
-            const char* title = "YOU WIN!";
+            char message[256];
+            const char* title = tr("YOU WIN!");
             if (isNewHighScore) {
-                snprintf(message, sizeof(message), "NEW HIGH SCORE!\n\nSCORE: %" PRId32, score);
+                snprintf(message, sizeof(message), "%s\n\n%s: %" PRId32, tr("NEW HIGH SCORE!"), tr("SCORE"), score);
             } else {
-                snprintf(message, sizeof(message), "YOU WIN!\n\nSCORE: %" PRId32 "\nBEST: %" PRId32, score, getHighScore(ctx, ctx->currentGridSize));
+                snprintf(message, sizeof(message), "%s\n\n%s: %" PRId32 "\n%s: %" PRId32, tr("YOU WIN!"), tr("SCORE"), score, tr("BEST"), getHighScore(ctx, ctx->currentGridSize));
             }
             twoElevenShowAlert(ctx, GameDialog::GameOver, title, message);
         } else if (ctx->dialog == GameDialog::None && twoeleven_get_status(ctx->gameObject)) {
@@ -113,19 +115,19 @@ void twoElevenEventCb(lv_event_t* e) {
                 saveHighScore(ctx, ctx->currentGridSize, score);
             }
 
-            char message[100];
+            char message[256];
             const char* title;
             if (isNewHighScore && score > 0) {
-                title = "NEW HIGH SCORE!";
-                snprintf(message, sizeof(message), "NEW HIGH SCORE!\n\nSCORE: %" PRId32, score);
+                title = tr("NEW HIGH SCORE!");
+                snprintf(message, sizeof(message), "%s\n\n%s: %" PRId32, tr("NEW HIGH SCORE!"), tr("SCORE"), score);
             } else {
-                title = "GAME OVER!";
-                snprintf(message, sizeof(message), "GAME OVER!\n\nSCORE: %" PRId32 "\nBEST: %" PRId32, score, getHighScore(ctx, ctx->currentGridSize));
+                title = tr("GAME OVER!");
+                snprintf(message, sizeof(message), "%s\n\n%s: %" PRId32 "\n%s: %" PRId32, tr("GAME OVER!"), tr("SCORE"), score, tr("BEST"), getHighScore(ctx, ctx->currentGridSize));
             }
             twoElevenShowAlert(ctx, GameDialog::GameOver, title, message);
         } else {
             // Update score display
-            lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %" PRId32, score);
+            lv_label_set_text_fmt(ctx->scoreLabel, "%s: %" PRId32, tr("SCORE"), score);
         }
     }
 }
@@ -136,7 +138,7 @@ void newGameBtnEvent(lv_event_t* e) {
     twoeleven_set_new_game(ctx->gameObject);
     // Update score label
     if (ctx->scoreLabel) {
-        lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %" PRId32, twoeleven_get_score(ctx->gameObject));
+        lv_label_set_text_fmt(ctx->scoreLabel, "%s: %" PRId32, tr("SCORE"), twoeleven_get_score(ctx->gameObject));
     }
 }
 
@@ -165,7 +167,7 @@ void createGame(Context* ctx, lv_obj_t* parent, uint16_t size, lv_obj_t* tb) {
 
     // Create score label
     ctx->scoreLabel = lv_label_create(ctx->scoreWrapper);
-    lv_label_set_text_fmt(ctx->scoreLabel, "SCORE: %" PRId32, twoeleven_get_score(ctx->gameObject));
+    lv_label_set_text_fmt(ctx->scoreLabel, "%s: %" PRId32, tr("SCORE"), twoeleven_get_score(ctx->gameObject));
     lv_obj_set_style_text_align(ctx->scoreLabel, LV_TEXT_ALIGN_LEFT, LV_STATE_DEFAULT);
     lv_obj_align(ctx->scoreLabel, LV_ALIGN_CENTER, 0, 0);
     lv_obj_set_size(ctx->scoreLabel, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -230,7 +232,7 @@ void twoElevenTeardown(Context* ctx) {
 }
 
 void twoElevenShowSelectionDialog(Context* ctx) {
-    static const char* const items[] = { "How to Play", "3x3", "4x4", "5x5", "6x6" };
+    const char* const items[] = { tr("How to Play"), "3x3", "4x4", "5x5", "6x6" };
     ctx->dialog = GameDialog::Selection;
     if (window_manager_selection_dialog(ctx->appInstanceId, "2048", items, 5, onDialogResult, ctx) != ERROR_NONE) {
         ctx->dialog = GameDialog::None;
@@ -238,7 +240,7 @@ void twoElevenShowSelectionDialog(Context* ctx) {
 }
 
 void twoElevenShowAlert(Context* ctx, GameDialog kind, const char* title, const char* message) {
-    static const char* const buttons[] = { "OK" };
+    const char* const buttons[] = { tr("OK") };
     ctx->dialog = kind;
     if (window_manager_alert_dialog(ctx->appInstanceId, title, message, buttons, 1, onDialogResult, ctx) != ERROR_NONE) {
         ctx->dialog = GameDialog::None;
@@ -246,10 +248,10 @@ void twoElevenShowAlert(Context* ctx, GameDialog kind, const char* title, const 
 }
 
 void twoElevenShowHelpDialog(Context* ctx) {
-    twoElevenShowAlert(ctx, GameDialog::Help, "How to Play",
-        "Swipe or use arrow keys to move tiles.\n"
+    twoElevenShowAlert(ctx, GameDialog::Help, tr("How to Play"),
+        tr("Swipe or use arrow keys to move tiles.\n"
         "Tiles with the same number merge.\n"
-        "Reach 2048 to win!");
+        "Reach 2048 to win!"));
 }
 
 void twoElevenClearGame(Context* ctx) {

@@ -1,0 +1,63 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Can't open the file selection"
+msgstr "Dateiauswahl kann nicht geöffnet werden"
+
+msgid "Can't read the file (over 32 KB?)"
+msgstr "Datei nicht lesbar (über 32 KB?)"
+
+msgid "Can't save the file"
+msgstr "Datei kann nicht gespeichert werden"
+
+msgid "Examples"
+msgstr "Beispiele"
+
+msgid "Finished in %d cycles"
+msgstr "Fertig nach %d Zyklen"
+
+msgid "Finished without output in %d cycles"
+msgstr "Fertig ohne Ausgabe nach %d Zyklen"
+
+msgid "Halted after %d cycles (infinite loop?)"
+msgstr "Nach %d Zyklen angehalten (Endlosschleife?)"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Output"
+msgstr "Ausgabe"
+
+msgid "Pointer overflow (>%d)"
+msgstr "Zeigerüberlauf (>%d)"
+
+msgid "Pointer underflow (<0)"
+msgstr "Zeigerunterlauf (<0)"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save as..."
+msgstr "Speichern unter..."
+
+msgid "Saved"
+msgstr "Gespeichert"
+
+msgid "Too large to save (over 32 KB)"
+msgstr "Zu groß zum Speichern (über 32 KB)"
+
+msgid "Type code here, or pick an example from the menu"
+msgstr "Code hier eingeben oder ein Beispiel im Menü wählen"
+
+msgid "Type some code first"
+msgstr "Zuerst Code eingeben"
+
+msgid "Unmatched '[' at pos %d"
+msgstr "'[' ohne Gegenstück an Pos. %d"
+
+msgid "Unmatched ']' at pos %d"
+msgstr "']' ohne Gegenstück an Pos. %d"

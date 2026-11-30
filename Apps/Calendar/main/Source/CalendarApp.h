@@ -1,6 +1,8 @@
 #pragma once
 
 #include <app/instance.h>
+
+#include <AppLocalisation.h>
 #include "CalendarSync.h"
 #include <lvgl.h>
 #include <lvgl_window_manager/window_manager.h>
@@ -30,7 +32,7 @@ struct CalendarContext {
     char username[96] {};
     char password[96] {};
     char cacheIdentity[17] {};
-    char status[96] = "Configure a CalDAV calendar to get started.";
+    char status[256] = tr_noop("Configure a CalDAV calendar to get started.");
     std::vector<CalendarEvent> events;
     std::vector<CalendarEvent> upcomingEvents;
     bool fullCalendarAvailable = false;

@@ -1,5 +1,7 @@
 #include "TodoList.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <lvgl/fonts.h>
 #include <lvgl/grid_navigation.h>
@@ -106,7 +108,7 @@ void showSelection(Context* ctx, Dialog dialog, const char* title, const std::ve
 }
 
 void showConfirm(Context* ctx, Dialog dialog, const char* title, const std::string& message, const char* action) {
-    const char* buttons[] = { action, "Cancel" };
+    const char* buttons[] = { action, tr("Cancel") };
     ctx->dialog = dialog;
     if (window_manager_alert_dialog(ctx->appInstanceId, title, message.c_str(), buttons, 2, onDialogResult, ctx) != ERROR_NONE) {
         ctx->dialog = Dialog::None;
@@ -115,14 +117,21 @@ void showConfirm(Context* ctx, Dialog dialog, const char* title, const std::stri
 
 void showNameDialog(Context* ctx, Dialog dialog, const char* title, const char* name) {
     ctx->dialog = dialog;
-    if (window_manager_input_dialog(ctx->appInstanceId, title, "Name of the group", name, "OK", "Cancel", onDialogText, ctx) != ERROR_NONE) {
+    if (window_manager_input_dialog(ctx->appInstanceId, title, tr("Name of the group"), name, tr("OK"), tr("Cancel"), onDialogText, ctx) != ERROR_NONE) {
         ctx->dialog = Dialog::None;
     }
 }
 
+template <typename... Args>
+std::string tt_format(const char* format, Args... args) {
+    char buffer[256];
+    snprintf(buffer, sizeof(buffer), format, args...);
+    return buffer;
+}
+
 void showDeleteGroupConfirm(Context* ctx) {
-    showConfirm(ctx, Dialog::DeleteGroup, "Delete group",
-        "Delete \"" + currentGroup(ctx) + "\" and its " + std::to_string(ctx->tasks.size()) + " task(s)?", "Delete");
+    showConfirm(ctx, Dialog::DeleteGroup, tr("Delete group"),
+        tt_format(tr("Delete \"%s\" and its %u task(s)?"), currentGroup(ctx).c_str(), static_cast<unsigned>(ctx->tasks.size())), tr("Delete"));
 }
 
 /* ── Widget events ────────────────────────────────────────────────── */
@@ -260,7 +269,7 @@ void createRow(Context* ctx, const Task& task) {
 }
 
 void createListView(Context* ctx) {
-    lvgl_toolbar_set_title(ctx->toolbar, "To-do");
+    lvgl_toolbar_set_title(ctx->toolbar, tr("To-do"));
     lvgl_toolbar_set_nav_action(ctx->toolbar, LV_SYMBOL_CLOSE, onExit, ctx);
     auto* overflow = lvgl_toolbar_add_text_button_action(ctx->toolbar, LVGL_ICON_SHARED_MORE_VERT, onOverflow, ctx);
     lv_obj_set_style_text_font(overflow, lvgl_get_shared_icon_default_font(), 0);
@@ -289,9 +298,9 @@ void createListView(Context* ctx) {
         shown++;
     }
     if (ctx->storageFailed) {
-        lvgl_list_add_text(ctx->list, "Storage error: changes may not be saved");
+        lvgl_list_add_text(ctx->list, tr("Storage error: changes may not be saved"));
     } else if (shown == 0) {
-        lvgl_list_add_text(ctx->list, ctx->tasks.empty() ? "No tasks in this group" : "All done");
+        lvgl_list_add_text(ctx->list, ctx->tasks.empty() ? tr("No tasks in this group") : tr("All done"));
     }
     lvgl_list_hide_last_divider(ctx->list);
     // For the arrow keys
@@ -305,7 +314,7 @@ void createListView(Context* ctx) {
     ctx->input = lv_textarea_create(inputRow);
     lv_textarea_set_one_line(ctx->input, true);
     lv_textarea_set_max_length(ctx->input, MAX_TITLE_LENGTH);
-    lv_textarea_set_placeholder_text(ctx->input, "New task...");
+    lv_textarea_set_placeholder_text(ctx->input, tr("New task..."));
     lv_textarea_set_text(ctx->input, ctx->draft.c_str());
     lv_obj_set_flex_grow(ctx->input, 1);
     lv_obj_add_event_cb(ctx->input, onAdd, LV_EVENT_READY, ctx);
@@ -316,20 +325,20 @@ void createListView(Context* ctx) {
 }
 
 void createDetailView(Context* ctx, const Task& task) {
-    lvgl_toolbar_set_title(ctx->toolbar, "Task");
+    lvgl_toolbar_set_title(ctx->toolbar, tr("Task"));
     lvgl_toolbar_set_nav_action(ctx->toolbar, LV_SYMBOL_LEFT, onBack, ctx);
-    lvgl_toolbar_add_text_button_action(ctx->toolbar, task.done ? "Reopen" : LV_SYMBOL_OK " Done", onDoneButton, ctx);
+    lvgl_toolbar_add_text_button_action(ctx->toolbar, task.done ? tr("Reopen") : (std::string(LV_SYMBOL_OK " ") + tr("Done")).c_str(), onDoneButton, ctx);
 
     ctx->titleInput = lv_textarea_create(ctx->wrapper);
     lv_textarea_set_one_line(ctx->titleInput, true);
     lv_textarea_set_max_length(ctx->titleInput, MAX_TITLE_LENGTH);
-    lv_textarea_set_placeholder_text(ctx->titleInput, "Title");
+    lv_textarea_set_placeholder_text(ctx->titleInput, tr("Title"));
     lv_textarea_set_text(ctx->titleInput, task.title.c_str());
     lv_obj_set_width(ctx->titleInput, LV_PCT(100));
 
     ctx->detailsInput = lv_textarea_create(ctx->wrapper);
     lv_textarea_set_max_length(ctx->detailsInput, MAX_DETAILS_LENGTH);
-    lv_textarea_set_placeholder_text(ctx->detailsInput, "Details...");
+    lv_textarea_set_placeholder_text(ctx->detailsInput, tr("Details..."));
     lv_textarea_set_text(ctx->detailsInput, task.details.c_str());
     lv_obj_set_width(ctx->detailsInput, LV_PCT(100));
     lv_obj_set_flex_grow(ctx->detailsInput, 1);
@@ -395,7 +404,7 @@ void onDialogChoice(Context* ctx, int32_t button) {
                 ctx->hideDone = !ctx->hideDone;
                 saveSettings(ctx);
             } else if (button == 1) {
-                showConfirm(ctx, Dialog::ClearDone, "Clear done", "Delete all finished tasks in this group?", "Delete");
+                showConfirm(ctx, Dialog::ClearDone, tr("Clear done"), tr("Delete all finished tasks in this group?"), tr("Delete"));
             } else {
                 showDeleteGroupConfirm(ctx);
             }
@@ -417,7 +426,7 @@ void onDialogChoice(Context* ctx, int32_t button) {
                 std::vector<const char*> items;
                 for (const auto& group : ctx->dialogGroups) items.push_back(group.c_str());
                 // With one other group, the dialog picks it right away
-                showSelection(ctx, Dialog::MoveTask, "Move to", items);
+                showSelection(ctx, Dialog::MoveTask, tr("Move to"), items);
             } else {
                 queue(ctx, ActionType::ConfirmDeleteTask, ctx->targetTask);
             }
@@ -437,7 +446,7 @@ void onDialogChoice(Context* ctx, int32_t button) {
             break;
         case Dialog::GroupMenu:
             if (button == 0) {
-                showNameDialog(ctx, Dialog::RenameGroup, "Rename group", currentGroup(ctx).c_str());
+                showNameDialog(ctx, Dialog::RenameGroup, tr("Rename group"), currentGroup(ctx).c_str());
             } else {
                 showDeleteGroupConfirm(ctx);
             }
@@ -479,7 +488,7 @@ void run(Context* ctx, const Action& action) {
                 selectGroup(ctx, action.value);
             } else {
                 // The "+" tab: render() selects the current group again
-                showNameDialog(ctx, Dialog::NewGroup, "New group", "");
+                showNameDialog(ctx, Dialog::NewGroup, tr("New group"), "");
             }
             break;
         case ActionType::AddTask: {
@@ -501,16 +510,16 @@ void run(Context* ctx, const Action& action) {
             ctx->openTask = 0;
             break;
         case ActionType::ShowOverflow: {
-            std::vector<const char*> items = { ctx->hideDone ? "Show done" : "Hide done", "Clear done" };
+            std::vector<const char*> items = { ctx->hideDone ? tr("Show done") : tr("Hide done"), tr("Clear done") };
             // The only group can't be deleted
-            if (ctx->groups.size() > 1) items.push_back("Delete group");
-            showSelection(ctx, Dialog::Overflow, "To-do", items);
+            if (ctx->groups.size() > 1) items.push_back(tr("Delete group"));
+            showSelection(ctx, Dialog::Overflow, tr("To-do"), items);
             break;
         }
         case ActionType::ShowTaskMenu:
             ctx->targetTask = action.value;
             if (ctx->groups.size() > 1) {
-                showSelection(ctx, Dialog::TaskMenu, "Task", { "Move to group", "Delete" });
+                showSelection(ctx, Dialog::TaskMenu, tr("Task"), { tr("Move to group"), tr("Delete") });
             } else {
                 // A dialog with one item would pick it without asking
                 queue(ctx, ActionType::ConfirmDeleteTask, action.value);
@@ -519,13 +528,13 @@ void run(Context* ctx, const Action& action) {
         case ActionType::ConfirmDeleteTask:
             if (const Task* task = findTask(ctx, action.value)) {
                 ctx->targetTask = action.value;
-                showConfirm(ctx, Dialog::DeleteTask, "Delete task", "Delete \"" + task->title + "\"?", "Delete");
+                showConfirm(ctx, Dialog::DeleteTask, tr("Delete task"), tt_format(tr("Delete \"%s\"?"), task->title.c_str()), tr("Delete"));
             }
             break;
         case ActionType::ShowGroupMenu:
             if (action.value < ctx->groups.size()) {
                 selectGroup(ctx, action.value);
-                showSelection(ctx, Dialog::GroupMenu, currentGroup(ctx).c_str(), { "Rename", "Delete" });
+                showSelection(ctx, Dialog::GroupMenu, currentGroup(ctx).c_str(), { tr("Rename"), tr("Delete") });
             }
             break;
         case ActionType::DialogResult:
@@ -577,7 +586,7 @@ void todoListCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    ctx->toolbar = lvgl_toolbar_create(parent, "To-do");
+    ctx->toolbar = lvgl_toolbar_create(parent, tr("To-do"));
 
     ctx->wrapper = createPlain(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_grow(ctx->wrapper, 1);

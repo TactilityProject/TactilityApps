@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All done"
+msgstr "모두 완료"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Clear done"
+msgstr "완료 항목 지우기"
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Delete \"%s\" and its %u task(s)?"
+msgstr "\"%s\" 및 할 일 %u개를 삭제할까요?"
+
+msgid "Delete \"%s\"?"
+msgstr "\"%s\"을(를) 삭제할까요?"
+
+msgid "Delete all finished tasks in this group?"
+msgstr "이 그룹의 완료된 할 일을 모두 삭제할까요?"
+
+msgid "Delete group"
+msgstr "그룹 삭제"
+
+msgid "Delete task"
+msgstr "할 일 삭제"
+
+msgid "Details..."
+msgstr "세부 정보..."
+
+msgid "Done"
+msgstr "완료"
+
+msgid "Hide done"
+msgstr "완료 항목 숨기기"
+
+msgid "Move to"
+msgstr "이동 위치"
+
+msgid "Move to group"
+msgstr "그룹으로 이동"
+
+msgid "Name of the group"
+msgstr "그룹 이름"
+
+msgid "New group"
+msgstr "새 그룹"
+
+msgid "New task..."
+msgstr "새 할 일..."
+
+msgid "No tasks in this group"
+msgstr "이 그룹에 할 일이 없습니다"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Rename"
+msgstr "이름 변경"
+
+msgid "Rename group"
+msgstr "그룹 이름 변경"
+
+msgid "Reopen"
+msgstr "다시 열기"
+
+msgid "Show done"
+msgstr "완료 항목 표시"
+
+msgid "Storage error: changes may not be saved"
+msgstr "저장소 오류: 변경 사항이 저장되지 않을 수 있음"
+
+msgid "Task"
+msgstr "할 일"
+
+msgid "Title"
+msgstr "제목"
+
+msgid "To-do"
+msgstr "할 일"

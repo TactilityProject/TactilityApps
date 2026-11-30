@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "BEST"
+msgstr "ベスト"
+
+msgid "GAME OVER!"
+msgstr "ゲームオーバー！"
+
+msgid "How to Play"
+msgstr "遊び方"
+
+msgid "NEW HIGH SCORE!"
+msgstr "ハイスコア更新！"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "SCORE"
+msgstr "スコア"
+
+msgid "Swipe or use arrow keys to move tiles.\nTiles with the same number merge.\nReach 2048 to win!"
+msgstr "スワイプか矢印キーでタイルを移動。\n同じ数字は合体します。\n2048を作れば勝ち！"
+
+msgid "YOU WIN!"
+msgstr "クリア！"

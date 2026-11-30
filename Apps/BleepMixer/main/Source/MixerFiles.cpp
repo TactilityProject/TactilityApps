@@ -1,5 +1,7 @@
 #include "Mixer.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 
 #include <tactility/log.h>
@@ -44,7 +46,7 @@ std::vector<std::string> listSongs(const std::string& directory) {
 }
 
 void showMessage(Context& ctx, const char* title, const std::string& message) {
-    static const char* const ok[] = { "OK" };
+    const char* const ok[] = { tr("OK") };
     window_manager_alert_dialog(ctx.appInstanceId, title, message.c_str(), ok, 1, nullptr, nullptr);
 }
 
@@ -57,7 +59,7 @@ bool saveAs(Context& ctx, const std::string& name) {
     const std::string path = ctx.songsDirectory + "/" + name + EXTENSION;
     if (!writeTextFile(path, text)) {
         ctx.openAfterSave = false;
-        showMessage(ctx, "Not saved", "Could not write " + path);
+        showMessage(ctx, tr("Not saved"), std::string(tr("Could not write")) + " " + path);
         return false;
     }
     LOG_I(TAG, "Saved %s", path.c_str());
@@ -106,7 +108,7 @@ void onOpenChosen(int32_t index, void* userData) {
         std::string error;
         const std::string& path = ctx.openPaths[index];
         if (!readTextFile(path, text) || !bleep::parseSong(text, song, error)) {
-            showMessage(ctx, "Can't open", path + (error.empty() ? "" : "\n" + error));
+            showMessage(ctx, tr("Can't open"), path + (error.empty() ? "" : "\n" + error));
             return;
         }
         // Examples open as new songs, saved under the user's songs
@@ -134,7 +136,7 @@ void onSaveAsEntered(bool confirmed, const char* text, void* userData) {
     const std::string name = sanitiseName(text);
     if (name.empty()) {
         ctx.openAfterSave = false;
-        showMessage(ctx, "Not saved", "Use letters, digits, '-' or '_' for the name.");
+        showMessage(ctx, tr("Not saved"), tr("Use letters, digits, '-' or '_' for the name."));
         return;
     }
     saveAs(ctx, name);
@@ -224,13 +226,13 @@ void askOpen(Context& ctx) {
         ctx.request.store(Request::ListForOpen);
         return;
     }
-    static const char* const buttons[] = { "Save", "Discard", "Cancel" };
-    window_manager_alert_dialog(ctx.appInstanceId, "Unsaved changes", "Save the song before opening another?", buttons, 3,
+    const char* const buttons[] = { tr("Save"), tr("Discard"), tr("Cancel") };
+    window_manager_alert_dialog(ctx.appInstanceId, tr("Unsaved changes"), tr("Save the song before opening another?"), buttons, 3,
                                 onUnsavedBeforeOpen, &ctx);
 }
 
 void askSaveAs(Context& ctx) {
-    window_manager_input_dialog(ctx.appInstanceId, "Save as", "Name of the song", ctx.name.c_str(), "Save", "Cancel",
+    window_manager_input_dialog(ctx.appInstanceId, tr("Save as"), tr("Name of the song"), ctx.name.c_str(), tr("Save"), tr("Cancel"),
                                 onSaveAsEntered, &ctx);
 }
 
@@ -251,18 +253,18 @@ void runRequest(Context& ctx, Request request) {
             ctx.openPaths.clear();
             ctx.openLabels.clear();
             ctx.openPaths.emplace_back();
-            ctx.openLabels.emplace_back("New song");
+            ctx.openLabels.emplace_back(tr("New song"));
             for (const auto& name : listSongs(ctx.songsDirectory)) {
                 ctx.openPaths.push_back(ctx.songsDirectory + "/" + name + EXTENSION);
                 ctx.openLabels.push_back(name);
             }
             for (const auto& name : listSongs(ctx.examplesDirectory)) {
                 ctx.openPaths.push_back(ctx.examplesDirectory + "/" + name + EXTENSION);
-                ctx.openLabels.push_back(name + " (example)");
+                ctx.openLabels.push_back(name + " " + tr("(example)"));
             }
             std::vector<const char*> items;
             for (const auto& label : ctx.openLabels) items.push_back(label.c_str());
-            window_manager_selection_dialog(ctx.appInstanceId, "Open", items.data(), (uint32_t)items.size(), onOpenChosen, &ctx);
+            window_manager_selection_dialog(ctx.appInstanceId, tr("Open"), items.data(), (uint32_t)items.size(), onOpenChosen, &ctx);
             break;
         }
         case Request::None:

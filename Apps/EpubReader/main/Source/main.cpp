@@ -1,5 +1,7 @@
 #include "EpubReader.h"
 
+#include <AppLocalisation.h>
+
 #include <lvgl_window_manager/dialog.h>
 #include <app/event.h>
 #include <app/scheduler.h>
@@ -15,6 +17,7 @@ extern "C" {
 
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
+    app_l10n_open("tactility.epubreader");
 
     Context ctx {};
     ctx.appInstanceId = app_instance_id;
@@ -40,9 +43,9 @@ int main(int argc, char* argv[]) {
 
     bool should_close = false;
     if (!hasPsram) {
-        static const char* const buttons[] = { "OK" };
-        const error_t result = window_manager_alert_dialog(app_instance_id, "PSRAM Required",
-            "ePub Reader requires a device with PSRAM and cannot run on this hardware.", buttons, 1,
+        const char* const buttons[] = { tr("OK") };
+        const error_t result = window_manager_alert_dialog(app_instance_id, tr("PSRAM Required"),
+            tr("ePub Reader requires a device with PSRAM and cannot run on this hardware."), buttons, 1,
             [](int32_t, void* userData) {
                 auto* context = static_cast<Context*>(userData);
                 task_event_group_signal(context->eventGroup_, context->psramAlertBit_);
@@ -97,6 +100,7 @@ int main(int argc, char* argv[]) {
     task_event_group_destruct(&event_group);
     epubReaderTeardown(&ctx);
 
+    app_l10n_close();
     return 0;
 }
 

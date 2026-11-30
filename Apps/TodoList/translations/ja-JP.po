@@ -1,0 +1,84 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "All done"
+msgstr "すべて完了"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Clear done"
+msgstr "完了済みを消去"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete \"%s\" and its %u task(s)?"
+msgstr "「%s」とそのタスク%u件を削除しますか？"
+
+msgid "Delete \"%s\"?"
+msgstr "「%s」を削除しますか？"
+
+msgid "Delete all finished tasks in this group?"
+msgstr "このグループの完了済みタスクをすべて削除しますか？"
+
+msgid "Delete group"
+msgstr "グループを削除"
+
+msgid "Delete task"
+msgstr "タスクを削除"
+
+msgid "Details..."
+msgstr "詳細..."
+
+msgid "Done"
+msgstr "完了"
+
+msgid "Hide done"
+msgstr "完了済みを隠す"
+
+msgid "Move to"
+msgstr "移動先"
+
+msgid "Move to group"
+msgstr "グループへ移動"
+
+msgid "Name of the group"
+msgstr "グループ名"
+
+msgid "New group"
+msgstr "新しいグループ"
+
+msgid "New task..."
+msgstr "新しいタスク..."
+
+msgid "No tasks in this group"
+msgstr "このグループにタスクはありません"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Rename"
+msgstr "名前を変更"
+
+msgid "Rename group"
+msgstr "グループ名を変更"
+
+msgid "Reopen"
+msgstr "未完了に戻す"
+
+msgid "Show done"
+msgstr "完了済みを表示"
+
+msgid "Storage error: changes may not be saved"
+msgstr "保存エラー: 変更が保存されない可能性があります"
+
+msgid "Task"
+msgstr "タスク"
+
+msgid "Title"
+msgstr "タイトル"
+
+msgid "To-do"
+msgstr "ToDo"

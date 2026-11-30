@@ -1,5 +1,7 @@
 #include "Diceware.h"
 
+#include <AppLocalisation.h>
+
 #include <app/paths.h>
 #include <lvgl/fonts.h>
 #include <lvgl/lvgl.h>
@@ -64,15 +66,15 @@ static const char* crackTime(const uint32_t wordCount, char* buffer, size_t size
         years *= WORD_LIST_SIZE;
     }
     if (years < 1.0 / 365) {
-        snprintf(buffer, size, "under a day");
+        snprintf(buffer, size, tr("under a day"));
     } else if (years < 1) {
-        snprintf(buffer, size, "%d days", static_cast<int>(years * 365));
+        snprintf(buffer, size, tr("%d days"), static_cast<int>(years * 365));
     } else if (years < 1e3) {
-        snprintf(buffer, size, "%d years", static_cast<int>(years));
+        snprintf(buffer, size, tr("%d years"), static_cast<int>(years));
     } else if (years < 1e6) {
-        snprintf(buffer, size, "%d thousand years", static_cast<int>(years / 1e3));
+        snprintf(buffer, size, tr("%d thousand years"), static_cast<int>(years / 1e3));
     } else {
-        snprintf(buffer, size, "over a million years");
+        snprintf(buffer, size, tr("over a million years"));
     }
     return buffer;
 }
@@ -80,7 +82,7 @@ static const char* crackTime(const uint32_t wordCount, char* buffer, size_t size
 /** "5 words", or just "5" when the footer has no room for that. Requires the LVGL lock. */
 static void updateCountLabel(Context* ctx) {
     auto* footer = lv_obj_get_parent(ctx->countLabel);
-    lv_label_set_text_fmt(ctx->countLabel, "%u words", static_cast<unsigned>(ctx->wordCount));
+    lv_label_set_text_fmt(ctx->countLabel, tr("%u words"), static_cast<unsigned>(ctx->wordCount));
     lv_obj_update_layout(footer);
 
     // Roll is the last button, and gets the space that is left
@@ -102,9 +104,9 @@ static void updateWidgets(Context* ctx) {
         phrase += word;
     }
     if (ctx->failed) {
-        phrase = "Can't read the word list";
+        phrase = tr("Can't read the word list");
     } else if (ctx->busy) {
-        phrase = "Rolling...";
+        phrase = tr("Rolling...");
     }
     lv_label_set_text(ctx->phraseLabel, phrase.c_str());
 
@@ -118,8 +120,8 @@ static void updateWidgets(Context* ctx) {
     }
 
     // log2(7776) = 12.925 bits per word
-    char time[32];
-    lv_label_set_text_fmt(ctx->strengthLabel, "%u bits - %s to crack at 1 trillion guesses/s",
+    char time[64];
+    lv_label_set_text_fmt(ctx->strengthLabel, tr("%u bits - %s to crack at 1 trillion guesses/s"),
         static_cast<unsigned>(ctx->wordCount * 12925 / 1000), crackTime(ctx->wordCount, time, sizeof(time)));
 }
 
@@ -199,8 +201,8 @@ static void onRollClicked(lv_event_t* e) {
 static void onHelpClicked(lv_event_t* e) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
     static const char* const buttons[] = { "OK" };
-    window_manager_alert_dialog(ctx->appInstanceId, "Diceware Info",
-        "The hardware random number generator can use the Wi-Fi radio to improve randomness. There's no need to connect to a Wi-Fi network for this to work.",
+    window_manager_alert_dialog(ctx->appInstanceId, tr("Diceware Info"),
+        tr("The hardware random number generator can use the Wi-Fi radio to improve randomness. There's no need to connect to a Wi-Fi network for this to work."),
         buttons, 1, nullptr, nullptr);
 }
 
@@ -275,7 +277,7 @@ void dicewareCreateWidgets(lv_obj_t* parent, void* userData) {
     createButton(footer, LV_SYMBOL_MINUS, onFewerClicked, ctx);
     ctx->countLabel = lv_label_create(footer);
     createButton(footer, LV_SYMBOL_PLUS, onMoreClicked, ctx);
-    auto* roll = createButton(footer, "Roll", onRollClicked, ctx);
+    auto* roll = createButton(footer, tr("Roll"), onRollClicked, ctx);
     lv_obj_set_flex_grow(roll, 1);
 
     // A phrase is shown right away, and kept when the window is rebuilt

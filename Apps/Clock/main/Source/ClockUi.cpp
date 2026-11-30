@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "ClockUi.h"
 
+#include <AppLocalisation.h>
+
 #include <app/event.h>
 #include <app/start.h>
 #include <lvgl/fonts.h>
@@ -121,8 +123,8 @@ void onMenuClosed(int32_t item, void* userData) {
 void onMenuPressed(lv_event_t* event) {
     auto* context = static_cast<Context*>(lv_event_get_user_data(event));
     // The first item switches to the face that isn't shown
-    const char* const items[] = { context->analog ? "Show digital" : "Show analog", "Show fullscreen" };
-    window_manager_selection_dialog(context->appInstanceId, "Clock", items, 2, onMenuClosed, context);
+    const char* const items[] = { context->analog ? tr("Show digital") : tr("Show analog"), tr("Show fullscreen") };
+    window_manager_selection_dialog(context->appInstanceId, tr("Clock"), items, 2, onMenuClosed, context);
 }
 
 void onExitFullscreen(lv_event_t* event) {
@@ -217,7 +219,7 @@ void buildInvalidContent(Context* context) {
     lv_obj_set_width(title, LV_PCT(100));
     lv_obj_set_style_text_font(title, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
     lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-    lv_label_set_text(title, "Time not set");
+    lv_label_set_text(title, tr("Time not set"));
     lv_label_set_long_mode(title, LV_LABEL_LONG_MODE_CLIP);
 
     context->invalidBody = lv_label_create(card);
@@ -226,14 +228,14 @@ void buildInvalidContent(Context* context) {
     lv_obj_set_style_text_opa(context->invalidBody, LV_OPA_70, 0);
     lv_obj_set_style_text_align(context->invalidBody, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_long_mode(context->invalidBody, LV_LABEL_LONG_MODE_WRAP);
-    lv_label_set_text(context->invalidBody, "Connect to Wi-Fi to sync the clock automatically.");
+    lv_label_set_text(context->invalidBody, tr("Connect to Wi-Fi to sync the clock automatically."));
 
     lv_obj_t* button = lv_button_create(card);
     lv_obj_set_size(button, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
     lv_obj_add_event_cb(button, onWifiConnect, LV_EVENT_CLICKED, nullptr);
 
     lv_obj_t* button_label = lv_label_create(button);
-    lv_label_set_text(button_label, "Connect to Wi-Fi");
+    lv_label_set_text(button_label, tr("Connect to Wi-Fi"));
     lv_obj_center(button_label);
 }
 
@@ -608,7 +610,7 @@ void buildUi(Context* context, lv_obj_t* parent) {
     lv_obj_set_style_pad_row(parent, 0, 0);
     lv_obj_set_scrollable(parent, false);
 
-    context->toolbar = lvgl_toolbar_create(parent, "Clock");
+    context->toolbar = lvgl_toolbar_create(parent, tr("Clock"));
     lvgl_toolbar_set_nav_action(context->toolbar, LV_SYMBOL_CLOSE, onClose, context);
 
     context->menuButton = lvgl_toolbar_add_text_button_action(

@@ -1,0 +1,27 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "15 seconds\n30 seconds\n1 minute\n2 minutes\n5 minutes"
+msgstr "15초\n30초\n1분\n2분\n5분"
+
+msgid "None\nBouncing Balls\nMystify\nMatrix Rain\nStackChan"
+msgstr "없음\n튀는 공\nMystify\n매트릭스 비\nStackChan"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Preview"
+msgstr "미리 보기"
+
+msgid "Screensaver"
+msgstr "화면 보호기"
+
+msgid "Start after"
+msgstr "시작 시간"
+
+msgid "Starts after the screen was not used for a while. Touching the screen stops it. After 5 minutes the backlight turns off."
+msgstr "화면을 한동안 사용하지 않으면 시작됩니다. 터치하면 멈춥니다. 5분 후 백라이트가 꺼집니다."
+
+msgid "The screensaver module is not running.\nInstall the Screensaver package again or restart the device."
+msgstr "화면 보호기 모듈이 실행 중이 아닙니다.\n패키지를 다시 설치하거나 기기를 재시작하세요."
