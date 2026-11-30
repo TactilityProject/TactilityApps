@@ -336,6 +336,27 @@ static void testReviewed() {
     decoder.feed("\xED\xA0\x80", 3, out);
     CHECK(out != "\xED\xA0\x80");
 
+    // Only a meta element declares the encoding, however the page is cut into chunks
+    auto decode = [](const std::string& page, size_t chunk) {
+        TextDecoder text;
+        std::string result;
+        text.begin("");
+        for (size_t i = 0; i < page.size(); i += chunk) text.feed(page.data() + i, std::min(chunk, page.size() - i), result);
+        text.finish(result);
+        return result;
+    };
+    const std::string words = "<!-- <meta charset=latin1> --><script>'<meta charset=latin1>'</script><p>charset=windows-1252 caf\xC3\xA9";
+    CHECK_EQ(decode(words, 3), words);
+    const std::string declared = std::string(1010, ' ') + "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=iso-8859-1\">\xE9";
+    CHECK(decode(declared, 1024) == decode(declared, 1 << 20));
+    CHECK_EQ(decode(declared, 7).substr(declared.size() - 1), "\xC3\xA9");
+    CHECK_EQ(decode("caf\xE9", 2), "caf\xC3\xA9");
+
+    Bookmarks longest;
+    longest.load("/tmp/webbrowser-long-test");
+    CHECK(!longest.add("https://x/" + std::string(4096, 'a'), "n"));
+    remove("/tmp/webbrowser-long-test");
+
     // An anchor inside a paragraph points to that paragraph
     Document document(1 << 20);
     document.beginBlock(BlockKind::Text, 0, false);
@@ -435,6 +456,16 @@ static void testCache() {
     system("rm -rf /tmp/webbrowser-cache-test");
     CacheEntry entry;
     std::string body;
+    {
+        HttpCache redirected;
+        redirected.open("/tmp/webbrowser-cache-test", 4000);
+        redirected.beginStore("https://x/r");
+        redirected.write("a", 1);
+        redirected.commitStore({ "https://x/r", "https://x/t", "text/html", "", "", 0, 0, std::string() });
+        // An empty fragment is kept, unlike none
+        CHECK(redirected.lookup("https://x/r", entry, body) && entry.fragment && entry.fragment->empty());
+        redirected.clear();
+    }
     {
         HttpCache cache;
         cache.open("/tmp/webbrowser-cache-test", 4000);

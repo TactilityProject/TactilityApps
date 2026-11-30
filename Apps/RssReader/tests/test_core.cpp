@@ -64,6 +64,12 @@ int main() {
         "<item><title>Daily</title><pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate></item>"
         "<item><title>Daily</title></item><item><title>Daily</title></item></channel></rss>");
     CHECK(same.items[0].key != same.items[1].key && same.items[2].key != same.items[3].key);
+    // The same link: an item that is added before another one doesn't take its key
+    const std::string older = "<item><link>https://x/l</link><pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate></item>";
+    const std::string newer = "<item><link>https://x/l</link><pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate></item>";
+    CHECK(parse("<rss><channel>" + older + "</channel></rss>").items[0].key ==
+        parse("<rss><channel>" + newer + older + "</channel></rss>").items[1].key);
+    CHECK(parse("<feed><entry><summary>Use &lt;vector&gt;</summary></entry></feed>").items[0].body == "Use <vector>");
     CHECK(parseDate("Sat, 28 Nov 2026 10:00:00 EST") == parseDate("2026-11-28T15:00:00Z"));
     CHECK(resolveUrl("https://a.b/c/feed.xml?x=/y", "?page=2") == "https://a.b/c/feed.xml?page=2");
     Store homeless;

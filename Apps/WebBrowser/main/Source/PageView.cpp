@@ -351,7 +351,11 @@ bool PageView::step(int direction) {
             select(target);
             return true;
         }
+        // It is selected already: the next one may be on screen further down
         target = NO_LINK;
+        for (size_t next = selected + 1u; next < page->document.getLinkCount() && target == NO_LINK; next++) {
+            if (layout.lineOfLink(page->document, static_cast<uint16_t>(next)) >= 0) target = static_cast<uint16_t>(next);
+        }
     }
 
     if (target != NO_LINK) {

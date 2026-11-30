@@ -6,6 +6,7 @@
 #include <lvgl/lvgl.h>
 #include <lvgl_window_manager/dialog.h>
 
+#include <algorithm>
 #include <cstring>
 
 namespace {
@@ -109,7 +110,7 @@ bool addKnown(App* app, int32_t index) {
     app->focusedSource = app->store.add(known.name, known.url).id;
     if (!app->store.saveSources()) app->toast = tr("Can't save the feed to storage");
     app->filter = 0;
-    app->fetchAdded = true;
+    app->unfetched.push_back(app->focusedSource);
     return true;
 }
 
@@ -200,6 +201,15 @@ void addValidated(App* app, FetchResult& result) {
 
 }
 
+/** True when a refresh would fetch an added feed: another feed may be selected, which keeps it waiting */
+static bool hasUnfetched(App* app) {
+    for (const uint32_t id : app->unfetched) {
+        const auto* source = app->store.find(id);
+        if (source != nullptr && source->enabled && (app->filter == 0 || app->filter == id)) return true;
+    }
+    return false;
+}
+
 void refresh(App* app) {
     std::vector<FetchRequest> requests;
     lvgl_lock();
@@ -211,8 +221,13 @@ void refresh(App* app) {
     const bool allowed = !app->validating && !requests.empty();
     lvgl_unlock();
     if (!allowed || app->fetcher.isBusy()) return;
+    std::vector<uint32_t> fetched;
+    for (const auto& request : requests) fetched.push_back(request.sourceId);
     app->fetcher.start(std::move(requests));
     lvgl_lock();
+    for (const uint32_t id : fetched) {
+        app->unfetched.erase(std::remove(app->unfetched.begin(), app->unfetched.end(), id), app->unfetched.end());
+    }
     app->toast.clear();
     render(app);
     lvgl_unlock();
@@ -248,10 +263,7 @@ void handleFetch(App* app) {
         if (app->view == View::Headlines) render(app);
     }
     // Feeds that were added while this fetch ran
-    if (app->view == View::Headlines && app->fetchAdded) {
-        app->fetchAdded = false;
-        wantsRefresh = true;
-    }
+    if (app->view == View::Headlines && hasUnfetched(app)) wantsRefresh = true;
     lvgl_unlock();
     if (wantsRefresh) refresh(app);
 }
@@ -345,6 +357,7 @@ void handleActions(App* app) {
                 if (action.value == 1) {
                     wantsCancel = app->validating;
                     app->validating = false;
+                    app->unfetched.erase(std::remove(app->unfetched.begin(), app->unfetched.end(), app->editId), app->unfetched.end());
                     app->store.remove(app->editId);
                     app->store.saveSources();
                     app->view = View::Feeds;
@@ -363,10 +376,7 @@ void handleActions(App* app) {
                 else changed = false;
                 break;
         }
-        if (app->view == View::Headlines && app->fetchAdded && !app->fetcher.isBusy()) {
-            app->fetchAdded = false;
-            wantsRefresh = true;
-        }
+        if (app->view == View::Headlines && !app->fetcher.isBusy() && hasUnfetched(app)) wantsRefresh = true;
         // The form still has the typed text, which rebuilding it would lose
         if (changed) render(app);
         lvgl_unlock();

@@ -65,8 +65,8 @@ struct App {
     const char* category = "";
     /** The pill of the category gets the focus */
     bool focusCategory = false;
-    /** Feeds were added that weren't fetched yet */
-    bool fetchAdded = false;
+    /** The ids of added feeds that weren't fetched yet */
+    std::vector<uint32_t> unfetched;
 
     /** The source in the form, 0 for a new one */
     uint32_t editId = 0;

@@ -31,6 +31,8 @@ public:
 private:
     std::string prefix;
     void decode(const char* data, size_t length, std::string& out);
+    void drain(std::string& out);
+    static void single(unsigned char byte, std::string& out);
     bool detected = false;
     bool latin = false;
     // An incomplete UTF-8 sequence at the end of the previous chunk

@@ -9,6 +9,8 @@ namespace {
 
 constexpr size_t MAX_BOOKMARKS = 200;
 constexpr size_t MAX_NAME_LENGTH = 120;
+// What load() reads of a line
+constexpr size_t MAX_LINE = 4096;
 
 /** Tabs and line breaks separate fields and bookmarks */
 std::string oneLine(const std::string& text) {
@@ -37,7 +39,7 @@ void Bookmarks::load(const std::string& newPath) {
     while (c != EOF && items.size() < MAX_BOOKMARKS) {
         c = fgetc(file);
         if (c != '\n' && c != EOF) {
-            if (line.size() < 4096) line += static_cast<char>(c);
+            if (line.size() < MAX_LINE) line += static_cast<char>(c);
             continue;
         }
         const size_t tab = line.find('\t');
@@ -67,7 +69,8 @@ bool Bookmarks::save() const {
 }
 
 bool Bookmarks::add(const std::string& url, const std::string& name) {
-    if (url.empty() || url.find_first_of("\t\r\n") != std::string::npos) return false;
+    // The tab after the address has to be within what is read back
+    if (url.empty() || url.size() >= MAX_LINE || url.find_first_of("\t\r\n") != std::string::npos) return false;
     const std::string label = oneLine(name.empty() ? url : name);
     for (auto& item : items) {
         if (item.url == url) {

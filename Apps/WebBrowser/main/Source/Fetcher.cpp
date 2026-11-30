@@ -332,6 +332,12 @@ void Fetcher::showError(const std::string& title, const std::string& message) {
 bool Fetcher::loadFromCache(const web::CacheEntry& entry, const std::string& bodyPath, const char* notice) {
     FILE* file = fopen(bodyPath.c_str(), "rb");
     if (file == nullptr) return false;
+    if (entry.fragment) {
+        lvgl_lock();
+        // A redirect of this load takes priority
+        if (!page->fragment) page->fragment = entry.fragment;
+        lvgl_unlock();
+    }
     web::HtmlParser parser;
     if (beginParser(parser, entry.finalUrl, entry.contentType)) {
         char buffer[BUFFER_SIZE];
@@ -415,6 +421,7 @@ void Fetcher::receive(const std::string& requestUrl, const std::string& finalUrl
         web::CacheEntry entry;
         entry.url = requestUrl;
         entry.finalUrl = finalUrl;
+        entry.fragment = page->fragment;
         entry.contentType = contentType;
         entry.etag = etag;
         entry.lastModified = modified;
@@ -701,7 +708,8 @@ void Fetcher::run() {
     const std::string requestUrl = web::withoutFragment(url);
     web::CacheEntry entry;
     std::string bodyPath;
-    bool cached = !sentForm && cache.lookup(requestUrl, entry, bodyPath);
+    // The cache also holds pictures, which a page load offers to download instead
+    bool cached = !sentForm && cache.lookup(requestUrl, entry, bodyPath) && isShowable(entry.contentType);
     if (cached && (mode == LoadMode::History || (mode == LoadMode::Normal && web::isFresh(entry, time(nullptr))))) {
         if (loadFromCache(entry, bodyPath, nullptr)) return;
     }
@@ -768,7 +776,7 @@ void Fetcher::run() {
                 return;
             }
             // A fragment of the new address replaces the one that was asked for
-            if (!web::fragmentOf(next).empty()) {
+            if (header(client, "location").find('#') != std::string::npos) {
                 lvgl_lock();
                 page->fragment = web::fragmentOf(next);
                 lvgl_unlock();

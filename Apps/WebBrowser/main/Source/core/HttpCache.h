@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <string>
 
 namespace web {
@@ -18,6 +19,8 @@ struct CacheEntry {
     /** Seconds since 1970 */
     int64_t expiresAt = 0;
     uint32_t size = 0;
+    /** The fragment that a redirect asked for, if it did */
+    std::optional<std::string> fragment = std::nullopt;
 };
 
 struct CachePolicy {

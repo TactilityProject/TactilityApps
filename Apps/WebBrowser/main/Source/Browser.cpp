@@ -21,6 +21,8 @@
 
 #include <sys/stat.h>
 
+#include <cerrno>
+
 #include <cstdlib>
 #include <ctime>
 #include <unistd.h>
@@ -319,7 +321,7 @@ void startDownload(Context* ctx) {
 
 /** Where to scroll a page to that was asked for as @a url */
 std::string anchorOf(const Page& page, const std::string& url) {
-    return page.fragment.empty() ? web::fragmentOf(url) : page.fragment;
+    return page.fragment ? *page.fragment : web::fragmentOf(url);
 }
 
 std::string sizeText(uint32_t bytes) {
@@ -1449,9 +1451,8 @@ void browserRunActions(Context* ctx) {
                     const web::Download* download = ctx->downloads.find(ctx->targetDownload);
                     if (download == nullptr) break;
                     // Only what was saved: a failed download has no file of its own
-                    struct stat info {};
-                    if (download->state == web::DownloadState::Done && remove(download->path.c_str()) != 0 &&
-                        stat(download->path.c_str(), &info) == 0) {
+                    // Only a file that is known to be absent counts as removed
+                    if (download->state == web::DownloadState::Done && remove(download->path.c_str()) != 0 && errno != ENOENT) {
                         // Stays listed, to try again
                         showQuestion(ctx, Dialog::None, tr("Delete file"), filled(tr("Can't delete %s"), download->getName()), false);
                         break;

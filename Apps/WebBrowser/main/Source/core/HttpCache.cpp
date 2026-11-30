@@ -257,6 +257,7 @@ bool HttpCache::lookup(const std::string& url, CacheEntry& entry, std::string& b
         else if (name == "etag") entry.etag = value;
         else if (name == "modified") entry.lastModified = value;
         else if (name == "expires") entry.expiresAt = toNumber(value);
+        else if (name == "fragment") entry.fragment = value;
         else if (name == "size") entry.size = static_cast<uint32_t>(toNumber(value));
     }
     fclose(meta);
@@ -276,7 +277,8 @@ bool HttpCache::writeMeta(const std::string& key, const CacheEntry& entry) {
     if (meta == nullptr) return false;
     const bool written = fprintf(meta, "url: %s\nfinal: %s\ntype: %s\netag: %s\nmodified: %s\nexpires: %lld\nsize: %u\n",
         entry.url.c_str(), entry.finalUrl.c_str(), entry.contentType.c_str(), entry.etag.c_str(), entry.lastModified.c_str(),
-        static_cast<long long>(entry.expiresAt), static_cast<unsigned>(entry.size)) > 0;
+        static_cast<long long>(entry.expiresAt), static_cast<unsigned>(entry.size)) > 0 &&
+        (!entry.fragment || fprintf(meta, "fragment: %s\n", entry.fragment->c_str()) > 0);
     return fclose(meta) == 0 && written;
 }
 

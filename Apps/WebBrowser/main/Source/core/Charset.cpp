@@ -91,25 +91,95 @@ void TextDecoder::begin(const std::string& charset) {
 
 namespace {
 
-constexpr size_t PREFIX_BYTES = 1024;
+/** How far into a page its encoding is looked for */
+constexpr size_t SNIFF_BYTES = 4096;
 
-/** The name in <meta charset="..."> or <meta content="text/html; charset=...">, "" when there is none */
-std::string metaCharset(const std::string& text, bool* complete) {
-    std::string head(text, 0, text.size() < 2048 ? text.size() : 2048);
-    for (auto& c : head) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-    std::string name;
-    size_t start = head.find("charset=");
-    *complete = false;
-    if (start != std::string::npos) {
-        start += 8;
-        while (start < head.size() && (head[start] == '"' || head[start] == '\'')) start++;
-        while (start < head.size() && (std::isalnum(static_cast<unsigned char>(head[start])) || head[start] == '-' || head[start] == '_')) {
-            name += head[start++];
+bool isBlank(char c) {
+    return c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f';
+}
+
+/** The charset that the attributes of a meta element declare, or "". @a tag is in lower case. */
+std::string charsetOfMeta(const std::string& tag) {
+    std::string direct;
+    std::string content;
+    bool isContentType = false;
+    size_t i = 0;
+    while (i < tag.size()) {
+        while (i < tag.size() && (isBlank(tag[i]) || tag[i] == '/')) i++;
+        const size_t start = i;
+        while (i < tag.size() && !isBlank(tag[i]) && tag[i] != '=' && tag[i] != '/') i++;
+        const std::string name = tag.substr(start, i - start);
+        while (i < tag.size() && isBlank(tag[i])) i++;
+        std::string value;
+        if (i < tag.size() && tag[i] == '=') {
+            i++;
+            while (i < tag.size() && isBlank(tag[i])) i++;
+            if (i < tag.size() && (tag[i] == '"' || tag[i] == '\'')) {
+                const size_t end = tag.find(tag[i], i + 1);
+                value = tag.substr(i + 1, end == std::string::npos ? end : end - i - 1);
+                i = end == std::string::npos ? tag.size() : end + 1;
+            } else {
+                const size_t from = i;
+                while (i < tag.size() && !isBlank(tag[i])) i++;
+                value = tag.substr(from, i - from);
+            }
         }
-        // Something follows the name, so all of it is there
-        *complete = start < head.size();
+        if (name == "charset") direct = value;
+        else if (name == "http-equiv") isContentType = value == "content-type";
+        else if (name == "content") content = value;
+        // A name that is empty, e.g. a stray '=', must not stop the loop from advancing
+        if (i == start) i++;
     }
-    return name;
+    if (!direct.empty() || !isContentType) return direct;
+    size_t at = content.find("charset=");
+    if (at == std::string::npos) return "";
+    at += 8;
+    while (at < content.size() && (content[at] == '"' || content[at] == '\'')) at++;
+    size_t end = at;
+    while (end < content.size() && !isBlank(content[end]) && content[end] != ';' && content[end] != '"' && content[end] != '\'') end++;
+    return content.substr(at, end - at);
+}
+
+/**
+ * Looks for a meta element that declares the encoding, skipping comments and the text of scripts and the like.
+ * @return true when found, filling @a name. Only complete elements count.
+ */
+bool findCharset(const std::string& text, std::string& name) {
+    std::string head(text, 0, SNIFF_BYTES);
+    for (auto& c : head) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    size_t at = head.find('<');
+    while (at != std::string::npos) {
+        if (head.compare(at, 4, "<!--") == 0) {
+            const size_t end = head.find("-->", at + 4);
+            if (end == std::string::npos) break;
+            at = head.find('<', end + 3);
+            continue;
+        }
+        // The end of the tag, which quoted values may contain
+        size_t end = at + 1;
+        char quote = 0;
+        while (end < head.size() && (quote != 0 || head[end] != '>')) {
+            if (quote != 0) {
+                if (head[end] == quote) quote = 0;
+            } else if ((head[end] == '"' || head[end] == '\'') && head[end - 1] == '=') {
+                quote = head[end];
+            }
+            end++;
+        }
+        if (end >= head.size()) break;
+        size_t stop = at + 1;
+        while (stop < end && !isBlank(head[stop]) && head[stop] != '/') stop++;
+        const std::string element = head.substr(at + 1, stop - at - 1);
+        if (element == "meta") {
+            name = charsetOfMeta(head.substr(stop, end - stop));
+            if (!name.empty()) return true;
+        } else if (element == "script" || element == "style" || element == "title" || element == "textarea") {
+            end = head.find("</" + element, end);
+            if (end == std::string::npos) break;
+        }
+        at = head.find('<', end);
+    }
+    return false;
 }
 
 }
@@ -121,32 +191,40 @@ void TextDecoder::feed(const char* data, size_t length, std::string& out) {
     }
     // The declaration may be split over the first chunks
     prefix.append(data, length);
-    bool complete = false;
-    const std::string name = metaCharset(prefix, &complete);
-    if (complete || prefix.size() >= PREFIX_BYTES) {
+    std::string name;
+    if (findCharset(prefix, name) || prefix.size() >= SNIFF_BYTES) {
         select(name);
-        finish(out);
+        drain(out);
     }
 }
 
 void TextDecoder::finish(std::string& out) {
     if (!detected) {
-        bool complete = false;
-        select(metaCharset(prefix, &complete));
+        std::string name;
+        findCharset(prefix, name);
+        select(name);
     }
-    if (!prefix.empty()) {
-        decode(prefix.data(), prefix.size(), out);
-        prefix.clear();
-    }
+    drain(out);
+    // A sequence that the end cut off: those bytes weren't UTF-8
+    for (size_t i = 0; i < pendingLength; i++) single(pending[i], out);
+    pendingLength = 0;
+}
+
+/** Decodes what was held back, which may end halfway through a character */
+void TextDecoder::drain(std::string& out) {
+    if (prefix.empty()) return;
+    decode(prefix.data(), prefix.size(), out);
+    prefix.clear();
+}
+
+/** A byte of Windows-1252 */
+void TextDecoder::single(unsigned char byte, std::string& out) {
+    appendUtf8(out, byte >= 0x80 && byte < 0xA0 ? WINDOWS_1252[byte - 0x80] : byte);
 }
 
 void TextDecoder::decode(const char* data, size_t length, std::string& out) {
-    auto single = [&out](unsigned char byte) {
-        appendUtf8(out, byte >= 0x80 && byte < 0xA0 ? WINDOWS_1252[byte - 0x80] : byte);
-    };
-
     if (latin) {
-        for (size_t i = 0; i < length; i++) single(static_cast<unsigned char>(data[i]));
+        for (size_t i = 0; i < length; i++) single(static_cast<unsigned char>(data[i]), out);
         return;
     }
 
@@ -160,7 +238,7 @@ void TextDecoder::decode(const char* data, size_t length, std::string& out) {
                 pending[pendingLength++] = byte;
             } else {
                 // Not UTF-8: pages often claim it and contain Windows-1252
-                single(byte);
+                single(byte, out);
             }
             continue;
         }
@@ -178,7 +256,7 @@ void TextDecoder::decode(const char* data, size_t length, std::string& out) {
             }
             const auto next = static_cast<unsigned char>(data[i]);
             if (next < lowest || next > highest) {
-                for (size_t k = 0; k < pendingLength; k++) single(pending[k]);
+                for (size_t k = 0; k < pendingLength; k++) single(pending[k], out);
                 pendingLength = 0;
                 continue;
             }

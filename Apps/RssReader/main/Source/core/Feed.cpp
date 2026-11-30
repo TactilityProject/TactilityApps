@@ -527,8 +527,8 @@ void Parser::store() {
         case Field::Key: item.key = trimmed(decodeEntities(raw)); break;
         case Field::Date: item.date = parseDate(raw); break;
         case Field::Updated: updated = parseDate(raw); break;
-        case Field::Body: item.body = atom && fieldType == "text" ? trimmed(decodeEntities(raw)) : htmlToText(markup); break;
-        case Field::Summary: summary = atom && fieldType == "text" ? trimmed(decodeEntities(raw)) : htmlToText(markup); break;
+        case Field::Body: item.body = atom && isText(fieldType) ? trimmed(decodeEntities(raw)) : htmlToText(markup); break;
+        case Field::Summary: summary = atom && isText(fieldType) ? trimmed(decodeEntities(raw)) : htmlToText(markup); break;
         case Field::Author: {
             std::string value = raw;
             if (inAuthor) {
@@ -561,10 +561,12 @@ void Parser::finishItem() {
     }
     if (item.date == 0) item.date = updated;
     if (item.title.empty()) item.title = "(untitled)";
-    if (item.key.empty()) item.key = item.link;
     if (item.key.empty()) {
-        // Titles recur, e.g. "Daily summary": the date tells them apart
-        item.key = item.date == 0 ? item.title : item.title + " " + std::to_string(item.date);
+        // Links and titles recur, e.g. "Daily summary". The key is made of what the item says itself, not of where
+        // it is in the list, so that it stays the same when others are added.
+        item.key = item.link.empty() ? item.title : item.link;
+        if (item.date != 0) item.key += " " + std::to_string(item.date);
+        else if (!item.link.empty()) item.key += " " + item.title;
     }
     // The read state is per key, so two items must not share one
     const std::string key = item.key;

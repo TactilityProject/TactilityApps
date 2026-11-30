@@ -146,9 +146,15 @@ void Fetcher::fetch(const FetchRequest& request, FetchResult& result) {
             parser.feed(buffer, count);
             total += count;
         }
+        // At the limit, one more byte tells a feed of exactly that size from a longer one
+        bool tooLarge = false;
+        if (!cancelled && !parser.isFull() && total >= MAX_BYTES && count > 0) {
+            count = http_client_read(client, buffer, 1);
+            tooLarge = count > 0;
+        }
         if (count < 0) {
             result.error = describe(http_client_get_failure(client));
-        } else if (total >= MAX_BYTES && count > 0 && !parser.isFull()) {
+        } else if (tooLarge) {
             // Part of the list would replace the saved one, and lose what was read
             result.error = tr("Feed is too large");
         } else if (!parser.isFeed()) {
