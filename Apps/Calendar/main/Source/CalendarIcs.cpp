@@ -1272,11 +1272,24 @@ enum class ResponseResult {
     Loaded,
     // The resource was removed.
     Missing,
-    // No calendar data, e.g. the entry of the collection itself.
-    NoData,
+    // The entry of a collection, which has no calendar data.
+    Collection,
     // The server failed to return it (or truncated the results): the report is incomplete.
     Failed,
 };
+
+// Collection URLs end with a slash (RFC 4918 section 5.2), those of events don't.
+bool isCollectionResponse(const std::string& xml, const XmlElement& response) {
+    XmlElement href;
+    bool found = false;
+    if (!findDirectChild(xml, response.contentStart, response.contentEnd, "href", href, found) ||
+        !found) {
+        return false;
+    }
+    size_t end = href.contentEnd;
+    while (end > href.contentStart && isspace(static_cast<unsigned char>(xml[end - 1]))) --end;
+    return end > href.contentStart && xml[end - 1] == '/';
+}
 
 ResponseResult parseResponseElement(const std::string& xml, const XmlElement& response,
                                     std::vector<CalendarEvent>& events) {
@@ -1294,7 +1307,7 @@ ResponseResult parseResponseElement(const std::string& xml, const XmlElement& re
         position = status.end;
     }
 
-    ResponseResult result = ResponseResult::NoData;
+    bool loaded = false;
     position = response.contentStart;
     while (position < response.contentEnd) {
         XmlElement propstat;
@@ -1324,9 +1337,10 @@ ResponseResult parseResponseElement(const std::string& xml, const XmlElement& re
                 calendarData.contentStart,
                 calendarData.contentEnd - calendarData.contentStart)), events);
         }
-        result = ResponseResult::Loaded;
+        loaded = true;
     }
-    return result;
+    if (loaded) return ResponseResult::Loaded;
+    return isCollectionResponse(xml, response) ? ResponseResult::Collection : ResponseResult::Failed;
 }
 
 } // namespace
@@ -1347,7 +1361,7 @@ bool calendarParseResponse(const std::string& xml,
     if (!findElementEnd(xml, root, rootContentEnd, rootEnd)) return false;
     position = root.end;
     size_t loaded = 0;
-    size_t withoutData = 0;
+    size_t collections = 0;
     while (position < rootContentEnd) {
         XmlElement response;
         if (!findDirectChild(xml, position, rootContentEnd, "response", response, found)) {
@@ -1356,14 +1370,14 @@ bool calendarParseResponse(const std::string& xml,
         if (!found) break;
         switch (parseResponseElement(xml, response, events)) {
             case ResponseResult::Loaded: ++loaded; break;
-            case ResponseResult::NoData: ++withoutData; break;
+            case ResponseResult::Collection: ++collections; break;
             case ResponseResult::Missing: break;
             case ResponseResult::Failed: return false;
         }
         position = response.end;
     }
-    // A reply with entries but no calendar data at all must not replace the cached events with nothing.
-    return loaded > 0 || withoutData == 0;
+    // A reply with only collections (a wrong URL) must not replace the cached events with nothing.
+    return loaded > 0 || collections == 0;
 }
 
 namespace {

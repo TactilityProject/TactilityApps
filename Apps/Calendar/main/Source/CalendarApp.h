@@ -49,7 +49,8 @@ struct CalendarContext {
     bool splitLayout = false;
     // Ignored by the split layout, which shows both.
     CalendarPage page = CalendarPage::Agenda;
-    // While true, the selection is today, also after midnight. selectedDate is used otherwise.
+    // While true, the list runs from now and the selection is today, also after midnight.
+    // After picking a day it is false, and selectedDate is used.
     bool followToday = true;
     CalendarDate selectedDate {};
     CalendarDate shownToday {};
@@ -65,6 +66,7 @@ struct CalendarContext {
     lv_obj_t* weekStrip = nullptr;
     MonthGrid monthGrid {};
     lv_point_t stripPressPoint {};
+    CalendarDate stripPressDate {};
     lv_obj_t* settingsPanel = nullptr;
     lv_obj_t* statusLabel = nullptr;
     lv_timer_t* statusTimer = nullptr;

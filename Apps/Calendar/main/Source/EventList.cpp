@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
+#include <string>
 
 namespace {
 
@@ -33,10 +34,14 @@ lv_obj_t* addBox(lv_obj_t* parent, lv_flex_flow_t flow) {
     return box;
 }
 
+bool parseDayKey(const char* key, CalendarDate& date) {
+    return sscanf(key, "%d-%d-%d", &date.year, &date.month, &date.day) == 3 &&
+        date.month >= 1 && date.month <= 12;
+}
+
 void addHeader(lv_obj_t* list, const char* dayKey, const CalendarDate& today) {
     CalendarDate date;
-    if (sscanf(dayKey, "%d-%d-%d", &date.year, &date.month, &date.day) != 3 ||
-        date.month < 1 || date.month > 12) return;
+    if (!parseDayKey(dayKey, date)) return;
     lv_obj_t* header = addLabel(list, calendarDayLabel(date, today).c_str(), FONT_SIZE_SMALL);
     lv_obj_set_width(header, LV_PCT(100));
     lv_obj_set_style_pad_top(header, 6, LV_PART_MAIN);
@@ -44,7 +49,7 @@ void addHeader(lv_obj_t* list, const char* dayKey, const CalendarDate& today) {
 }
 
 // CalendarEvent::start is "YYYY-MM-DD HH:MM[ zone]" or "YYYY-MM-DD (all day)".
-void addRow(lv_obj_t* list, const CalendarEvent& event) {
+void addRow(lv_obj_t* list, const CalendarEvent& event, const char* listedDay, const CalendarDate& today) {
     const size_t length = strlen(event.start);
     char time[6] {};
     const char* zone = nullptr;
@@ -70,8 +75,18 @@ void addRow(lv_obj_t* list, const CalendarEvent& event) {
     lv_obj_t* texts = addBox(row, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_grow(texts, 1);
     lv_obj_set_width(addLabel(texts, event.summary, FONT_SIZE_DEFAULT), LV_PCT(100));
+    // An event that is listed under a later day than it started on names its own date.
+    std::string details;
+    CalendarDate startDate;
+    if (strcmp(event.startDate, listedDay) != 0 && parseDayKey(event.startDate, startDate)) {
+        details = calendarDayLabel(startDate, today);
+    }
     if (zone != nullptr) {
-        lv_obj_set_width(addLabel(texts, zone, FONT_SIZE_SMALL), LV_PCT(100));
+        if (!details.empty()) details += ", ";
+        details += zone;
+    }
+    if (!details.empty()) {
+        lv_obj_set_width(addLabel(texts, details.c_str(), FONT_SIZE_SMALL), LV_PCT(100));
     }
 }
 
@@ -119,6 +134,6 @@ void eventListAddEvents(lv_obj_t* list, const std::vector<CalendarEvent>& events
             addHeader(list, entry.day, today);
             shownDay = entry.day;
         }
-        addRow(list, *entry.event);
+        addRow(list, *entry.event, entry.day, today);
     }
 }

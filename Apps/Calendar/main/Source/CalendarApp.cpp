@@ -105,6 +105,9 @@ void refreshToolbar(CalendarContext* context) {
     } else if (content && context->weekStrip != nullptr) {
         const CalendarDate selected = selectedDate(context);
         title = calendarMonthLabel(selected.year, selected.month);
+    } else if (content && !context->followToday) {
+        // Without a grid or a strip, only the title shows which day was picked.
+        title = calendarDayLabel(context->selectedDate, today);
     }
     // After the buttons, because the title takes the room that they leave.
     lvgl_toolbar_set_title(context->toolbar, title.c_str());
@@ -237,18 +240,21 @@ void refreshAll(CalendarContext* context) {
 bool updateToday(CalendarContext* context) {
     const CalendarDate today = calendarToday();
     if (today == context->shownToday) return false;
+    // A month that the user browsed to stays.
+    const bool showsTodayMonth = context->shownToday.year == 0 ||
+        (context->displayYear == context->shownToday.year &&
+         context->displayMonth == context->shownToday.month);
     context->shownToday = today;
-    if (context->followToday) {
+    if (context->followToday && showsTodayMonth) {
         context->displayYear = today.year;
         context->displayMonth = today.month;
     }
     return true;
 }
 
-// Selects a day without rebuilding the month grid, so that this can be called from a click on it.
-void selectDate(CalendarContext* context, const CalendarDate& date) {
-    context->followToday = date == context->shownToday;
-    context->selectedDate = date;
+// Shows the selection without rebuilding the month grid, so that this can be called from a click on it.
+void showSelection(CalendarContext* context) {
+    const CalendarDate date = selectedDate(context);
     context->displayYear = date.year;
     context->displayMonth = date.month;
     if (context->monthGrid.days != nullptr) {
@@ -258,6 +264,13 @@ void selectDate(CalendarContext* context, const CalendarDate& date) {
     refreshToolbar(context);
     refreshEventList(context);
     if (context->agendaPanel != nullptr) lv_obj_scroll_to_y(context->agendaPanel, 0, LV_ANIM_OFF);
+}
+
+// A picked day is shown in full, also when it is today.
+void selectDate(CalendarContext* context, const CalendarDate& date) {
+    context->followToday = false;
+    context->selectedDate = date;
+    showSelection(context);
 }
 
 void invalidateCalendarData(CalendarContext* context) {
@@ -284,9 +297,10 @@ void invalidateCalendarData(CalendarContext* context) {
 }
 
 void setCalendarPage(CalendarContext* context, CalendarPage page) {
+    const bool opensMonth = page == CalendarPage::Month && context->page != CalendarPage::Month;
     context->page = page;
     context->settingsVisible = false;
-    if (page == CalendarPage::Month) {
+    if (opensMonth) {
         const CalendarDate selected = selectedDate(context);
         context->displayYear = selected.year;
         context->displayMonth = selected.month;
@@ -324,6 +338,7 @@ void onStripPressed(lv_event_t* event) {
     auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
     lv_indev_t* indev = lv_indev_active();
     if (indev != nullptr) lv_indev_get_point(indev, &context->stripPressPoint);
+    context->stripPressDate = dayButtonDate(lv_event_get_current_target_obj(event));
 }
 
 // A day of the week strip was released: a horizontal swipe changes the week, anything else selects the day.
@@ -338,13 +353,17 @@ void onStripClicked(lv_event_t* event) {
             selectDate(context, calendarAddDays(selectedDate(context), distance < 0 ? 7 : -7));
             return;
         }
+        // The date under the finger when it came down: the strip moves along when the day changes.
+        selectDate(context, context->stripPressDate);
+        return;
     }
     selectDate(context, dayButtonDate(lv_event_get_current_target_obj(event)));
 }
 
 void onToday(lv_event_t* event) {
     auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
-    selectDate(context, context->shownToday);
+    context->followToday = true;
+    showSelection(context);
     refreshMonth(context);
     // The button hides itself.
     focusContent(context);
@@ -495,7 +514,9 @@ void addEventsFrom(CalendarContext* context, const CalendarDate& date) {
 void refreshEventList(CalendarContext* context) {
     if (context->agendaPanel == nullptr) return;
     lv_obj_clean(context->agendaPanel);
-    if (context->followToday) {
+    // Without the full calendar, the upcoming report is all there is for today.
+    if (context->followToday ||
+        (context->selectedDate == context->shownToday && !hasFullCalendar(context))) {
         addUpcomingEvents(context);
     } else {
         addEventsFrom(context, context->selectedDate);
