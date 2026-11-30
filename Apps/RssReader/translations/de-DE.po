@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d %b %Y"
+msgstr "%d.%m.%Y"
+
+msgid "Add feed"
+msgstr "Feed hinzufügen"
+
+msgid "Add one to start reading"
+msgstr "Füge einen hinzu, um zu lesen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "All feeds"
+msgstr "Alle Feeds"
+
+msgid "Article"
+msgstr "Artikel"
+
+msgid "Bad redirect"
+msgstr "Ungültige Weiterleitung"
+
+msgid "Can't connect"
+msgstr "Keine Verbindung"
+
+msgid "Can't save the feed to storage"
+msgstr "Feed konnte nicht gespeichert werden"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Certificate not trusted"
+msgstr "Zertifikat nicht vertrauenswürdig"
+
+msgid "Check Wi-Fi, then refresh"
+msgstr "WLAN prüfen, dann neu laden"
+
+msgid "Checking feed..."
+msgstr "Feed wird geprüft..."
+
+msgid "Compressed feeds are not supported"
+msgstr "Komprimierte Feeds werden nicht unterstützt"
+
+msgid "Connection failed"
+msgstr "Verbindung fehlgeschlagen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete \"%s\"?"
+msgstr "„%s“ löschen?"
+
+msgid "Delete feed"
+msgstr "Feed löschen"
+
+msgid "Edit feed"
+msgstr "Feed bearbeiten"
+
+msgid "Enter a web address"
+msgstr "Gib eine Webadresse ein"
+
+msgid "Enter address"
+msgstr "Adresse eingeben"
+
+msgid "Feed is too large"
+msgstr "Feed ist zu groß"
+
+msgid "Feeds"
+msgstr "Feeds"
+
+msgid "Invalid address"
+msgstr "Ungültige Adresse"
+
+msgid "Its cached articles are removed too."
+msgstr "Die gespeicherten Artikel werden ebenfalls entfernt."
+
+msgid "Loading..."
+msgstr "Wird geladen..."
+
+msgid "Mark all read"
+msgstr "Alle als gelesen markieren"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "News"
+msgstr "Nachrichten"
+
+msgid "No RSS or Atom data (%s bytes)"
+msgstr "Keine RSS- oder Atom-Daten (%s Bytes)"
+
+msgid "No articles"
+msgstr "Keine Artikel"
+
+msgid "No feeds yet"
+msgstr "Noch keine Feeds"
+
+msgid "No room for more feeds"
+msgstr "Kein Platz für weitere Feeds"
+
+msgid "Out of memory"
+msgstr "Speicher voll"
+
+msgid "RSS Reader"
+msgstr "RSS-Reader"
+
+msgid "Retry"
+msgstr "Erneut versuchen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Server error %s"
+msgstr "Serverfehler %s"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Technology"
+msgstr "Technik"
+
+msgid "This article is no longer in the feed."
+msgstr "Dieser Artikel ist nicht mehr im Feed."
+
+msgid "This feed has no text for the article."
+msgstr "Der Feed enthält keinen Text zu diesem Artikel."
+
+msgid "This feed was added already"
+msgstr "Dieser Feed wurde bereits hinzugefügt"
+
+msgid "Too many redirects"
+msgstr "Zu viele Weiterleitungen"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "from feed title"
+msgstr "aus dem Feed-Titel"

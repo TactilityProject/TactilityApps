@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark"
+msgstr "新增書籤"
+
+msgid "Address"
+msgstr "網址"
+
+msgid "Address or search"
+msgstr "網址或搜尋"
+
+msgid "Address or search words"
+msgstr "網址或搜尋字詞"
+
+msgid "Bad redirect"
+msgstr "無效的重新導向"
+
+msgid "Bad response"
+msgstr "無效的回應"
+
+msgid "Bookmarks"
+msgstr "書籤"
+
+msgid "Browser"
+msgstr "瀏覽器"
+
+msgid "Built-in"
+msgstr "內建"
+
+msgid "Can't connect"
+msgstr "無法連線"
+
+msgid "Can't delete %s"
+msgstr "無法刪除 %s"
+
+msgid "Can't open the file selection"
+msgstr "無法開啟檔案選擇器"
+
+msgid "Can't show this"
+msgstr "無法顯示"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Cancel download"
+msgstr "取消下載"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Certificate error"
+msgstr "憑證錯誤"
+
+msgid "Check the address and the network connection. A secure connection also needs free memory."
+msgstr "請檢查網址和網路連線。安全連線還需要可用記憶體。"
+
+msgid "Choose"
+msgstr "選擇"
+
+msgid "Clear cache"
+msgstr "清除快取"
+
+msgid "Clear history"
+msgstr "清除紀錄"
+
+msgid "Close"
+msgstr "關閉"
+
+msgid "Connection lost: page incomplete"
+msgstr "連線中斷：頁面不完整"
+
+msgid "Custom"
+msgstr "自訂"
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Delete %s?"
+msgstr "刪除 %s？"
+
+msgid "Delete file"
+msgstr "刪除檔案"
+
+msgid "Download"
+msgstr "下載"
+
+msgid "Download added"
+msgstr "已新增下載"
+
+msgid "Download failed: %s"
+msgstr "下載失敗：%s"
+
+msgid "Downloading"
+msgstr "下載中"
+
+msgid "Downloading %s"
+msgstr "正在下載 %s"
+
+msgid "Downloads"
+msgstr "下載項目"
+
+msgid "Empty"
+msgstr "空白"
+
+msgid "Empty page"
+msgstr "空白頁面"
+
+msgid "Exit"
+msgstr "離開"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "File not found"
+msgstr "找不到檔案"
+
+msgid "Form"
+msgstr "表單"
+
+msgid "Form not sent"
+msgstr "表單未送出"
+
+msgid "Forward"
+msgstr "下一頁"
+
+msgid "Go"
+msgstr "前往"
+
+msgid "Home"
+msgstr "首頁"
+
+msgid "I accept"
+msgstr "我接受"
+
+msgid "Image"
+msgstr "圖片"
+
+msgid "Invalid address"
+msgstr "網址無效"
+
+msgid "Loading..."
+msgstr "載入中..."
+
+msgid "Manage bookmarks"
+msgstr "管理書籤"
+
+msgid "Name of the bookmark"
+msgstr "書籤名稱"
+
+msgid "No"
+msgstr "否"
+
+msgid "No bookmarks yet. Add one from the menu of a page."
+msgstr "尚無書籤。可從頁面選單新增。"
+
+msgid "No downloads. Long press an image, or follow a link to a file."
+msgstr "沒有下載項目。長按圖片，或開啟指向檔案的連結。"
+
+msgid "Not enough memory"
+msgstr "記憶體不足"
+
+msgid "Not saved: the file exists"
+msgstr "未儲存：檔案已存在"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Offline copy"
+msgstr "離線副本"
+
+msgid "Only HTML and text files can be shown."
+msgstr "只能顯示 HTML 和文字檔。"
+
+msgid "Open link"
+msgstr "開啟連結"
+
+msgid "Open link address"
+msgstr "開啟連結網址"
+
+msgid "Out of memory"
+msgstr "記憶體不足"
+
+msgid "Page truncated"
+msgstr "頁面已截斷"
+
+msgid "Reload"
+msgstr "重新載入"
+
+msgid "Remove from list"
+msgstr "從清單中移除"
+
+msgid "Rename"
+msgstr "重新命名"
+
+msgid "Rename bookmark"
+msgstr "重新命名書籤"
+
+msgid "Replace %s?"
+msgstr "取代 %s？"
+
+msgid "Replace file"
+msgstr "取代檔案"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Save as..."
+msgstr "另存新檔..."
+
+msgid "Saved %s"
+msgstr "已儲存 %s"
+
+msgid "Saved, %s"
+msgstr "已儲存，%s"
+
+msgid "Send the form again?"
+msgstr "要重新送出表單嗎？"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Showing web pages takes 1.5 MB of free PSRAM."
+msgstr "顯示網頁需要 1.5 MB 可用 PSRAM。"
+
+msgid "Sign-in forms aren't supported"
+msgstr "不支援登入表單"
+
+msgid "Start page"
+msgstr "起始頁"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Submit"
+msgstr "送出"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "The answer to a form is a file, which can't be downloaded."
+msgstr "表單的回應是檔案，無法下載。"
+
+msgid "The content type %s is not supported."
+msgstr "不支援內容類型 %s。"
+
+msgid "The file could not be opened."
+msgstr "無法開啟該檔案。"
+
+msgid "The server answered with status %s and no text."
+msgstr "伺服器回傳狀態 %s，沒有任何文字。"
+
+msgid "The server keeps redirecting."
+msgstr "伺服器不斷重新導向。"
+
+msgid "The server redirected to an address that can't be opened."
+msgstr "伺服器重新導向到無法開啟的網址。"
+
+msgid "The server sent a compressed page (%s), which is not supported yet."
+msgstr "伺服器傳送了壓縮頁面（%s），目前尚不支援。"
+
+msgid "The server wanted the form to be sent to another site: %s"
+msgstr "伺服器要求將表單傳送到其他網站：%s"
+
+msgid "The server's answer could not be read."
+msgstr "無法讀取伺服器的回應。"
+
+msgid "The server's identity could not be verified, so the page was not loaded."
+msgstr "無法驗證伺服器身分，因此未載入頁面。"
+
+msgid "There is not enough memory to connect."
+msgstr "記憶體不足，無法連線。"
+
+msgid "This address can't be opened."
+msgstr "無法開啟此網址。"
+
+msgid "This browser is an experiment. A bug could let a harmful website take full control of this device and steal your personal details, passwords and more."
+msgstr "此瀏覽器僅為實驗性質。程式缺陷可能讓惡意網站完全控制本裝置，並竊取你的個人資料、密碼等。"
+
+msgid "This form can't be sent"
+msgstr "無法送出此表單"
+
+msgid "This kind of form isn't supported"
+msgstr "不支援此類表單"
+
+msgid "Too many redirects"
+msgstr "重新導向次數過多"
+
+msgid "Waiting"
+msgstr "等待中"
+
+msgid "Waiting for %s"
+msgstr "正在等待 %s"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Would you like to download %s?"
+msgstr "要下載 %s 嗎？"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "Zoom"
+msgstr "縮放"
+
+msgid "image"
+msgstr "圖片"

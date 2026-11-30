@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark"
+msgstr "添加书签"
+
+msgid "Address"
+msgstr "地址"
+
+msgid "Address or search"
+msgstr "地址或搜索"
+
+msgid "Address or search words"
+msgstr "地址或搜索词"
+
+msgid "Bad redirect"
+msgstr "无效的重定向"
+
+msgid "Bad response"
+msgstr "无效的响应"
+
+msgid "Bookmarks"
+msgstr "书签"
+
+msgid "Browser"
+msgstr "浏览器"
+
+msgid "Built-in"
+msgstr "内置"
+
+msgid "Can't connect"
+msgstr "无法连接"
+
+msgid "Can't delete %s"
+msgstr "无法删除 %s"
+
+msgid "Can't open the file selection"
+msgstr "无法打开文件选择器"
+
+msgid "Can't show this"
+msgstr "无法显示"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Cancel download"
+msgstr "取消下载"
+
+msgid "Cancelled"
+msgstr "已取消"
+
+msgid "Certificate error"
+msgstr "证书错误"
+
+msgid "Check the address and the network connection. A secure connection also needs free memory."
+msgstr "请检查地址和网络连接。安全连接还需要可用内存。"
+
+msgid "Choose"
+msgstr "选择"
+
+msgid "Clear cache"
+msgstr "清除缓存"
+
+msgid "Clear history"
+msgstr "清除记录"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Connection lost: page incomplete"
+msgstr "连接中断：页面不完整"
+
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete %s?"
+msgstr "删除 %s？"
+
+msgid "Delete file"
+msgstr "删除文件"
+
+msgid "Download"
+msgstr "下载"
+
+msgid "Download added"
+msgstr "已添加下载"
+
+msgid "Download failed: %s"
+msgstr "下载失败：%s"
+
+msgid "Downloading"
+msgstr "下载中"
+
+msgid "Downloading %s"
+msgstr "正在下载 %s"
+
+msgid "Downloads"
+msgstr "下载"
+
+msgid "Empty"
+msgstr "空白"
+
+msgid "Empty page"
+msgstr "空白页面"
+
+msgid "Exit"
+msgstr "退出"
+
+msgid "Failed"
+msgstr "失败"
+
+msgid "File not found"
+msgstr "找不到文件"
+
+msgid "Form"
+msgstr "表单"
+
+msgid "Form not sent"
+msgstr "表单未发送"
+
+msgid "Forward"
+msgstr "前进"
+
+msgid "Go"
+msgstr "前往"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "I accept"
+msgstr "我接受"
+
+msgid "Image"
+msgstr "图片"
+
+msgid "Invalid address"
+msgstr "地址无效"
+
+msgid "Loading..."
+msgstr "加载中..."
+
+msgid "Manage bookmarks"
+msgstr "管理书签"
+
+msgid "Name of the bookmark"
+msgstr "书签名称"
+
+msgid "No"
+msgstr "否"
+
+msgid "No bookmarks yet. Add one from the menu of a page."
+msgstr "还没有书签。可在页面菜单中添加。"
+
+msgid "No downloads. Long press an image, or follow a link to a file."
+msgstr "没有下载内容。长按图片或打开指向文件的链接。"
+
+msgid "Not enough memory"
+msgstr "内存不足"
+
+msgid "Not saved: the file exists"
+msgstr "未保存：文件已存在"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Offline copy"
+msgstr "离线副本"
+
+msgid "Only HTML and text files can be shown."
+msgstr "只能显示 HTML 和文本文件。"
+
+msgid "Open link"
+msgstr "打开链接"
+
+msgid "Open link address"
+msgstr "打开链接地址"
+
+msgid "Out of memory"
+msgstr "内存不足"
+
+msgid "Page truncated"
+msgstr "页面已截断"
+
+msgid "Reload"
+msgstr "重新加载"
+
+msgid "Remove from list"
+msgstr "从列表中移除"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Rename bookmark"
+msgstr "重命名书签"
+
+msgid "Replace %s?"
+msgstr "替换 %s？"
+
+msgid "Replace file"
+msgstr "替换文件"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as..."
+msgstr "另存为..."
+
+msgid "Saved %s"
+msgstr "已保存 %s"
+
+msgid "Saved, %s"
+msgstr "已保存，%s"
+
+msgid "Send the form again?"
+msgstr "要重新发送表单吗？"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Showing web pages takes 1.5 MB of free PSRAM."
+msgstr "显示网页需要 1.5 MB 可用 PSRAM。"
+
+msgid "Sign-in forms aren't supported"
+msgstr "不支持登录表单"
+
+msgid "Start page"
+msgstr "起始页"
+
+msgid "Stop"
+msgstr "停止"
+
+msgid "Submit"
+msgstr "提交"
+
+msgid "Text"
+msgstr "文本"
+
+msgid "The answer to a form is a file, which can't be downloaded."
+msgstr "表单的响应是文件，无法下载。"
+
+msgid "The content type %s is not supported."
+msgstr "不支持内容类型 %s。"
+
+msgid "The file could not be opened."
+msgstr "无法打开该文件。"
+
+msgid "The server answered with status %s and no text."
+msgstr "服务器返回状态 %s，没有任何文本。"
+
+msgid "The server keeps redirecting."
+msgstr "服务器不断重定向。"
+
+msgid "The server redirected to an address that can't be opened."
+msgstr "服务器重定向到了无法打开的地址。"
+
+msgid "The server sent a compressed page (%s), which is not supported yet."
+msgstr "服务器发送了压缩页面（%s），目前尚不支持。"
+
+msgid "The server wanted the form to be sent to another site: %s"
+msgstr "服务器要求将表单发送到其他网站：%s"
+
+msgid "The server's answer could not be read."
+msgstr "无法读取服务器的响应。"
+
+msgid "The server's identity could not be verified, so the page was not loaded."
+msgstr "无法验证服务器身份，因此未加载页面。"
+
+msgid "There is not enough memory to connect."
+msgstr "内存不足，无法连接。"
+
+msgid "This address can't be opened."
+msgstr "无法打开此地址。"
+
+msgid "This browser is an experiment. A bug could let a harmful website take full control of this device and steal your personal details, passwords and more."
+msgstr "此浏览器仅为实验性质。程序缺陷可能让恶意网站完全控制本设备，并窃取你的个人信息、密码等。"
+
+msgid "This form can't be sent"
+msgstr "无法发送此表单"
+
+msgid "This kind of form isn't supported"
+msgstr "不支持此类表单"
+
+msgid "Too many redirects"
+msgstr "重定向次数过多"
+
+msgid "Waiting"
+msgstr "等待中"
+
+msgid "Waiting for %s"
+msgstr "正在等待 %s"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Would you like to download %s?"
+msgstr "要下载 %s 吗？"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "Zoom"
+msgstr "缩放"
+
+msgid "image"
+msgstr "图片"

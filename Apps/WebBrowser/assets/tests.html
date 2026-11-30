@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browser Tests</title>
+<style>
+:root { color-scheme: light dark; }
+body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 40em; margin: 0 auto; padding: 1em; }
+pre { overflow-x: auto; }
+</style>
+</head>
+<body>
+<h1 id="tests">Browser tests</h1>
+<p><a href="start.html">Back to the start page</a></p>
+
+<h3>Network</h3>
+<ul>
+<li><a href="https://example.com/">Small page</a></li>
+<li><a href="http://github.com/TactilityProject">Redirect from http to https</a> (large)</li>
+<li><a href="https://expired.badssl.com/">Expired certificate</a> (must show an error)</li>
+<li><a href="https://wrong.host.badssl.com/">Wrong host name</a> (must show an error)</li>
+<li><a href="https://tactilityproject.org/does-not-exist">Missing page</a> (HTTP 404)</li>
+<li><a href="https://does-not-exist.invalid/">Unknown server</a> (can't connect)</li>
+<li><a href="https://www.rfc-editor.org/rfc/rfc9110.txt">Long plain text file</a> (500 KB)</li>
+</ul>
+
+<h3>Images</h3>
+<ul>
+<li><a href="images.html">Image tests</a></li>
+</ul>
+
+<h3>Text</h3>
+<p>Entities: &lt;tag&gt; &amp; &quot;quotes&quot; &copy; &euro; &mdash; &hellip; &#8220;curly&#8221;</p>
+<p>Accents: caf&eacute;, Z&uuml;rich, S&atilde;o Paulo, &#321;&oacute;d&#378;</p>
+<p><b>Bold</b>, <i>italic</i>, <code>code</code> and
+<a href="#lists">a link long enough that it has to wrap onto a second line on a small screen, to check that every part of it is highlighted</a>.</p>
+<blockquote>A quote is indented.</blockquote>
+<pre>pre keeps    spaces
+  and line breaks</pre>
+
+<h3 id="lists">Lists and tables</h3>
+<ol>
+<li>First</li>
+<li>Second
+<ul><li>Nested</li></ul>
+</li>
+</ol>
+<table>
+<tr><th>Board</th><th>PSRAM</th></tr>
+<tr><td>T-Deck</td><td>8 MB</td></tr>
+</table>
+<p>An image shows as its description: <img src="missing.png" alt="a photo of nothing"></p>
+<p><a href="#tests">Back to the top</a></p>
+</body>
+</html>

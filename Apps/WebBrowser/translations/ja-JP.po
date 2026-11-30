@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark"
+msgstr "ブックマークを追加"
+
+msgid "Address"
+msgstr "アドレス"
+
+msgid "Address or search"
+msgstr "アドレスまたは検索"
+
+msgid "Address or search words"
+msgstr "アドレスまたは検索語"
+
+msgid "Bad redirect"
+msgstr "不正なリダイレクト"
+
+msgid "Bad response"
+msgstr "不正な応答"
+
+msgid "Bookmarks"
+msgstr "ブックマーク"
+
+msgid "Browser"
+msgstr "ブラウザ"
+
+msgid "Built-in"
+msgstr "内蔵"
+
+msgid "Can't connect"
+msgstr "接続できません"
+
+msgid "Can't delete %s"
+msgstr "%s を削除できません"
+
+msgid "Can't open the file selection"
+msgstr "ファイル選択を開けません"
+
+msgid "Can't show this"
+msgstr "表示できません"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Cancel download"
+msgstr "ダウンロードを中止"
+
+msgid "Cancelled"
+msgstr "キャンセル済み"
+
+msgid "Certificate error"
+msgstr "証明書エラー"
+
+msgid "Check the address and the network connection. A secure connection also needs free memory."
+msgstr "アドレスとネットワーク接続を確認してください。安全な接続には空きメモリも必要です。"
+
+msgid "Choose"
+msgstr "選択"
+
+msgid "Clear cache"
+msgstr "キャッシュを消去"
+
+msgid "Clear history"
+msgstr "履歴を消去"
+
+msgid "Close"
+msgstr "閉じる"
+
+msgid "Connection lost: page incomplete"
+msgstr "接続が切れました: ページは不完全です"
+
+msgid "Custom"
+msgstr "カスタム"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete %s?"
+msgstr "%s を削除しますか？"
+
+msgid "Delete file"
+msgstr "ファイルを削除"
+
+msgid "Download"
+msgstr "ダウンロード"
+
+msgid "Download added"
+msgstr "ダウンロードを追加しました"
+
+msgid "Download failed: %s"
+msgstr "ダウンロード失敗: %s"
+
+msgid "Downloading"
+msgstr "ダウンロード中"
+
+msgid "Downloading %s"
+msgstr "%s をダウンロード中"
+
+msgid "Downloads"
+msgstr "ダウンロード"
+
+msgid "Empty"
+msgstr "空白"
+
+msgid "Empty page"
+msgstr "空のページ"
+
+msgid "Exit"
+msgstr "終了"
+
+msgid "Failed"
+msgstr "失敗"
+
+msgid "File not found"
+msgstr "ファイルが見つかりません"
+
+msgid "Form"
+msgstr "フォーム"
+
+msgid "Form not sent"
+msgstr "フォームは送信されませんでした"
+
+msgid "Forward"
+msgstr "進む"
+
+msgid "Go"
+msgstr "移動"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "I accept"
+msgstr "同意する"
+
+msgid "Image"
+msgstr "画像"
+
+msgid "Invalid address"
+msgstr "無効なアドレス"
+
+msgid "Loading..."
+msgstr "読み込み中..."
+
+msgid "Manage bookmarks"
+msgstr "ブックマークを管理"
+
+msgid "Name of the bookmark"
+msgstr "ブックマークの名前"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "No bookmarks yet. Add one from the menu of a page."
+msgstr "ブックマークはまだありません。ページのメニューから追加できます。"
+
+msgid "No downloads. Long press an image, or follow a link to a file."
+msgstr "ダウンロードはありません。画像を長押しするか、ファイルへのリンクを開いてください。"
+
+msgid "Not enough memory"
+msgstr "メモリ不足"
+
+msgid "Not saved: the file exists"
+msgstr "未保存: ファイルが既に存在します"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Offline copy"
+msgstr "オフラインのコピー"
+
+msgid "Only HTML and text files can be shown."
+msgstr "表示できるのはHTMLとテキストファイルのみです。"
+
+msgid "Open link"
+msgstr "リンクを開く"
+
+msgid "Open link address"
+msgstr "リンク先アドレスを開く"
+
+msgid "Out of memory"
+msgstr "メモリが足りません"
+
+msgid "Page truncated"
+msgstr "ページは途中で切れています"
+
+msgid "Reload"
+msgstr "再読み込み"
+
+msgid "Remove from list"
+msgstr "一覧から削除"
+
+msgid "Rename"
+msgstr "名前を変更"
+
+msgid "Rename bookmark"
+msgstr "ブックマーク名を変更"
+
+msgid "Replace %s?"
+msgstr "%s を置き換えますか？"
+
+msgid "Replace file"
+msgstr "ファイルを置き換え"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as..."
+msgstr "名前を付けて保存..."
+
+msgid "Saved %s"
+msgstr "%s を保存しました"
+
+msgid "Saved, %s"
+msgstr "保存済み、%s"
+
+msgid "Send the form again?"
+msgstr "フォームを再送信しますか？"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Showing web pages takes 1.5 MB of free PSRAM."
+msgstr "Webページの表示には1.5 MBの空きPSRAMが必要です。"
+
+msgid "Sign-in forms aren't supported"
+msgstr "ログインフォームは未対応です"
+
+msgid "Start page"
+msgstr "スタートページ"
+
+msgid "Stop"
+msgstr "中止"
+
+msgid "Submit"
+msgstr "送信"
+
+msgid "Text"
+msgstr "テキスト"
+
+msgid "The answer to a form is a file, which can't be downloaded."
+msgstr "フォームの応答はファイルのため、ダウンロードできません。"
+
+msgid "The content type %s is not supported."
+msgstr "コンテンツ形式 %s は未対応です。"
+
+msgid "The file could not be opened."
+msgstr "ファイルを開けませんでした。"
+
+msgid "The server answered with status %s and no text."
+msgstr "サーバーはステータス %s を返し、本文はありませんでした。"
+
+msgid "The server keeps redirecting."
+msgstr "サーバーがリダイレクトを繰り返しています。"
+
+msgid "The server redirected to an address that can't be opened."
+msgstr "サーバーが開けないアドレスにリダイレクトしました。"
+
+msgid "The server sent a compressed page (%s), which is not supported yet."
+msgstr "サーバーが圧縮ページ (%s) を送信しましたが、まだ対応していません。"
+
+msgid "The server wanted the form to be sent to another site: %s"
+msgstr "サーバーがフォームを別のサイトへ送ろうとしました: %s"
+
+msgid "The server's answer could not be read."
+msgstr "サーバーの応答を読み取れませんでした。"
+
+msgid "The server's identity could not be verified, so the page was not loaded."
+msgstr "サーバーの身元を確認できないため、ページを読み込みませんでした。"
+
+msgid "There is not enough memory to connect."
+msgstr "接続に必要なメモリがありません。"
+
+msgid "This address can't be opened."
+msgstr "このアドレスは開けません。"
+
+msgid "This browser is an experiment. A bug could let a harmful website take full control of this device and steal your personal details, passwords and more."
+msgstr "このブラウザは実験的なものです。不具合により、悪意のあるWebサイトがこのデバイスを完全に乗っ取り、個人情報やパスワードなどを盗む可能性があります。"
+
+msgid "This form can't be sent"
+msgstr "このフォームは送信できません"
+
+msgid "This kind of form isn't supported"
+msgstr "この種類のフォームは未対応です"
+
+msgid "Too many redirects"
+msgstr "リダイレクトが多すぎます"
+
+msgid "Waiting"
+msgstr "待機中"
+
+msgid "Waiting for %s"
+msgstr "%s を待っています"
+
+msgid "Warning"
+msgstr "警告"
+
+msgid "Would you like to download %s?"
+msgstr "%s をダウンロードしますか？"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "Zoom"
+msgstr "ズーム"
+
+msgid "image"
+msgstr "画像"

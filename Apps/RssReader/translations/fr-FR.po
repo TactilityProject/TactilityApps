@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d %b %Y"
+msgstr "%d/%m/%Y"
+
+msgid "Add feed"
+msgstr "Ajouter un flux"
+
+msgid "Add one to start reading"
+msgstr "Ajoutez-en un pour commencer à lire"
+
+msgid "All"
+msgstr "Tous"
+
+msgid "All feeds"
+msgstr "Tous les flux"
+
+msgid "Article"
+msgstr "Article"
+
+msgid "Bad redirect"
+msgstr "Redirection non valide"
+
+msgid "Can't connect"
+msgstr "Connexion impossible"
+
+msgid "Can't save the feed to storage"
+msgstr "Impossible d'enregistrer le flux"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Certificate not trusted"
+msgstr "Certificat non fiable"
+
+msgid "Check Wi-Fi, then refresh"
+msgstr "Vérifiez le Wi-Fi, puis actualisez"
+
+msgid "Checking feed..."
+msgstr "Vérification du flux..."
+
+msgid "Compressed feeds are not supported"
+msgstr "Les flux compressés ne sont pas pris en charge"
+
+msgid "Connection failed"
+msgstr "Échec de la connexion"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete \"%s\"?"
+msgstr "Supprimer « %s » ?"
+
+msgid "Delete feed"
+msgstr "Supprimer le flux"
+
+msgid "Edit feed"
+msgstr "Modifier le flux"
+
+msgid "Enter a web address"
+msgstr "Saisissez une adresse web"
+
+msgid "Enter address"
+msgstr "Saisir une adresse"
+
+msgid "Feed is too large"
+msgstr "Le flux est trop volumineux"
+
+msgid "Feeds"
+msgstr "Flux"
+
+msgid "Invalid address"
+msgstr "Adresse non valide"
+
+msgid "Its cached articles are removed too."
+msgstr "Ses articles en cache sont aussi supprimés."
+
+msgid "Loading..."
+msgstr "Chargement..."
+
+msgid "Mark all read"
+msgstr "Tout marquer comme lu"
+
+msgid "Name"
+msgstr "Nom"
+
+msgid "News"
+msgstr "Actualités"
+
+msgid "No RSS or Atom data (%s bytes)"
+msgstr "Aucune donnée RSS ou Atom (%s octets)"
+
+msgid "No articles"
+msgstr "Aucun article"
+
+msgid "No feeds yet"
+msgstr "Aucun flux"
+
+msgid "No room for more feeds"
+msgstr "Plus de place pour d'autres flux"
+
+msgid "Out of memory"
+msgstr "Mémoire saturée"
+
+msgid "RSS Reader"
+msgstr "Lecteur RSS"
+
+msgid "Retry"
+msgstr "Réessayer"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Server error %s"
+msgstr "Erreur du serveur %s"
+
+msgid "Show"
+msgstr "Afficher"
+
+msgid "Technology"
+msgstr "Technologie"
+
+msgid "This article is no longer in the feed."
+msgstr "Cet article n'est plus dans le flux."
+
+msgid "This feed has no text for the article."
+msgstr "Ce flux ne fournit aucun texte pour cet article."
+
+msgid "This feed was added already"
+msgstr "Ce flux a déjà été ajouté"
+
+msgid "Too many redirects"
+msgstr "Trop de redirections"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "from feed title"
+msgstr "d'après le titre du flux"

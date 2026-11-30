@@ -1,0 +1,309 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Add bookmark"
+msgstr "Ajouter un favori"
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Address or search"
+msgstr "Adresse ou recherche"
+
+msgid "Address or search words"
+msgstr "Adresse ou mots à rechercher"
+
+msgid "Bad redirect"
+msgstr "Redirection non valide"
+
+msgid "Bad response"
+msgstr "Réponse non valide"
+
+msgid "Bookmarks"
+msgstr "Favoris"
+
+msgid "Browser"
+msgstr "Navigateur"
+
+msgid "Built-in"
+msgstr "Intégrée"
+
+msgid "Can't connect"
+msgstr "Connexion impossible"
+
+msgid "Can't delete %s"
+msgstr "Impossible de supprimer %s"
+
+msgid "Can't open the file selection"
+msgstr "Impossible d'ouvrir le sélecteur de fichiers"
+
+msgid "Can't show this"
+msgstr "Affichage impossible"
+
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Cancel download"
+msgstr "Annuler le téléchargement"
+
+msgid "Cancelled"
+msgstr "Annulé"
+
+msgid "Certificate error"
+msgstr "Erreur de certificat"
+
+msgid "Check the address and the network connection. A secure connection also needs free memory."
+msgstr "Vérifiez l'adresse et la connexion réseau. Une connexion sécurisée nécessite aussi de la mémoire libre."
+
+msgid "Choose"
+msgstr "Choisir"
+
+msgid "Clear cache"
+msgstr "Vider le cache"
+
+msgid "Clear history"
+msgstr "Effacer l'historique"
+
+msgid "Close"
+msgstr "Fermer"
+
+msgid "Connection lost: page incomplete"
+msgstr "Connexion perdue : page incomplète"
+
+msgid "Custom"
+msgstr "Personnalisée"
+
+msgid "Delete"
+msgstr "Supprimer"
+
+msgid "Delete %s?"
+msgstr "Supprimer %s ?"
+
+msgid "Delete file"
+msgstr "Supprimer le fichier"
+
+msgid "Download"
+msgstr "Téléchargement"
+
+msgid "Download added"
+msgstr "Téléchargement ajouté"
+
+msgid "Download failed: %s"
+msgstr "Échec du téléchargement : %s"
+
+msgid "Downloading"
+msgstr "Téléchargement"
+
+msgid "Downloading %s"
+msgstr "Téléchargement de %s"
+
+msgid "Downloads"
+msgstr "Téléchargements"
+
+msgid "Empty"
+msgstr "Vide"
+
+msgid "Empty page"
+msgstr "Page vide"
+
+msgid "Exit"
+msgstr "Quitter"
+
+msgid "Failed"
+msgstr "Échec"
+
+msgid "File not found"
+msgstr "Fichier introuvable"
+
+msgid "Form"
+msgstr "Formulaire"
+
+msgid "Form not sent"
+msgstr "Formulaire non envoyé"
+
+msgid "Forward"
+msgstr "Suivant"
+
+msgid "Go"
+msgstr "Aller"
+
+msgid "Home"
+msgstr "Accueil"
+
+msgid "I accept"
+msgstr "J'accepte"
+
+msgid "Image"
+msgstr "Image"
+
+msgid "Invalid address"
+msgstr "Adresse non valide"
+
+msgid "Loading..."
+msgstr "Chargement..."
+
+msgid "Manage bookmarks"
+msgstr "Gérer les favoris"
+
+msgid "Name of the bookmark"
+msgstr "Nom du favori"
+
+msgid "No"
+msgstr "Non"
+
+msgid "No bookmarks yet. Add one from the menu of a page."
+msgstr "Aucun favori. Ajoutez-en un depuis le menu d'une page."
+
+msgid "No downloads. Long press an image, or follow a link to a file."
+msgstr "Aucun téléchargement. Appuyez longuement sur une image ou suivez un lien vers un fichier."
+
+msgid "Not enough memory"
+msgstr "Mémoire insuffisante"
+
+msgid "Not saved: the file exists"
+msgstr "Non enregistré : le fichier existe"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Offline copy"
+msgstr "Copie hors ligne"
+
+msgid "Only HTML and text files can be shown."
+msgstr "Seuls les fichiers HTML et texte peuvent être affichés."
+
+msgid "Open link"
+msgstr "Ouvrir le lien"
+
+msgid "Open link address"
+msgstr "Ouvrir l'adresse du lien"
+
+msgid "Out of memory"
+msgstr "Mémoire saturée"
+
+msgid "Page truncated"
+msgstr "Page tronquée"
+
+msgid "Reload"
+msgstr "Recharger"
+
+msgid "Remove from list"
+msgstr "Retirer de la liste"
+
+msgid "Rename"
+msgstr "Renommer"
+
+msgid "Rename bookmark"
+msgstr "Renommer le favori"
+
+msgid "Replace %s?"
+msgstr "Remplacer %s ?"
+
+msgid "Replace file"
+msgstr "Remplacer le fichier"
+
+msgid "Save"
+msgstr "Enregistrer"
+
+msgid "Save as..."
+msgstr "Enregistrer sous..."
+
+msgid "Saved %s"
+msgstr "%s enregistré"
+
+msgid "Saved, %s"
+msgstr "Enregistré, %s"
+
+msgid "Send the form again?"
+msgstr "Renvoyer le formulaire ?"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Showing web pages takes 1.5 MB of free PSRAM."
+msgstr "L'affichage des pages web requiert 1,5 Mo de PSRAM libre."
+
+msgid "Sign-in forms aren't supported"
+msgstr "Les formulaires de connexion ne sont pas pris en charge"
+
+msgid "Start page"
+msgstr "Page de démarrage"
+
+msgid "Stop"
+msgstr "Arrêter"
+
+msgid "Submit"
+msgstr "Envoyer"
+
+msgid "Text"
+msgstr "Texte"
+
+msgid "The answer to a form is a file, which can't be downloaded."
+msgstr "La réponse au formulaire est un fichier qui ne peut pas être téléchargé."
+
+msgid "The content type %s is not supported."
+msgstr "Le type de contenu %s n'est pas pris en charge."
+
+msgid "The file could not be opened."
+msgstr "Impossible d'ouvrir le fichier."
+
+msgid "The server answered with status %s and no text."
+msgstr "Le serveur a répondu avec le statut %s et aucun texte."
+
+msgid "The server keeps redirecting."
+msgstr "Le serveur redirige sans cesse."
+
+msgid "The server redirected to an address that can't be opened."
+msgstr "Le serveur a redirigé vers une adresse impossible à ouvrir."
+
+msgid "The server sent a compressed page (%s), which is not supported yet."
+msgstr "Le serveur a envoyé une page compressée (%s), ce qui n'est pas encore pris en charge."
+
+msgid "The server wanted the form to be sent to another site: %s"
+msgstr "Le serveur voulait envoyer le formulaire à un autre site : %s"
+
+msgid "The server's answer could not be read."
+msgstr "Impossible de lire la réponse du serveur."
+
+msgid "The server's identity could not be verified, so the page was not loaded."
+msgstr "L'identité du serveur n'a pas pu être vérifiée, la page n'a donc pas été chargée."
+
+msgid "There is not enough memory to connect."
+msgstr "Pas assez de mémoire pour se connecter."
+
+msgid "This address can't be opened."
+msgstr "Cette adresse ne peut pas être ouverte."
+
+msgid "This browser is an experiment. A bug could let a harmful website take full control of this device and steal your personal details, passwords and more."
+msgstr "Ce navigateur est expérimental. Un bogue pourrait permettre à un site malveillant de prendre le contrôle total de cet appareil et de voler vos données personnelles, mots de passe et plus encore."
+
+msgid "This form can't be sent"
+msgstr "Ce formulaire ne peut pas être envoyé"
+
+msgid "This kind of form isn't supported"
+msgstr "Ce type de formulaire n'est pas pris en charge"
+
+msgid "Too many redirects"
+msgstr "Trop de redirections"
+
+msgid "Waiting"
+msgstr "En attente"
+
+msgid "Waiting for %s"
+msgstr "En attente de %s"
+
+msgid "Warning"
+msgstr "Avertissement"
+
+msgid "Would you like to download %s?"
+msgstr "Voulez-vous télécharger %s ?"
+
+msgid "Yes"
+msgstr "Oui"
+
+msgid "Zoom"
+msgstr "Zoom"
+
+msgid "image"
+msgstr "image"

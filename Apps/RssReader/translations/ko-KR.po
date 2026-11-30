@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d %b %Y"
+msgstr "%Y.%m.%d"
+
+msgid "Add feed"
+msgstr "피드 추가"
+
+msgid "Add one to start reading"
+msgstr "피드를 추가해 읽기 시작하세요"
+
+msgid "All"
+msgstr "전체"
+
+msgid "All feeds"
+msgstr "모든 피드"
+
+msgid "Article"
+msgstr "기사"
+
+msgid "Bad redirect"
+msgstr "잘못된 리디렉션"
+
+msgid "Can't connect"
+msgstr "연결할 수 없음"
+
+msgid "Can't save the feed to storage"
+msgstr "피드를 저장할 수 없습니다"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Certificate not trusted"
+msgstr "신뢰할 수 없는 인증서"
+
+msgid "Check Wi-Fi, then refresh"
+msgstr "Wi-Fi를 확인한 후 새로고침하세요"
+
+msgid "Checking feed..."
+msgstr "피드 확인 중..."
+
+msgid "Compressed feeds are not supported"
+msgstr "압축된 피드는 지원되지 않습니다"
+
+msgid "Connection failed"
+msgstr "연결 실패"
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Delete \"%s\"?"
+msgstr "\"%s\"을(를) 삭제할까요?"
+
+msgid "Delete feed"
+msgstr "피드 삭제"
+
+msgid "Edit feed"
+msgstr "피드 편집"
+
+msgid "Enter a web address"
+msgstr "웹 주소를 입력하세요"
+
+msgid "Enter address"
+msgstr "주소 입력"
+
+msgid "Feed is too large"
+msgstr "피드가 너무 큽니다"
+
+msgid "Feeds"
+msgstr "피드"
+
+msgid "Invalid address"
+msgstr "잘못된 주소"
+
+msgid "Its cached articles are removed too."
+msgstr "저장된 기사도 함께 삭제됩니다."
+
+msgid "Loading..."
+msgstr "불러오는 중..."
+
+msgid "Mark all read"
+msgstr "모두 읽음으로 표시"
+
+msgid "Name"
+msgstr "이름"
+
+msgid "News"
+msgstr "뉴스"
+
+msgid "No RSS or Atom data (%s bytes)"
+msgstr "RSS 또는 Atom 데이터 없음 (%s바이트)"
+
+msgid "No articles"
+msgstr "기사 없음"
+
+msgid "No feeds yet"
+msgstr "아직 피드가 없습니다"
+
+msgid "No room for more feeds"
+msgstr "피드를 더 추가할 수 없습니다"
+
+msgid "Out of memory"
+msgstr "메모리 부족"
+
+msgid "RSS Reader"
+msgstr "RSS 리더"
+
+msgid "Retry"
+msgstr "다시 시도"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Server error %s"
+msgstr "서버 오류 %s"
+
+msgid "Show"
+msgstr "보기"
+
+msgid "Technology"
+msgstr "기술"
+
+msgid "This article is no longer in the feed."
+msgstr "이 기사는 더 이상 피드에 없습니다."
+
+msgid "This feed has no text for the article."
+msgstr "이 피드에는 기사 본문이 없습니다."
+
+msgid "This feed was added already"
+msgstr "이미 추가된 피드입니다"
+
+msgid "Too many redirects"
+msgstr "리디렉션이 너무 많음"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "from feed title"
+msgstr "피드 제목에서 가져옴"

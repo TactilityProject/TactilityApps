@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d %b %Y"
+msgstr "%Y/%m/%d"
+
+msgid "Add feed"
+msgstr "フィードを追加"
+
+msgid "Add one to start reading"
+msgstr "追加して読み始めましょう"
+
+msgid "All"
+msgstr "すべて"
+
+msgid "All feeds"
+msgstr "すべてのフィード"
+
+msgid "Article"
+msgstr "記事"
+
+msgid "Bad redirect"
+msgstr "不正なリダイレクト"
+
+msgid "Can't connect"
+msgstr "接続できません"
+
+msgid "Can't save the feed to storage"
+msgstr "フィードを保存できません"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Certificate not trusted"
+msgstr "証明書を信頼できません"
+
+msgid "Check Wi-Fi, then refresh"
+msgstr "Wi-Fiを確認して更新してください"
+
+msgid "Checking feed..."
+msgstr "フィードを確認中..."
+
+msgid "Compressed feeds are not supported"
+msgstr "圧縮されたフィードは未対応です"
+
+msgid "Connection failed"
+msgstr "接続に失敗しました"
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete \"%s\"?"
+msgstr "「%s」を削除しますか？"
+
+msgid "Delete feed"
+msgstr "フィードを削除"
+
+msgid "Edit feed"
+msgstr "フィードを編集"
+
+msgid "Enter a web address"
+msgstr "Webアドレスを入力してください"
+
+msgid "Enter address"
+msgstr "アドレスを入力"
+
+msgid "Feed is too large"
+msgstr "フィードが大きすぎます"
+
+msgid "Feeds"
+msgstr "フィード"
+
+msgid "Invalid address"
+msgstr "無効なアドレス"
+
+msgid "Its cached articles are removed too."
+msgstr "保存された記事も削除されます。"
+
+msgid "Loading..."
+msgstr "読み込み中..."
+
+msgid "Mark all read"
+msgstr "すべて既読にする"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "News"
+msgstr "ニュース"
+
+msgid "No RSS or Atom data (%s bytes)"
+msgstr "RSSまたはAtomのデータがありません (%sバイト)"
+
+msgid "No articles"
+msgstr "記事がありません"
+
+msgid "No feeds yet"
+msgstr "フィードはまだありません"
+
+msgid "No room for more feeds"
+msgstr "これ以上フィードを追加できません"
+
+msgid "Out of memory"
+msgstr "メモリが足りません"
+
+msgid "RSS Reader"
+msgstr "RSSリーダー"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Server error %s"
+msgstr "サーバーエラー %s"
+
+msgid "Show"
+msgstr "表示"
+
+msgid "Technology"
+msgstr "テクノロジー"
+
+msgid "This article is no longer in the feed."
+msgstr "この記事はフィードにもうありません。"
+
+msgid "This feed has no text for the article."
+msgstr "このフィードには記事の本文がありません。"
+
+msgid "This feed was added already"
+msgstr "このフィードは追加済みです"
+
+msgid "Too many redirects"
+msgstr "リダイレクトが多すぎます"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "from feed title"
+msgstr "フィードのタイトルから"

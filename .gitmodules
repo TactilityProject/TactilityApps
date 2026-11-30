@@ -4,3 +4,6 @@
 [submodule "Libraries/Jet"]
 	path = Libraries/Jet
 	url = https://github.com/cubecoders/jet
+[submodule "Libraries/Lexbor"]
+	path = Libraries/Lexbor
+	url = https://github.com/lexbor/lexbor

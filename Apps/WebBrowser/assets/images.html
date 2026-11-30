@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Image Tests</title>
+<style>
+:root { color-scheme: light dark; }
+body { font-family: system-ui, sans-serif; line-height: 1.6; max-width: 40em; margin: 0 auto; padding: 1em; }
+img { max-width: 100%; height: auto; }
+</style>
+</head>
+<body>
+<h1>Image tests</h1>
+<p><a href="tests.html">Back to the tests</a></p>
+
+<h2>PNG, 64 x 64</h2>
+<p><img src="images/small.png" alt="blue square with a white circle" width="64" height="64"></p>
+
+<h2>JPEG, 160 x 100</h2>
+<p><img src="images/photo.jpg" alt="red to yellow gradient" width="160" height="100"></p>
+
+<h2>Transparent PNG, 120 x 80</h2>
+<p><img src="images/transparent.png" alt="green triangle on nothing" width="120" height="80"></p>
+
+<h2>Wider than the screen, 1200 x 300</h2>
+<p><img src="images/wide.png" alt="crossed out wide rectangle" width="1200" height="300"></p>
+
+<h2>Inline with text</h2>
+<p>Text before <img src="images/small.png" alt="icon" width="64" height="64"> and text after.</p>
+
+<h2>As a link</h2>
+<p><a href="start.html"><img src="images/small.png" alt="home button" width="64" height="64"></a></p>
+
+<h2>Without a size</h2>
+<p><img src="images/photo.jpg" alt="gradient without a size"></p>
+
+<h2>Without a description</h2>
+<p><img src="images/small.png"></p>
+
+<h2>Unsupported format (GIF)</h2>
+<p><img src="images/small.gif" alt="purple square"></p>
+
+<h2>Missing file</h2>
+<p><img src="images/missing.png" alt="this image does not exist"></p>
+</body>
+</html>

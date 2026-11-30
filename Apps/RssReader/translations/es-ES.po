@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d %b %Y"
+msgstr "%d/%m/%Y"
+
+msgid "Add feed"
+msgstr "Añadir fuente"
+
+msgid "Add one to start reading"
+msgstr "Añade una para empezar a leer"
+
+msgid "All"
+msgstr "Todas"
+
+msgid "All feeds"
+msgstr "Todas las fuentes"
+
+msgid "Article"
+msgstr "Artículo"
+
+msgid "Bad redirect"
+msgstr "Redirección no válida"
+
+msgid "Can't connect"
+msgstr "No se puede conectar"
+
+msgid "Can't save the feed to storage"
+msgstr "No se puede guardar la fuente"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Certificate not trusted"
+msgstr "Certificado no fiable"
+
+msgid "Check Wi-Fi, then refresh"
+msgstr "Revisa el Wi-Fi y actualiza"
+
+msgid "Checking feed..."
+msgstr "Comprobando la fuente..."
+
+msgid "Compressed feeds are not supported"
+msgstr "No se admiten fuentes comprimidas"
+
+msgid "Connection failed"
+msgstr "Error de conexión"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Delete \"%s\"?"
+msgstr "¿Eliminar «%s»?"
+
+msgid "Delete feed"
+msgstr "Eliminar fuente"
+
+msgid "Edit feed"
+msgstr "Editar fuente"
+
+msgid "Enter a web address"
+msgstr "Introduce una dirección web"
+
+msgid "Enter address"
+msgstr "Introducir dirección"
+
+msgid "Feed is too large"
+msgstr "La fuente es demasiado grande"
+
+msgid "Feeds"
+msgstr "Fuentes"
+
+msgid "Invalid address"
+msgstr "Dirección no válida"
+
+msgid "Its cached articles are removed too."
+msgstr "También se eliminan sus artículos guardados."
+
+msgid "Loading..."
+msgstr "Cargando..."
+
+msgid "Mark all read"
+msgstr "Marcar todo como leído"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "News"
+msgstr "Noticias"
+
+msgid "No RSS or Atom data (%s bytes)"
+msgstr "Sin datos RSS o Atom (%s bytes)"
+
+msgid "No articles"
+msgstr "No hay artículos"
+
+msgid "No feeds yet"
+msgstr "Aún no hay fuentes"
+
+msgid "No room for more feeds"
+msgstr "No caben más fuentes"
+
+msgid "Out of memory"
+msgstr "Sin memoria"
+
+msgid "RSS Reader"
+msgstr "Lector RSS"
+
+msgid "Retry"
+msgstr "Reintentar"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Server error %s"
+msgstr "Error del servidor %s"
+
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "Technology"
+msgstr "Tecnología"
+
+msgid "This article is no longer in the feed."
+msgstr "Este artículo ya no está en la fuente."
+
+msgid "This feed has no text for the article."
+msgstr "La fuente no incluye el texto de este artículo."
+
+msgid "This feed was added already"
+msgstr "Esta fuente ya está añadida"
+
+msgid "Too many redirects"
+msgstr "Demasiadas redirecciones"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "from feed title"
+msgstr "del título de la fuente"

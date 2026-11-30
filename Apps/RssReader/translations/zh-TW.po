@@ -1,0 +1,141 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%d %b %Y"
+msgstr "%Y/%m/%d"
+
+msgid "Add feed"
+msgstr "新增訂閱源"
+
+msgid "Add one to start reading"
+msgstr "新增一個即可開始閱讀"
+
+msgid "All"
+msgstr "全部"
+
+msgid "All feeds"
+msgstr "所有訂閱源"
+
+msgid "Article"
+msgstr "文章"
+
+msgid "Bad redirect"
+msgstr "無效的重新導向"
+
+msgid "Can't connect"
+msgstr "無法連線"
+
+msgid "Can't save the feed to storage"
+msgstr "無法儲存訂閱源"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Certificate not trusted"
+msgstr "憑證不受信任"
+
+msgid "Check Wi-Fi, then refresh"
+msgstr "請檢查 Wi-Fi 後重新整理"
+
+msgid "Checking feed..."
+msgstr "正在檢查訂閱源..."
+
+msgid "Compressed feeds are not supported"
+msgstr "不支援壓縮的訂閱源"
+
+msgid "Connection failed"
+msgstr "連線失敗"
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Delete \"%s\"?"
+msgstr "刪除「%s」？"
+
+msgid "Delete feed"
+msgstr "刪除訂閱源"
+
+msgid "Edit feed"
+msgstr "編輯訂閱源"
+
+msgid "Enter a web address"
+msgstr "請輸入網址"
+
+msgid "Enter address"
+msgstr "輸入網址"
+
+msgid "Feed is too large"
+msgstr "訂閱源過大"
+
+msgid "Feeds"
+msgstr "訂閱源"
+
+msgid "Invalid address"
+msgstr "網址無效"
+
+msgid "Its cached articles are removed too."
+msgstr "快取的文章也會一併刪除。"
+
+msgid "Loading..."
+msgstr "載入中..."
+
+msgid "Mark all read"
+msgstr "全部標為已讀"
+
+msgid "Name"
+msgstr "名稱"
+
+msgid "News"
+msgstr "新聞"
+
+msgid "No RSS or Atom data (%s bytes)"
+msgstr "沒有 RSS 或 Atom 資料（%s 位元組）"
+
+msgid "No articles"
+msgstr "沒有文章"
+
+msgid "No feeds yet"
+msgstr "尚無訂閱源"
+
+msgid "No room for more feeds"
+msgstr "無法新增更多訂閱源"
+
+msgid "Out of memory"
+msgstr "記憶體不足"
+
+msgid "RSS Reader"
+msgstr "RSS 閱讀器"
+
+msgid "Retry"
+msgstr "重試"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Server error %s"
+msgstr "伺服器錯誤 %s"
+
+msgid "Show"
+msgstr "顯示"
+
+msgid "Technology"
+msgstr "科技"
+
+msgid "This article is no longer in the feed."
+msgstr "此文章已不在訂閱源中。"
+
+msgid "This feed has no text for the article."
+msgstr "此訂閱源未提供文章內文。"
+
+msgid "This feed was added already"
+msgstr "此訂閱源已新增過"
+
+msgid "Too many redirects"
+msgstr "重新導向次數過多"
+
+msgid "URL"
+msgstr "網址"
+
+msgid "from feed title"
+msgstr "取自訂閱源標題"
