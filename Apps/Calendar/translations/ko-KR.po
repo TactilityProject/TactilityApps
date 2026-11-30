@@ -26,8 +26,11 @@ msgstr "이전 결과를 사용하는 일정"
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "앱 저장소가 없어 설정을 저장할 수 없습니다."
 
-msgid "Back to month"
-msgstr "월 보기로"
+msgid "Apr"
+msgstr "4월"
+
+msgid "Aug"
+msgstr "8월"
 
 msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
 msgstr "저장된 일정이 현재 30일 범위를 포함하지 않습니다. 동기화하세요."
@@ -52,9 +55,6 @@ msgstr "캘린더"
 
 msgid "Calendar changed. Sync to load its events."
 msgstr "캘린더가 변경되었습니다. 동기화해 일정을 불러오세요."
-
-msgid "Calendar data unavailable. Sync to download the calendar."
-msgstr "캘린더 데이터가 없습니다. 동기화해 내려받으세요."
 
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "캘린더를 받았지만 캐시를 저장하지 못했습니다."
@@ -101,26 +101,56 @@ msgstr "기기 시계를 읽을 수 없습니다."
 msgid "Could not start the Agenda coverage timer."
 msgstr "일정 타이머를 시작할 수 없습니다."
 
+msgid "Dec"
+msgstr "12월"
+
 msgid "Downloaded %zu calendar events."
 msgstr "일정 %zu개를 내려받았습니다."
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "설정에서 올바른 HTTPS 캘린더 URL을 입력하세요."
 
+msgid "Feb"
+msgstr "2월"
+
+msgid "Fri"
+msgstr "금"
+
 msgid "HTTPS calendar URL"
 msgstr "HTTPS 캘린더 URL"
+
+msgid "Jan"
+msgstr "1월"
+
+msgid "Jul"
+msgstr "7월"
+
+msgid "Jun"
+msgstr "6월"
 
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "저장된 일정 %zu개를 불러왔습니다. 동기화해 갱신하세요."
 
+msgid "Mar"
+msgstr "3월"
+
+msgid "May"
+msgstr "5월"
+
+msgid "Mon"
+msgstr "월"
+
 msgid "No events found in the next 30 days."
 msgstr "앞으로 30일 동안 일정이 없습니다."
 
-msgid "No events found; some recurring events could not be expanded."
-msgstr "일정 없음. 일부 반복 일정을 펼칠 수 없었습니다."
+msgid "No events in the 30 days from this date."
+msgstr "이 날짜부터 30일 동안 일정이 없습니다."
 
-msgid "No events scheduled for this day."
-msgstr "이 날짜에는 일정이 없습니다."
+msgid "Nov"
+msgstr "11월"
+
+msgid "Oct"
+msgstr "10월"
 
 msgid "Password"
 msgstr "비밀번호"
@@ -128,14 +158,17 @@ msgstr "비밀번호"
 msgid "Ready to sync the full calendar."
 msgstr "전체 캘린더를 동기화할 준비가 되었습니다."
 
+msgid "Sat"
+msgstr "토"
+
 msgid "Save"
 msgstr "저장"
 
 msgid "Saved calendar cache is invalid; sync to refresh."
 msgstr "저장된 캐시가 잘못되었습니다. 동기화하세요."
 
-msgid "Selected day"
-msgstr "선택한 날짜"
+msgid "Sep"
+msgstr "9월"
 
 msgid "Set the device clock before syncing."
 msgstr "동기화 전에 기기 시계를 설정하세요."
@@ -149,11 +182,17 @@ msgstr "일부 일정을 계산할 수 없습니다. 동기화가 필요할 수 
 msgid "Some recurring events could not be expanded."
 msgstr "일부 반복 일정을 펼칠 수 없었습니다."
 
+msgid "Sun"
+msgstr "일"
+
 msgid "Sync discarded because calendar settings changed."
 msgstr "설정이 변경되어 동기화를 버렸습니다."
 
 msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "동기화 실패. Wi-Fi, URL, 인증서를 확인하세요."
+
+msgid "Sync to view other dates."
+msgstr "다른 날짜를 보려면 동기화하세요."
 
 msgid "Syncing CalDAV calendar..."
 msgstr "캘린더 동기화 중..."
@@ -167,8 +206,32 @@ msgstr "예정된 일정 응답이 불완전하거나 잘못되었습니다."
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "이 펌웨어에는 HTTPS 인증서 묶음이 없습니다."
 
+msgid "Thu"
+msgstr "목"
+
+msgid "Today, {date}"
+msgstr "오늘, {date}"
+
+msgid "Tomorrow, {date}"
+msgstr "내일, {date}"
+
+msgid "Tue"
+msgstr "화"
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "CalDAV 캘린더 URL을 사용하세요."
 
 msgid "Username"
 msgstr "사용자 이름"
+
+msgid "Wed"
+msgstr "수"
+
+msgid "all day"
+msgstr "종일"
+
+msgid "{month} {year}"
+msgstr "{year}년 {month}"
+
+msgid "{weekday} {day} {month}"
+msgstr "{month} {day}일 ({weekday})"

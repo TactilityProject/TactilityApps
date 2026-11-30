@@ -57,6 +57,8 @@ bool isValidWindowTimestamp(const char* value) {
 esp_err_t onHttpEvent(esp_http_client_event_t* event) {
     auto* response = static_cast<HttpResponse*>(event->user_data);
     if (event->event_id == HTTP_EVENT_ON_DATA && response != nullptr && event->data_len > 0) {
+        // The bodies of redirects and authentication challenges are not part of the report.
+        if (esp_http_client_get_status_code(event->client) >= 300) return ESP_OK;
         const size_t incoming = static_cast<size_t>(event->data_len);
         if (response->body.size() + incoming > MAX_RESPONSE_BYTES) {
             response->tooLarge = true;
@@ -167,16 +169,17 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
         copyText(message, messageSize, tr("Calendar response exceeds the 512 KB limit."));
         return false;
     }
+    // Checked before the result: the client reports an error for a challenge that it can't answer.
+    if (statusCode == 401 || statusCode == 403) {
+        copyText(message, messageSize, tr("CalDAV authentication failed or access was denied."));
+        return false;
+    }
     if (result != ESP_OK) {
         copyText(message, messageSize, tr("Sync failed. Check Wi-Fi, URL and HTTPS certificate."));
         return false;
     }
     if (statusCode < 200 || statusCode >= 300) {
-        if (statusCode == 401 || statusCode == 403) {
-            copyText(message, messageSize, tr("CalDAV authentication failed or access was denied."));
-        } else {
-            snprintf(message, messageSize, tr("CalDAV server returned HTTP %d."), statusCode);
-        }
+        snprintf(message, messageSize, tr("CalDAV server returned HTTP %d."), statusCode);
         return false;
     }
     return true;

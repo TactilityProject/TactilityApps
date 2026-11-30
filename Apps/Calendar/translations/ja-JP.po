@@ -26,8 +26,11 @@ msgstr "予定は前回の結果を使用"
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "保存先がないため設定を保存できません。"
 
-msgid "Back to month"
-msgstr "月表示に戻る"
+msgid "Apr"
+msgstr "4月"
+
+msgid "Aug"
+msgstr "8月"
 
 msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
 msgstr "保存した予定は今後30日をカバーしていません。同期してください。"
@@ -52,9 +55,6 @@ msgstr "カレンダー"
 
 msgid "Calendar changed. Sync to load its events."
 msgstr "カレンダーが変わりました。同期して予定を読み込んでください。"
-
-msgid "Calendar data unavailable. Sync to download the calendar."
-msgstr "データがありません。同期してダウンロードしてください。"
 
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "ダウンロードしましたが、保存できませんでした。"
@@ -101,26 +101,56 @@ msgstr "時計を読み取れません。"
 msgid "Could not start the Agenda coverage timer."
 msgstr "予定のタイマーを開始できません。"
 
+msgid "Dec"
+msgstr "12月"
+
 msgid "Downloaded %zu calendar events."
 msgstr "%zu件の予定をダウンロードしました。"
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "設定で有効なHTTPSカレンダーURLを入力してください。"
 
+msgid "Feb"
+msgstr "2月"
+
+msgid "Fri"
+msgstr "金"
+
 msgid "HTTPS calendar URL"
 msgstr "HTTPSカレンダーURL"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Jun"
+msgstr "6月"
 
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "保存済みの予定%zu件を読み込みました。同期で更新します。"
 
+msgid "Mar"
+msgstr "3月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "Mon"
+msgstr "月"
+
 msgid "No events found in the next 30 days."
 msgstr "今後30日間の予定はありません。"
 
-msgid "No events found; some recurring events could not be expanded."
-msgstr "予定なし。一部の繰り返し予定は展開できませんでした。"
+msgid "No events in the 30 days from this date."
+msgstr "この日から30日間の予定はありません。"
 
-msgid "No events scheduled for this day."
-msgstr "この日の予定はありません。"
+msgid "Nov"
+msgstr "11月"
+
+msgid "Oct"
+msgstr "10月"
 
 msgid "Password"
 msgstr "パスワード"
@@ -128,14 +158,17 @@ msgstr "パスワード"
 msgid "Ready to sync the full calendar."
 msgstr "カレンダー全体を同期できます。"
 
+msgid "Sat"
+msgstr "土"
+
 msgid "Save"
 msgstr "保存"
 
 msgid "Saved calendar cache is invalid; sync to refresh."
 msgstr "保存データが無効です。同期してください。"
 
-msgid "Selected day"
-msgstr "選択した日"
+msgid "Sep"
+msgstr "9月"
 
 msgid "Set the device clock before syncing."
 msgstr "同期の前に時計を設定してください。"
@@ -149,11 +182,17 @@ msgstr "一部の予定を計算できません。同期が必要かもしれま
 msgid "Some recurring events could not be expanded."
 msgstr "一部の繰り返し予定を展開できませんでした。"
 
+msgid "Sun"
+msgstr "日"
+
 msgid "Sync discarded because calendar settings changed."
 msgstr "設定が変更されたため同期を破棄しました。"
 
 msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "同期失敗。Wi-Fi、URL、証明書を確認してください。"
+
+msgid "Sync to view other dates."
+msgstr "他の日付を見るには同期してください。"
 
 msgid "Syncing CalDAV calendar..."
 msgstr "カレンダーを同期中..."
@@ -167,8 +206,32 @@ msgstr "今後の予定の応答が不完全か無効です。"
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "このファームウェアにはHTTPS証明書がありません。"
 
+msgid "Thu"
+msgstr "木"
+
+msgid "Today, {date}"
+msgstr "今日 {date}"
+
+msgid "Tomorrow, {date}"
+msgstr "明日 {date}"
+
+msgid "Tue"
+msgstr "火"
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "CalDAVカレンダーのURLを入力してください。"
 
 msgid "Username"
 msgstr "ユーザー名"
+
+msgid "Wed"
+msgstr "水"
+
+msgid "all day"
+msgstr "終日"
+
+msgid "{month} {year}"
+msgstr "{year}年{month}"
+
+msgid "{weekday} {day} {month}"
+msgstr "{month}{day}日({weekday})"

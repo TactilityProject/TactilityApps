@@ -1234,123 +1234,105 @@ bool findDirectChild(const std::string& xml, size_t begin, size_t end,
     return true;
 }
 
-bool isSuccessfulHttpStatus(const std::string& xml, const XmlElement& status) {
-    if (status.selfClosing) return false;
+// Returns the code of a "HTTP/1.1 200 OK" status element, or -1.
+int httpStatusCode(const std::string& xml, const XmlElement& status) {
+    if (status.selfClosing) return -1;
     size_t begin = status.contentStart;
     size_t end = status.contentEnd;
     while (begin < end && isspace(static_cast<unsigned char>(xml[begin]))) ++begin;
     while (end > begin && isspace(static_cast<unsigned char>(xml[end - 1]))) --end;
 
     const std::string value = xml.substr(begin, end - begin);
-    if (!startsWithIgnoreCase(value, "HTTP/")) return false;
+    if (!startsWithIgnoreCase(value, "HTTP/")) return -1;
     const size_t codeStart = value.find_first_of(" \t");
-    if (codeStart == std::string::npos) return false;
+    if (codeStart == std::string::npos) return -1;
     size_t codePosition = value.find_first_not_of(" \t", codeStart);
-    if (codePosition == std::string::npos || codePosition + 3 > value.size()) return false;
+    if (codePosition == std::string::npos || codePosition + 3 > value.size()) return -1;
     if (!isdigit(static_cast<unsigned char>(value[codePosition])) ||
         !isdigit(static_cast<unsigned char>(value[codePosition + 1])) ||
         !isdigit(static_cast<unsigned char>(value[codePosition + 2])) ||
         (codePosition + 3 < value.size() &&
          !isspace(static_cast<unsigned char>(value[codePosition + 3])))) {
-        return false;
+        return -1;
     }
-    const int code = (value[codePosition] - '0') * 100 +
+    return (value[codePosition] - '0') * 100 +
         (value[codePosition + 1] - '0') * 10 + value[codePosition + 2] - '0';
+}
+
+bool isSuccessCode(int code) {
     return code >= 200 && code < 300;
 }
 
-bool validatePropstat(const std::string& xml, const XmlElement& propstat,
-                      bool& containsCalendarData) {
-    containsCalendarData = false;
-    XmlElement calendarData;
-    bool found = false;
-    if (!findNextElement(xml, propstat.contentStart, propstat.contentEnd,
-                         "calendar-data", calendarData, found)) {
-        return false;
-    }
-    containsCalendarData = found;
-    if (!containsCalendarData) return true;
-
-    bool foundStatus = false;
-    size_t position = propstat.contentStart;
-    while (position < propstat.contentEnd) {
-        XmlElement status;
-        if (!findDirectChild(xml, position, propstat.contentEnd, "status", status, found)) {
-            return false;
-        }
-        if (!found) break;
-        foundStatus = true;
-        if (!isSuccessfulHttpStatus(xml, status)) return false;
-        position = status.end;
-    }
-    return foundStatus;
+// A resource or property that does not exist: there is nothing to load, and nothing is lost.
+bool isMissingCode(int code) {
+    return code == 404 || code == 410;
 }
 
-bool validateResponse(const std::string& xml, const XmlElement& response) {
-    bool hasSuccessfulCalendarData = false;
+enum class ResponseResult {
+    Loaded,
+    // The resource was removed.
+    Missing,
+    // No calendar data, e.g. the entry of the collection itself.
+    NoData,
+    // The server failed to return it (or truncated the results): the report is incomplete.
+    Failed,
+};
+
+ResponseResult parseResponseElement(const std::string& xml, const XmlElement& response,
+                                    std::vector<CalendarEvent>& events) {
+    bool found = false;
     size_t position = response.contentStart;
     while (position < response.contentEnd) {
-        XmlElement propstat;
-        bool found = false;
-        if (!findDirectChild(xml, position, response.contentEnd, "propstat",
-                             propstat, found)) {
-            return false;
-        }
-        if (!found) break;
-        bool containsCalendarData = false;
-        if (!validatePropstat(xml, propstat, containsCalendarData)) return false;
-        hasSuccessfulCalendarData = hasSuccessfulCalendarData || containsCalendarData;
-        position = propstat.end;
-    }
-
-    position = response.contentStart;
-    while (position < response.contentEnd) {
         XmlElement status;
-        bool found = false;
         if (!findDirectChild(xml, position, response.contentEnd, "status", status, found)) {
-            return false;
+            return ResponseResult::Failed;
         }
         if (!found) break;
-        if (!isSuccessfulHttpStatus(xml, status)) return false;
+        const int code = httpStatusCode(xml, status);
+        if (isMissingCode(code)) return ResponseResult::Missing;
+        if (!isSuccessCode(code)) return ResponseResult::Failed;
         position = status.end;
     }
-    return hasSuccessfulCalendarData;
-}
 
-bool validateCalendarResponseStatuses(const std::string& xml) {
-    XmlElement multistatus;
-    size_t position = 0;
-    XmlTag root;
-    bool found = false;
-    if (!nextXmlTag(xml, position, root, found) || !found || root.closing ||
-        root.localName != "multistatus") {
-        return false;
-    }
-    if (root.selfClosing) return true;
-    multistatus.name = root.name;
-    multistatus.start = root.start;
-    multistatus.contentStart = root.end;
-    if (!findElementEnd(xml, root, multistatus.contentEnd, multistatus.end)) return false;
-
-    position = multistatus.contentStart;
-    while (position < multistatus.contentEnd) {
-        XmlElement response;
-        if (!findDirectChild(xml, position, multistatus.contentEnd, "response",
-                             response, found)) {
-            return false;
+    ResponseResult result = ResponseResult::NoData;
+    position = response.contentStart;
+    while (position < response.contentEnd) {
+        XmlElement propstat;
+        if (!findDirectChild(xml, position, response.contentEnd, "propstat", propstat, found)) {
+            return ResponseResult::Failed;
         }
         if (!found) break;
-        if (!validateResponse(xml, response)) return false;
-        position = response.end;
+        position = propstat.end;
+
+        XmlElement calendarData;
+        if (!findNextElement(xml, propstat.contentStart, propstat.contentEnd,
+                             "calendar-data", calendarData, found)) {
+            return ResponseResult::Failed;
+        }
+        if (!found) continue;
+        XmlElement status;
+        if (!findDirectChild(xml, propstat.contentStart, propstat.contentEnd, "status", status, found) ||
+            !found) {
+            return ResponseResult::Failed;
+        }
+        const int code = httpStatusCode(xml, status);
+        // Servers list the properties that they don't have as empty elements in a 404 propstat.
+        if (isMissingCode(code)) continue;
+        if (!isSuccessCode(code)) return ResponseResult::Failed;
+        if (!calendarData.selfClosing) {
+            parseVEvents(decodeXml(xml.substr(
+                calendarData.contentStart,
+                calendarData.contentEnd - calendarData.contentStart)), events);
+        }
+        result = ResponseResult::Loaded;
     }
-    return true;
+    return result;
 }
 
 } // namespace
 
 bool calendarParseResponse(const std::string& xml,
                            std::vector<CalendarEvent>& events) {
-    if (!validateCalendarResponseStatuses(xml)) return false;
     size_t position = 0;
     XmlTag root;
     bool found = false;
@@ -1363,23 +1345,25 @@ bool calendarParseResponse(const std::string& xml,
     size_t rootContentEnd = 0;
     size_t rootEnd = 0;
     if (!findElementEnd(xml, root, rootContentEnd, rootEnd)) return false;
-    (void)rootEnd;
     position = root.end;
+    size_t loaded = 0;
+    size_t withoutData = 0;
     while (position < rootContentEnd) {
-        XmlElement calendarData;
-        if (!findNextElement(xml, position, rootContentEnd, "calendar-data",
-                             calendarData, found)) {
+        XmlElement response;
+        if (!findDirectChild(xml, position, rootContentEnd, "response", response, found)) {
             return false;
         }
         if (!found) break;
-        if (!calendarData.selfClosing) {
-            parseVEvents(decodeXml(xml.substr(
-                calendarData.contentStart,
-                calendarData.contentEnd - calendarData.contentStart)), events);
+        switch (parseResponseElement(xml, response, events)) {
+            case ResponseResult::Loaded: ++loaded; break;
+            case ResponseResult::NoData: ++withoutData; break;
+            case ResponseResult::Missing: break;
+            case ResponseResult::Failed: return false;
         }
-        position = calendarData.end;
+        position = response.end;
     }
-    return true;
+    // A reply with entries but no calendar data at all must not replace the cached events with nothing.
+    return loaded > 0 || withoutData == 0;
 }
 
 namespace {

@@ -26,8 +26,11 @@ msgstr "行程沿用上次結果"
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "應用程式儲存空間無法使用；無法儲存設定。"
 
-msgid "Back to month"
-msgstr "返回月檢視"
+msgid "Apr"
+msgstr "4月"
+
+msgid "Aug"
+msgstr "8月"
 
 msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
 msgstr "快取的行程未涵蓋目前 30 天。請同步更新。"
@@ -52,9 +55,6 @@ msgstr "行事曆"
 
 msgid "Calendar changed. Sync to load its events."
 msgstr "行事曆已變更。請同步以載入行程。"
-
-msgid "Calendar data unavailable. Sync to download the calendar."
-msgstr "沒有行事曆資料。請同步下載。"
 
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "行事曆已下載，但無法儲存本機快取。"
@@ -101,26 +101,56 @@ msgstr "無法讀取裝置時鐘。"
 msgid "Could not start the Agenda coverage timer."
 msgstr "無法啟動行程計時器。"
 
+msgid "Dec"
+msgstr "12月"
+
 msgid "Downloaded %zu calendar events."
 msgstr "已下載 %zu 個行程。"
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "請在設定中輸入有效的 HTTPS 行事曆網址。"
 
+msgid "Feb"
+msgstr "2月"
+
+msgid "Fri"
+msgstr "五"
+
 msgid "HTTPS calendar URL"
 msgstr "HTTPS 行事曆網址"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Jun"
+msgstr "6月"
 
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "已載入 %zu 個快取行程。同步以更新。"
 
+msgid "Mar"
+msgstr "3月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "Mon"
+msgstr "一"
+
 msgid "No events found in the next 30 days."
 msgstr "未來 30 天沒有行程。"
 
-msgid "No events found; some recurring events could not be expanded."
-msgstr "找不到行程；部分重複行程無法展開。"
+msgid "No events in the 30 days from this date."
+msgstr "自該日期起的30天內沒有行程。"
 
-msgid "No events scheduled for this day."
-msgstr "當天沒有行程。"
+msgid "Nov"
+msgstr "11月"
+
+msgid "Oct"
+msgstr "10月"
 
 msgid "Password"
 msgstr "密碼"
@@ -128,14 +158,17 @@ msgstr "密碼"
 msgid "Ready to sync the full calendar."
 msgstr "可以同步完整行事曆。"
 
+msgid "Sat"
+msgstr "六"
+
 msgid "Save"
 msgstr "儲存"
 
 msgid "Saved calendar cache is invalid; sync to refresh."
 msgstr "已儲存的快取無效；請同步更新。"
 
-msgid "Selected day"
-msgstr "所選日期"
+msgid "Sep"
+msgstr "9月"
 
 msgid "Set the device clock before syncing."
 msgstr "同步前請設定裝置時鐘。"
@@ -149,11 +182,17 @@ msgstr "部分快取行程無法計算，可能需要同步。"
 msgid "Some recurring events could not be expanded."
 msgstr "部分重複行程無法展開。"
 
+msgid "Sun"
+msgstr "日"
+
 msgid "Sync discarded because calendar settings changed."
 msgstr "行事曆設定已變更，本次同步已捨棄。"
 
 msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "同步失敗。請檢查 Wi-Fi、網址和 HTTPS 憑證。"
+
+msgid "Sync to view other dates."
+msgstr "同步後即可檢視其他日期。"
 
 msgid "Syncing CalDAV calendar..."
 msgstr "正在同步行事曆..."
@@ -167,8 +206,32 @@ msgstr "近期行程回應不完整或無效。"
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "此韌體不含 HTTPS 憑證包。"
 
+msgid "Thu"
+msgstr "四"
+
+msgid "Today, {date}"
+msgstr "今天，{date}"
+
+msgid "Tomorrow, {date}"
+msgstr "明天，{date}"
+
+msgid "Tue"
+msgstr "二"
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "請使用 CalDAV 行事曆集合網址。"
 
 msgid "Username"
 msgstr "使用者名稱"
+
+msgid "Wed"
+msgstr "三"
+
+msgid "all day"
+msgstr "全天"
+
+msgid "{month} {year}"
+msgstr "{year}年{month}"
+
+msgid "{weekday} {day} {month}"
+msgstr "{month}{day}日 週{weekday}"

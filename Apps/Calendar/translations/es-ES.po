@@ -26,8 +26,11 @@ msgstr "La agenda usa el informe anterior"
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "Sin almacenamiento; no se pueden guardar ajustes."
 
-msgid "Back to month"
-msgstr "Volver al mes"
+msgid "Apr"
+msgstr "abr"
+
+msgid "Aug"
+msgstr "ago"
 
 msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
 msgstr "La agenda guardada no cubre los próximos 30 días. Sincroniza."
@@ -52,9 +55,6 @@ msgstr "Calendario"
 
 msgid "Calendar changed. Sync to load its events."
 msgstr "Calendario cambiado. Sincroniza para cargar los eventos."
-
-msgid "Calendar data unavailable. Sync to download the calendar."
-msgstr "Sin datos. Sincroniza para descargar el calendario."
 
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "Calendario descargado, pero no se guardó la caché."
@@ -101,26 +101,56 @@ msgstr "No se pudo leer el reloj."
 msgid "Could not start the Agenda coverage timer."
 msgstr "No se pudo iniciar el temporizador de agenda."
 
+msgid "Dec"
+msgstr "dic"
+
 msgid "Downloaded %zu calendar events."
 msgstr "%zu eventos descargados."
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "Introduce en Ajustes una URL HTTPS de calendario válida."
 
+msgid "Feb"
+msgstr "feb"
+
+msgid "Fri"
+msgstr "vie"
+
 msgid "HTTPS calendar URL"
 msgstr "URL HTTPS del calendario"
+
+msgid "Jan"
+msgstr "ene"
+
+msgid "Jul"
+msgstr "jul"
+
+msgid "Jun"
+msgstr "jun"
 
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "%zu eventos en caché. Sincroniza para actualizar."
 
+msgid "Mar"
+msgstr "mar"
+
+msgid "May"
+msgstr "may"
+
+msgid "Mon"
+msgstr "lun"
+
 msgid "No events found in the next 30 days."
 msgstr "No hay eventos en los próximos 30 días."
 
-msgid "No events found; some recurring events could not be expanded."
-msgstr "Sin eventos; no se pudieron expandir algunos recurrentes."
+msgid "No events in the 30 days from this date."
+msgstr "No hay eventos en los 30 días desde esta fecha."
 
-msgid "No events scheduled for this day."
-msgstr "No hay eventos este día."
+msgid "Nov"
+msgstr "nov"
+
+msgid "Oct"
+msgstr "oct"
 
 msgid "Password"
 msgstr "Contraseña"
@@ -128,14 +158,17 @@ msgstr "Contraseña"
 msgid "Ready to sync the full calendar."
 msgstr "Listo para sincronizar el calendario."
 
+msgid "Sat"
+msgstr "sáb"
+
 msgid "Save"
 msgstr "Guardar"
 
 msgid "Saved calendar cache is invalid; sync to refresh."
 msgstr "La caché no es válida; sincroniza."
 
-msgid "Selected day"
-msgstr "Día seleccionado"
+msgid "Sep"
+msgstr "sep"
 
 msgid "Set the device clock before syncing."
 msgstr "Ajusta el reloj antes de sincronizar."
@@ -149,11 +182,17 @@ msgstr "Algunos eventos no se pueden calcular. Quizá haya que sincronizar."
 msgid "Some recurring events could not be expanded."
 msgstr "No se pudieron expandir algunos eventos recurrentes."
 
+msgid "Sun"
+msgstr "dom"
+
 msgid "Sync discarded because calendar settings changed."
 msgstr "Sincronización descartada: cambiaron los ajustes."
 
 msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "Error al sincronizar. Revisa Wi-Fi, URL y certificado."
+
+msgid "Sync to view other dates."
+msgstr "Sincroniza para ver otras fechas."
 
 msgid "Syncing CalDAV calendar..."
 msgstr "Sincronizando calendario..."
@@ -167,8 +206,32 @@ msgstr "La respuesta de próximos eventos no es válida."
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "Este firmware no incluye certificados HTTPS."
 
+msgid "Thu"
+msgstr "jue"
+
+msgid "Today, {date}"
+msgstr "Hoy, {date}"
+
+msgid "Tomorrow, {date}"
+msgstr "Mañana, {date}"
+
+msgid "Tue"
+msgstr "mar"
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "Usa la URL de tu calendario CalDAV."
 
 msgid "Username"
 msgstr "Usuario"
+
+msgid "Wed"
+msgstr "mié"
+
+msgid "all day"
+msgstr "todo el día"
+
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+msgid "{weekday} {day} {month}"
+msgstr "{weekday} {day} {month}"

@@ -1,15 +1,17 @@
 #include "CalendarApp.h"
 
+#include "DayButton.h"
+#include "EventList.h"
+#include "WeekStrip.h"
+
 #include <AppLocalisation.h>
 
 #include <app/event.h>
 #include <app/paths.h>
 #include <lvgl/lvgl.h>
+#include <lvgl/devices/indev.h>
 #include <lvgl/fonts.h>
 #include <lvgl/icons/shared.h>
-#include <lvgl/grid_navigation.h>
-#include <lvgl/theme.h>
-#include <lvgl/widgets/card.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/system_bars.h>
 #include <tactility/error.h>
@@ -18,9 +20,11 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <ctime>
 #include <cstring>
 #include <mutex>
+#include <string>
 #include <utility>
 
 namespace {
@@ -29,6 +33,11 @@ constexpr const char* APP_ID = "tactility.calendar";
 constexpr const char* SETTINGS_FILE = "settings.properties";
 constexpr uint32_t REQUEST_SAVE = 1U;
 constexpr uint32_t REQUEST_SYNC = 2U;
+// Screens of at least this size show the month next to the list.
+constexpr int32_t SPLIT_MIN_LONG_SIDE = 480;
+constexpr int32_t SPLIT_MIN_SHORT_SIDE = 270;
+// Horizontal movement on the week strip that counts as a swipe.
+constexpr int32_t SWIPE_DISTANCE = 40;
 
 bool getAppFilePath(const char* filename, char* path, size_t size) {
     return app_paths_get_user_data_path(APP_ID, filename, path, size) == ERROR_NONE;
@@ -55,29 +64,75 @@ void signalRequest(CalendarContext* context, uint32_t request) {
 }
 
 void invalidateCalendarData(CalendarContext* context);
+void refreshEventList(CalendarContext* context);
+
+CalendarDate selectedDate(const CalendarContext* context) {
+    return context->followToday ? context->shownToday : context->selectedDate;
+}
+
+bool hasFullCalendar(const CalendarContext* context) {
+    return context->fullCalendarAvailable &&
+        context->fullCalendarGeneration == context->settingsGeneration.load();
+}
+
+bool listVisible(const CalendarContext* context) {
+    return !context->settingsVisible && (context->splitLayout || context->page == CalendarPage::Agenda);
+}
+
+void setToolbarButton(lv_obj_t* button, bool visible) {
+    lv_obj_set_hidden(button, !visible);
+}
+
+void refreshToolbar(CalendarContext* context) {
+    if (context->toolbar == nullptr) return;
+    const bool content = !context->settingsVisible;
+    const bool monthPage = !context->splitLayout && context->page == CalendarPage::Month;
+    const bool monthShown = context->splitLayout || monthPage;
+    const CalendarDate today = context->shownToday;
+    const bool away = !context->followToday ||
+        (monthShown && (context->displayYear != today.year || context->displayMonth != today.month));
+
+    setToolbarButton(context->todayButton, content && away);
+    setToolbarButton(context->previousButton, content && monthShown);
+    setToolbarButton(context->nextButton, content && monthShown);
+    setToolbarButton(context->viewButton, content && !context->splitLayout);
+    lv_label_set_text(lv_obj_get_child(context->viewButton, 0),
+        monthPage ? LVGL_ICON_SHARED_LISTS : LVGL_ICON_SHARED_CALENDAR_MONTH);
+
+    std::string title = tr("Calendar");
+    if (content && monthShown) {
+        title = calendarMonthLabel(context->displayYear, context->displayMonth);
+    } else if (content && context->weekStrip != nullptr) {
+        const CalendarDate selected = selectedDate(context);
+        title = calendarMonthLabel(selected.year, selected.month);
+    }
+    // After the buttons, because the title takes the room that they leave.
+    lvgl_toolbar_set_title(context->toolbar, title.c_str());
+}
+
+void refreshVisibility(CalendarContext* context) {
+    if (context->contentPanel == nullptr || context->settingsPanel == nullptr) return;
+    lv_obj_set_hidden(context->contentPanel, context->settingsVisible);
+    lv_obj_set_hidden(context->settingsPanel, !context->settingsVisible);
+    if (!context->splitLayout) {
+        const bool monthPage = context->page == CalendarPage::Month;
+        lv_obj_set_hidden(context->monthGrid.panel, !monthPage);
+        lv_obj_set_hidden(context->agendaPanel, monthPage);
+        if (context->weekStrip != nullptr) lv_obj_set_hidden(context->weekStrip, monthPage);
+    }
+    refreshToolbar(context);
+}
+
+void focusContent(CalendarContext* context) {
+    lv_obj_t* focus = !context->splitLayout && context->page == CalendarPage::Month
+        ? context->monthGrid.days : context->agendaPanel;
+    if (focus != nullptr) lv_group_focus_obj(focus);
+}
 
 void showSettings(CalendarContext* context, bool visible) {
     context->settingsVisible = visible;
-    if (context->agendaPanel == nullptr || context->monthPanel == nullptr ||
-        context->selectedDayPanel == nullptr || context->settingsPanel == nullptr) return;
-    if (visible) {
-        lv_obj_set_hidden(context->agendaPanel, true);
-        lv_obj_set_hidden(context->monthPanel, true);
-        lv_obj_set_hidden(context->selectedDayPanel, true);
-        lv_obj_set_hidden(context->settingsPanel, false);
-    } else {
-        lv_obj_set_hidden(context->settingsPanel, true);
-        lv_obj_set_hidden(context->agendaPanel, context->page != CalendarPage::Agenda);
-        lv_obj_set_hidden(context->monthPanel,
-            context->page != CalendarPage::Month || context->dayAgendaVisible);
-        lv_obj_set_hidden(context->selectedDayPanel,
-            context->page != CalendarPage::Month || !context->dayAgendaVisible);
-    }
-    if (!visible) {
-        lv_obj_t* focus = context->page == CalendarPage::Agenda ? context->agendaPanel
-            : context->dayAgendaVisible ? context->selectedDayEvents : context->monthGrid;
-        if (focus != nullptr) lv_group_focus_obj(focus);
-    }
+    refreshVisibility(context);
+    if (!visible) focusContent(context);
 }
 
 void copySettingsFromWidgets(CalendarContext* context) {
@@ -140,9 +195,70 @@ void onSaveSettings(lv_event_t* event) {
     signalRequest(context, REQUEST_SAVE);
 }
 
-void refreshEventList(CalendarContext* context);
-void refreshMonth(CalendarContext* context);
-void refreshMonthAgenda(CalendarContext* context);
+void onDayClicked(lv_event_t* event);
+
+void refreshMonth(CalendarContext* context) {
+    if (context->monthGrid.days == nullptr) return;
+    // A hidden grid has no size: it is filled when it is shown.
+    if (!context->splitLayout && context->page != CalendarPage::Month) return;
+
+    std::vector<CalendarEvent> monthEvents;
+    if (hasFullCalendar(context)) {
+        calendarExpandEventsForMonth(context->events, context->displayYear,
+                                     context->displayMonth, monthEvents);
+    }
+    monthGridFill(context->monthGrid, context->displayYear, context->displayMonth, monthEvents,
+                  selectedDate(context), context->shownToday, onDayClicked, context);
+}
+
+void refreshWeekStrip(CalendarContext* context) {
+    if (context->weekStrip == nullptr) return;
+    const CalendarDate selected = selectedDate(context);
+    const CalendarDate monday = calendarAddDays(selected, -calendarWeekday(selected));
+    char start[11] {};
+    char end[11] {};
+    calendarDateKey(monday, start);
+    calendarDateKey(calendarAddDays(monday, 7), end);
+    std::vector<CalendarEvent> weekEvents;
+    if (hasFullCalendar(context)) {
+        calendarExpandEventsForDateRange(context->events, start, end, weekEvents);
+    }
+    weekStripFill(context->weekStrip, weekEvents, selected, context->shownToday);
+}
+
+void refreshAll(CalendarContext* context) {
+    refreshVisibility(context);
+    refreshMonth(context);
+    refreshWeekStrip(context);
+    refreshEventList(context);
+}
+
+// Updates the date of "today", and what follows it.
+bool updateToday(CalendarContext* context) {
+    const CalendarDate today = calendarToday();
+    if (today == context->shownToday) return false;
+    context->shownToday = today;
+    if (context->followToday) {
+        context->displayYear = today.year;
+        context->displayMonth = today.month;
+    }
+    return true;
+}
+
+// Selects a day without rebuilding the month grid, so that this can be called from a click on it.
+void selectDate(CalendarContext* context, const CalendarDate& date) {
+    context->followToday = date == context->shownToday;
+    context->selectedDate = date;
+    context->displayYear = date.year;
+    context->displayMonth = date.month;
+    if (context->monthGrid.days != nullptr) {
+        monthGridSelect(context->monthGrid, date, context->shownToday);
+    }
+    refreshWeekStrip(context);
+    refreshToolbar(context);
+    refreshEventList(context);
+    if (context->agendaPanel != nullptr) lv_obj_scroll_to_y(context->agendaPanel, 0, LV_ANIM_OFF);
+}
 
 void invalidateCalendarData(CalendarContext* context) {
     if (context->statusTimer != nullptr) {
@@ -163,38 +279,108 @@ void invalidateCalendarData(CalendarContext* context) {
         lv_obj_clear_flag(context->statusLabel, LV_OBJ_FLAG_HIDDEN);
     }
     refreshMonth(context);
-    refreshMonthAgenda(context);
+    refreshWeekStrip(context);
     refreshEventList(context);
 }
 
 void setCalendarPage(CalendarContext* context, CalendarPage page) {
     context->page = page;
-    context->dayAgendaVisible = false;
-    if (context->agendaPanel == nullptr || context->monthPanel == nullptr ||
-        context->selectedDayPanel == nullptr || context->settingsPanel == nullptr) return;
-    if (context->settingsVisible) {
-        showSettings(context, false);
-    }
-    lv_obj_set_hidden(context->agendaPanel, page != CalendarPage::Agenda);
-    lv_obj_set_hidden(context->monthPanel, page != CalendarPage::Month);
-    lv_obj_set_hidden(context->selectedDayPanel, true);
-    lv_obj_set_hidden(context->settingsPanel, true);
+    context->settingsVisible = false;
     if (page == CalendarPage::Month) {
-        refreshMonth(context);
-    } else {
-        refreshEventList(context);
+        const CalendarDate selected = selectedDate(context);
+        context->displayYear = selected.year;
+        context->displayMonth = selected.month;
     }
-    lv_group_focus_obj(page == CalendarPage::Month ? context->monthGrid : context->agendaPanel);
+    refreshAll(context);
+    focusContent(context);
+}
+
+void changeMonth(CalendarContext* context, int offset) {
+    const CalendarDate shown {context->displayYear, context->displayMonth, 1};
+    const CalendarDate target = calendarAddMonths(shown, offset);
+    if (target.year < 1000 || target.year > 9999) return;
+    if (context->splitLayout) {
+        // The list is next to the grid, so the selection moves along.
+        selectDate(context, calendarAddMonths(selectedDate(context), offset));
+    } else {
+        context->displayYear = target.year;
+        context->displayMonth = target.month;
+        refreshToolbar(context);
+    }
+    refreshMonth(context);
+}
+
+void onDayClicked(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    selectDate(context, dayButtonDate(lv_event_get_current_target_obj(event)));
+    if (!context->splitLayout && context->page == CalendarPage::Month) {
+        context->page = CalendarPage::Agenda;
+        refreshVisibility(context);
+        focusContent(context);
+    }
+}
+
+void onStripPressed(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    lv_indev_t* indev = lv_indev_active();
+    if (indev != nullptr) lv_indev_get_point(indev, &context->stripPressPoint);
+}
+
+// A day of the week strip was released: a horizontal swipe changes the week, anything else selects the day.
+void onStripClicked(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    lv_indev_t* indev = lv_indev_active();
+    if (indev != nullptr && lv_indev_get_type(indev) == LV_INDEV_TYPE_POINTER) {
+        lv_point_t point {};
+        lv_indev_get_point(indev, &point);
+        const int32_t distance = point.x - context->stripPressPoint.x;
+        if (std::abs(distance) >= SWIPE_DISTANCE) {
+            selectDate(context, calendarAddDays(selectedDate(context), distance < 0 ? 7 : -7));
+            return;
+        }
+    }
+    selectDate(context, dayButtonDate(lv_event_get_current_target_obj(event)));
+}
+
+void onToday(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    selectDate(context, context->shownToday);
+    refreshMonth(context);
+    // The button hides itself.
+    focusContent(context);
+}
+
+void onPreviousMonth(lv_event_t* event) {
+    changeMonth(static_cast<CalendarContext*>(lv_event_get_user_data(event)), -1);
+}
+
+void onNextMonth(lv_event_t* event) {
+    changeMonth(static_cast<CalendarContext*>(lv_event_get_user_data(event)), 1);
+}
+
+void onToggleView(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    setCalendarPage(context, context->page == CalendarPage::Month ? CalendarPage::Agenda : CalendarPage::Month);
 }
 
 void onPreviousPage(void* userData) {
     auto* context = static_cast<CalendarContext*>(userData);
-    setCalendarPage(context, CalendarPage::Month);
+    if (context->splitLayout) {
+        if (context->settingsVisible) showSettings(context, false);
+        changeMonth(context, -1);
+    } else {
+        setCalendarPage(context, CalendarPage::Month);
+    }
 }
 
 void onNextPage(void* userData) {
     auto* context = static_cast<CalendarContext*>(userData);
-    setCalendarPage(context, CalendarPage::Agenda);
+    if (context->splitLayout) {
+        if (context->settingsVisible) showSettings(context, false);
+        changeMonth(context, 1);
+    } else {
+        setCalendarPage(context, CalendarPage::Agenda);
+    }
 }
 
 void requestCalendarSync(CalendarContext* context) {
@@ -235,26 +421,19 @@ void createButton(lv_obj_t* parent, const char* text, lv_event_cb_t callback, Ca
     lv_label_set_text(label, text);
 }
 
-void makeArrowButtonCircular(lv_obj_t* button, lv_obj_t* label) {
-    lv_obj_update_layout(button);
-    const lv_coord_t diameter = std::max(lv_obj_get_width(button), lv_obj_get_height(button));
-    lv_obj_set_size(button, diameter, diameter);
-    lv_obj_center(label);
+lv_obj_t* addToolbarButton(lv_obj_t* toolbar, const char* icon, lv_event_cb_t callback, CalendarContext* context) {
+    lv_obj_t* button = lvgl_toolbar_add_text_button_action(toolbar, icon, callback, context);
+    lv_obj_set_style_text_font(button, lvgl_get_shared_icon_default_font(), 0);
+    return button;
 }
 
-void refreshEventList(CalendarContext* context) {
-    if (context->agendaPanel == nullptr) return;
-    for (uint32_t count = lv_obj_get_child_count(context->agendaPanel); count > 0; --count) {
-        lv_obj_delete(lv_obj_get_child(context->agendaPanel, static_cast<int32_t>(count - 1)));
-    }
-
+// The list from today: from the full calendar, or else from the cached upcoming report.
+void addUpcomingEvents(CalendarContext* context) {
     const bool covered =
         context->upcomingEventsGeneration == context->settingsGeneration.load() &&
         calendarUpcomingWindowCoversNow(context->upcomingWindowStart,
                                         context->upcomingWindowEnd);
-    context->agendaUsesLocalCalendar =
-        context->fullCalendarAvailable &&
-        context->fullCalendarGeneration == context->settingsGeneration.load();
+    context->agendaUsesLocalCalendar = hasFullCalendar(context);
     context->agendaCoverageExpired = !covered;
     context->agendaWindowStart = 0;
     context->agendaNextRefresh = 0;
@@ -263,10 +442,7 @@ void refreshEventList(CalendarContext* context) {
     if (context->agendaUsesLocalCalendar) {
         const int64_t now = static_cast<int64_t>(time(nullptr));
         if (now < 1735689600) {
-            lv_obj_t* unavailable = lv_label_create(context->agendaPanel);
-            lv_label_set_text(unavailable, tr("Set the device clock to view the Agenda."));
-            lv_obj_set_width(unavailable, LV_PCT(100));
-            lv_label_set_long_mode(unavailable, LV_LABEL_LONG_MODE_WRAP);
+            eventListAddMessage(context->agendaPanel, tr("Set the device clock to view the Agenda."));
             return;
         }
         context->agendaWindowStart = now;
@@ -277,58 +453,63 @@ void refreshEventList(CalendarContext* context) {
         if (!complete && covered) {
             context->agendaUsesLocalCalendar = false;
         } else if (!complete) {
-            lv_obj_t* warning = lv_label_create(context->agendaPanel);
-            lv_label_set_text(warning,
+            eventListAddMessage(context->agendaPanel,
                 tr("Some cached events cannot be calculated. Sync may be needed."));
-            lv_obj_set_width(warning, LV_PCT(100));
-            lv_label_set_long_mode(warning, LV_LABEL_LONG_MODE_WRAP);
         }
         if (context->agendaUsesLocalCalendar) shownEvents = &localEvents;
     } else if (!covered) {
-        lv_obj_t* unavailable = lv_label_create(context->agendaPanel);
-        lv_obj_set_width(unavailable, LV_PCT(100));
-        lv_label_set_long_mode(unavailable, LV_LABEL_LONG_MODE_WRAP);
-        lv_label_set_text(unavailable,
+        eventListAddMessage(context->agendaPanel,
             tr("Cached Agenda does not cover the current 30-day window. Sync to refresh."));
         return;
     }
 
     if (shownEvents->empty()) {
-        lv_obj_t* empty = lv_label_create(context->agendaPanel);
-        lv_label_set_text(empty, tr("No events found in the next 30 days."));
-        lv_obj_set_width(empty, LV_PCT(100));
-        lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
+        eventListAddMessage(context->agendaPanel, tr("No events found in the next 30 days."));
         return;
     }
+    eventListAddEvents(context->agendaPanel, *shownEvents, context->shownToday, context->shownToday);
+}
 
-    for (const CalendarEvent& event : *shownEvents) {
-        lv_obj_t* card = lvgl_card_create(context->agendaPanel);
-        lv_obj_set_width(card, LV_PCT(100));
-        lv_obj_set_height(card, LV_SIZE_CONTENT);
-        lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_style_pad_gap(card, 4, 0);
-        lv_obj_set_scrollable(card, false);
-        lv_obj_set_clickable(card, false);
+// The list from another day than today: only the full calendar has those.
+void addEventsFrom(CalendarContext* context, const CalendarDate& date) {
+    if (!hasFullCalendar(context)) {
+        eventListAddMessage(context->agendaPanel, tr("Sync to view other dates."));
+        return;
+    }
+    char start[11] {};
+    char end[11] {};
+    calendarDateKey(date, start);
+    calendarDateKey(calendarAddDays(date, 30), end);
+    std::vector<CalendarEvent> events;
+    const bool complete = calendarExpandEventsForDateRange(context->events, start, end, events);
+    if (!complete) {
+        eventListAddMessage(context->agendaPanel, tr("Some recurring events could not be expanded."));
+    }
+    if (events.empty()) {
+        eventListAddMessage(context->agendaPanel, tr("No events in the 30 days from this date."));
+        return;
+    }
+    eventListAddEvents(context->agendaPanel, events, date, context->shownToday);
+}
 
-        lv_obj_t* date = lv_label_create(card);
-        lv_label_set_text(date, event.start);
-        lv_obj_set_width(date, LV_PCT(100));
-        lv_label_set_long_mode(date, LV_LABEL_LONG_MODE_WRAP);
-        lv_obj_set_style_text_font(date, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
-
-        lv_obj_t* summary = lv_label_create(card);
-        lv_label_set_text(summary, event.summary);
-        lv_obj_set_width(summary, LV_PCT(100));
-        lv_label_set_long_mode(summary, LV_LABEL_LONG_MODE_WRAP);
+void refreshEventList(CalendarContext* context) {
+    if (context->agendaPanel == nullptr) return;
+    lv_obj_clean(context->agendaPanel);
+    if (context->followToday) {
+        addUpcomingEvents(context);
+    } else {
+        addEventsFrom(context, context->selectedDate);
     }
 }
 
 void onAgendaCoverageTimer(lv_timer_t* timer) {
     auto* context = static_cast<CalendarContext*>(lv_timer_get_user_data(timer));
-    if (context->agendaPanel == nullptr || context->page != CalendarPage::Agenda ||
-        context->dayAgendaVisible || context->settingsVisible) {
+    if (context->agendaPanel == nullptr) return;
+    if (updateToday(context)) {
+        refreshAll(context);
         return;
     }
+    if (!listVisible(context) || !context->followToday) return;
 
     const int64_t now = static_cast<int64_t>(time(nullptr));
     if (context->agendaUsesLocalCalendar) {
@@ -347,239 +528,6 @@ void onAgendaCoverageTimer(lv_timer_t* timer) {
     if (covered == context->agendaCoverageExpired) {
         refreshEventList(context);
     }
-}
-
-void onDayClicked(lv_event_t* event);
-
-void setDaySelectedStyle(lv_obj_t* day, bool selected) {
-    lv_obj_set_style_border_width(day, selected ? 2 : 0, LV_PART_MAIN);
-    lv_obj_set_style_border_color(day, lvgl_theme_is_mono()
-        ? lv_obj_get_style_text_color(lv_obj_get_parent(day), LV_PART_MAIN)
-        : lv_theme_get_color_secondary(day), LV_PART_MAIN);
-}
-
-void refreshMonth(CalendarContext* context) {
-    if (context->monthTitle == nullptr || context->monthGrid == nullptr) return;
-
-    tm monthStart {};
-    monthStart.tm_year = context->displayYear - 1900;
-    monthStart.tm_mon = context->displayMonth - 1;
-    monthStart.tm_mday = 1;
-    monthStart.tm_hour = 12;
-    monthStart.tm_isdst = -1;
-    mktime(&monthStart);
-
-    const time_t monthStartTime = mktime(&monthStart);
-    tm first = *localtime(&monthStartTime);
-    const int offset = (first.tm_wday + 6) % 7;
-    tm lastDay = monthStart;
-    lastDay.tm_mon = context->displayMonth;
-    lastDay.tm_mday = 0;
-    mktime(&lastDay);
-    const int daysInMonth = lastDay.tm_mday;
-
-    char title[32] {};
-    strftime(title, sizeof(title), "%B %Y", &monthStart);
-    lv_label_set_text(context->monthTitle, title);
-
-    std::vector<CalendarEvent> monthEvents;
-    if (context->fullCalendarAvailable &&
-        context->fullCalendarGeneration == context->settingsGeneration.load()) {
-        calendarExpandEventsForMonth(context->events, context->displayYear,
-                                     context->displayMonth, monthEvents);
-    }
-
-    lv_obj_clean(context->monthGrid);
-    lv_obj_set_flex_flow(context->monthGrid, LV_FLEX_FLOW_ROW_WRAP);
-    lv_obj_set_style_pad_all(context->monthGrid, 4, LV_PART_MAIN);
-    lv_obj_set_style_pad_gap(context->monthGrid, 2, LV_PART_MAIN);
-
-    for (int cell = 0; cell < 42; ++cell) {
-        const int dayNumber = cell - offset + 1;
-        if (dayNumber < 1 || dayNumber > daysInMonth) {
-            lv_obj_t* blank = lv_obj_create(context->monthGrid);
-            lv_obj_set_size(blank, LV_PCT(13), LV_PCT(15));
-            lv_obj_set_style_border_width(blank, 0, LV_PART_MAIN);
-            lv_obj_set_style_bg_opa(blank, LV_OPA_TRANSP, LV_PART_MAIN);
-            continue;
-        }
-
-        lv_obj_t* day = lv_button_create(context->monthGrid);
-        lv_obj_set_size(day, LV_PCT(13), LV_PCT(15));
-        lv_obj_set_flex_flow(day, LV_FLEX_FLOW_ROW);
-        lv_obj_set_flex_align(day, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_style_pad_gap(day, 2, LV_PART_MAIN);
-        lv_obj_set_style_pad_all(day, 2, LV_PART_MAIN);
-        lv_obj_set_style_border_width(day, 0, LV_PART_MAIN);
-        lv_obj_set_style_bg_opa(day, LV_OPA_TRANSP, LV_PART_MAIN);
-        lv_obj_set_scroll_on_focus(day, true);
-        lv_obj_set_user_data(day, reinterpret_cast<void*>(static_cast<intptr_t>(dayNumber)));
-        lv_obj_add_event_cb(day, onDayClicked, LV_EVENT_CLICKED, context);
-
-        lv_obj_t* number = lv_label_create(day);
-        char numberText[3] {};
-        snprintf(numberText, sizeof(numberText), "%d", dayNumber);
-        lv_label_set_text(number, numberText);
-        lv_obj_set_style_text_align(number, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-        const lv_color_t textColor = lv_obj_get_style_text_color(context->monthGrid, LV_PART_MAIN);
-        lv_obj_set_style_text_color(number, textColor, LV_PART_MAIN);
-
-        char dateText[11] {};
-        calendarFormatDateKey(dateText, sizeof(dateText),
-            context->displayYear, context->displayMonth, dayNumber);
-        bool hasEvent = false;
-        for (size_t i = 0; i < monthEvents.size() && !hasEvent; ++i) {
-            hasEvent = calendarEventOverlapsDay(monthEvents[i], dateText);
-        }
-        if (hasEvent) {
-            lv_obj_t* marker = lv_obj_create(day);
-            lv_obj_set_size(marker, 6, 6);
-            lv_obj_set_style_radius(marker, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-            lv_obj_set_style_border_width(marker, 0, LV_PART_MAIN);
-            lv_obj_set_style_bg_opa(marker, LV_OPA_COVER, LV_PART_MAIN);
-            lv_obj_set_style_bg_color(marker, lvgl_theme_is_mono()
-                ? textColor : lv_theme_get_color_secondary(marker), LV_PART_MAIN);
-        }
-        const bool selected = context->selectedYear == context->displayYear &&
-            context->selectedMonth == context->displayMonth &&
-            context->selectedDay == dayNumber;
-        setDaySelectedStyle(day, selected);
-    }
-}
-
-void refreshMonthAgenda(CalendarContext* context) {
-    if (context->selectedDayTitle == nullptr || context->selectedDayEvents == nullptr) return;
-
-    char dateText[11] {};
-    if (!calendarFormatDateKey(dateText, sizeof(dateText),
-            context->selectedYear, context->selectedMonth, context->selectedDay)) {
-        lv_label_set_text(context->selectedDayTitle, tr("Selected day"));
-        return;
-    }
-    lv_label_set_text(context->selectedDayTitle, dateText);
-
-    lv_obj_clean(context->selectedDayEvents);
-    if (!context->fullCalendarAvailable ||
-        context->fullCalendarGeneration != context->settingsGeneration.load()) {
-        lv_obj_t* unavailable = lv_label_create(context->selectedDayEvents);
-        lv_label_set_text(unavailable, tr("Calendar data unavailable. Sync to download the calendar."));
-        lv_obj_set_width(unavailable, LV_PCT(100));
-        lv_label_set_long_mode(unavailable, LV_LABEL_LONG_MODE_WRAP);
-        return;
-    }
-
-    std::vector<CalendarEvent> monthEvents;
-    const bool expansionComplete = calendarExpandEventsForMonth(
-        context->events, context->selectedYear, context->selectedMonth, monthEvents);
-    size_t shownCount = 0;
-    for (size_t i = 0; i < monthEvents.size(); ++i) {
-        if (calendarEventOverlapsDay(monthEvents[i], dateText)) {
-            ++shownCount;
-        }
-    }
-    if (shownCount == 0) {
-        lv_obj_t* empty = lv_label_create(context->selectedDayEvents);
-        lv_label_set_text(empty, expansionComplete
-            ? tr("No events scheduled for this day.")
-            : tr("No events found; some recurring events could not be expanded."));
-        lv_obj_set_width(empty, LV_PCT(100));
-        lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
-        return;
-    }
-
-    for (size_t i = 0; i < monthEvents.size(); ++i) {
-        const CalendarEvent& event = monthEvents[i];
-        if (!calendarEventOverlapsDay(event, dateText)) continue;
-
-        lv_obj_t* card = lvgl_card_create(context->selectedDayEvents);
-        lv_obj_set_width(card, LV_PCT(100));
-        lv_obj_set_height(card, LV_SIZE_CONTENT);
-        lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
-        lv_obj_set_style_pad_gap(card, 2, LV_PART_MAIN);
-        lv_obj_set_scrollable(card, false);
-        lv_obj_set_clickable(card, false);
-
-        lv_obj_t* time = lv_label_create(card);
-        lv_label_set_text(time, event.start + 11);
-        lv_obj_set_width(time, LV_PCT(100));
-        lv_obj_set_style_text_font(time, lvgl_get_text_font(FONT_SIZE_SMALL), LV_PART_MAIN);
-
-        lv_obj_t* summary = lv_label_create(card);
-        lv_label_set_text(summary, event.summary);
-        lv_obj_set_width(summary, LV_PCT(100));
-        lv_label_set_long_mode(summary, LV_LABEL_LONG_MODE_WRAP);
-    }
-    if (!expansionComplete) {
-        lv_obj_t* warning = lv_label_create(context->selectedDayEvents);
-        lv_label_set_text(warning, tr("Some recurring events could not be expanded."));
-        lv_obj_set_width(warning, LV_PCT(100));
-        lv_label_set_long_mode(warning, LV_LABEL_LONG_MODE_WRAP);
-    }
-}
-
-void onDayClicked(lv_event_t* event) {
-    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
-    lv_obj_t* target = lv_event_get_current_target_obj(event);
-    const int day = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(target)));
-    context->selectedYear = context->displayYear;
-    context->selectedMonth = context->displayMonth;
-    context->selectedDay = day;
-    context->dayAgendaVisible = true;
-    lv_obj_set_hidden(context->monthPanel, true);
-    lv_obj_set_hidden(context->selectedDayPanel, false);
-    const uint32_t childCount = lv_obj_get_child_count(context->monthGrid);
-    for (uint32_t i = 0; i < childCount; ++i) {
-        lv_obj_t* dayButton = lv_obj_get_child(context->monthGrid, static_cast<int32_t>(i));
-        const int dayNumber = static_cast<int>(reinterpret_cast<intptr_t>(lv_obj_get_user_data(dayButton)));
-        if (dayNumber > 0) {
-            setDaySelectedStyle(dayButton, dayNumber == day);
-        }
-    }
-    refreshMonthAgenda(context);
-    lv_group_focus_obj(context->selectedDayEvents);
-}
-
-void onBackToMonth(lv_event_t* event) {
-    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
-    context->dayAgendaVisible = false;
-    lv_obj_set_hidden(context->selectedDayPanel, true);
-    lv_obj_set_hidden(context->monthPanel, false);
-    lv_group_focus_obj(context->monthGrid);
-}
-
-void changeDisplayedMonth(CalendarContext* context, int offset) {
-    tm targetMonth {};
-    targetMonth.tm_year = context->displayYear - 1900;
-    targetMonth.tm_mon = context->displayMonth - 1 + offset;
-    targetMonth.tm_mday = 1;
-    targetMonth.tm_hour = 12;
-    targetMonth.tm_isdst = -1;
-    mktime(&targetMonth);
-
-    const int year = targetMonth.tm_year + 1900;
-    if (year < 1000 || year > 9999) return;
-
-    tm lastDay = targetMonth;
-    lastDay.tm_mon += 1;
-    lastDay.tm_mday = 0;
-    mktime(&lastDay);
-
-    context->displayYear = year;
-    context->displayMonth = targetMonth.tm_mon + 1;
-    context->selectedYear = context->displayYear;
-    context->selectedMonth = context->displayMonth;
-    context->selectedDay = std::max(1, std::min(context->selectedDay, lastDay.tm_mday));
-    refreshMonth(context);
-}
-
-void onPreviousMonth(lv_event_t* event) {
-    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
-    changeDisplayedMonth(context, -1);
-}
-
-void onNextMonth(lv_event_t* event) {
-    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
-    changeDisplayedMonth(context, 1);
 }
 
 void onStatusTimeout(lv_timer_t* timer) {
@@ -667,7 +615,7 @@ bool updateCalendarData(CalendarContext* context, uint32_t expectedGeneration,
         context->fullCalendarHasTiming = true;
         context->fullCalendarGeneration = expectedGeneration;
         refreshMonth(context);
-        refreshMonthAgenda(context);
+        refreshWeekStrip(context);
     }
     if (updateUpcoming) {
         context->upcomingEvents = std::move(upcomingEvents);
@@ -790,24 +738,27 @@ void calendarLoadCachedEvents(CalendarContext* context) {
 void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     auto* context = static_cast<CalendarContext*>(userData);
     const CalendarSyncSettings settingsSnapshot = getCalendarSyncSettings(context);
-    if (context->displayYear == 0) {
-        const time_t now = time(nullptr);
-        tm local {};
-        if (localtime_r(&now, &local) != nullptr) {
-            context->displayYear = local.tm_year + 1900;
-            context->displayMonth = local.tm_mon + 1;
-            context->selectedYear = context->displayYear;
-            context->selectedMonth = context->displayMonth;
-            context->selectedDay = local.tm_mday;
-        }
-    }
+    updateToday(context);
+
+    const int32_t width = lv_display_get_horizontal_resolution(nullptr);
+    const int32_t height = lv_display_get_vertical_resolution(nullptr);
+    context->splitLayout = std::max(width, height) >= SPLIT_MIN_LONG_SIDE &&
+        std::min(width, height) >= SPLIT_MIN_SHORT_SIDE;
+    const bool landscape = width > height;
+
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_gap(parent, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_border_width(parent, 0, LV_PART_MAIN);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Calendar"));
-    lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
-    lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onClose, context);
+    context->toolbar = lvgl_toolbar_create(parent, tr("Calendar"));
+    lv_obj_align(context->toolbar, LV_ALIGN_TOP_MID, 0, 0);
+    lvgl_toolbar_set_nav_action(context->toolbar, LV_SYMBOL_CLOSE, onClose, context);
+    context->todayButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CIRCLE, onToday, context);
+    context->previousButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_KEYBOARD_ARROW_LEFT, onPreviousMonth, context);
+    context->nextButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_KEYBOARD_ARROW_RIGHT, onNextMonth, context);
+    context->viewButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CALENDAR_MONTH, onToggleView, context);
+    addToolbarButton(context->toolbar, LVGL_ICON_SHARED_SETTINGS, onOpenSettings, context);
 
     context->statusLabel = lv_label_create(parent);
     lv_obj_set_width(context->statusLabel, LV_PCT(100));
@@ -819,122 +770,41 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     }
     if (context->statusShouldExpire) scheduleStatusTimeout(context);
 
-    lv_obj_t* settings = lvgl_toolbar_add_text_button_action(toolbar, LVGL_ICON_SHARED_SETTINGS, onOpenSettings, context);
-    lv_obj_set_style_text_font(settings, lvgl_get_shared_icon_default_font(), 0);
     system_bars_set_main_action(LVGL_ICON_SHARED_REFRESH, onSyncMainAction, context);
     system_bars_set_page_button_callbacks(onPreviousPage, onNextPage, context);
     system_bars_set_page_buttons_visible(true);
 
-    context->monthPanel = lv_obj_create(parent);
-    lv_obj_set_width(context->monthPanel, LV_PCT(100));
-    lv_obj_set_flex_grow(context->monthPanel, 1);
-    lv_obj_set_flex_flow(context->monthPanel, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(context->monthPanel, 8, LV_PART_MAIN);
-    lv_obj_set_style_pad_gap(context->monthPanel, 4, LV_PART_MAIN);
-    lv_obj_set_style_border_width(context->monthPanel, 0, LV_PART_MAIN);
+    context->contentPanel = lv_obj_create(parent);
+    lv_obj_remove_style_all(context->contentPanel);
+    lv_obj_set_width(context->contentPanel, LV_PCT(100));
+    lv_obj_set_flex_grow(context->contentPanel, 1);
+    lv_obj_set_flex_flow(context->contentPanel,
+        context->splitLayout && landscape ? LV_FLEX_FLOW_ROW : LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_scrollable(context->contentPanel, false);
 
-    lv_obj_t* monthNavigation = lv_obj_create(context->monthPanel);
-    lv_obj_set_width(monthNavigation, LV_PCT(100));
-    lv_obj_set_height(monthNavigation, LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(monthNavigation, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(monthNavigation, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(monthNavigation, 0, LV_PART_MAIN);
-    lv_obj_set_style_pad_gap(monthNavigation, 0, LV_PART_MAIN);
-    lv_obj_set_style_border_width(monthNavigation, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(monthNavigation, LV_OPA_TRANSP, LV_PART_MAIN);
-
-    lv_obj_t* previousSlot = lv_obj_create(monthNavigation);
-    lv_obj_set_size(previousSlot, LV_PCT(25), LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(previousSlot, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(previousSlot, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(previousSlot, 0, LV_PART_MAIN);
-    lv_obj_set_style_border_width(previousSlot, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(previousSlot, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_scrollable(previousSlot, false);
-
-    lv_obj_t* previousMonth = lv_button_create(previousSlot);
-    lv_obj_set_size(previousMonth, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_set_style_radius(previousMonth, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-    lv_obj_add_event_cb(previousMonth, onPreviousMonth, LV_EVENT_CLICKED, context);
-    lv_obj_t* previousLabel = lv_label_create(previousMonth);
-    lv_label_set_text(previousLabel, "<");
-    makeArrowButtonCircular(previousMonth, previousLabel);
-
-    context->monthTitle = lv_label_create(monthNavigation);
-    lv_obj_set_width(context->monthTitle, LV_PCT(50));
-    lv_obj_set_style_text_align(context->monthTitle, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
-    lv_obj_set_style_text_font(context->monthTitle, lvgl_get_text_font(FONT_SIZE_LARGE), LV_PART_MAIN);
-
-    lv_obj_t* nextSlot = lv_obj_create(monthNavigation);
-    lv_obj_set_size(nextSlot, LV_PCT(25), LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(nextSlot, LV_FLEX_FLOW_ROW);
-    lv_obj_set_flex_align(nextSlot, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_all(nextSlot, 0, LV_PART_MAIN);
-    lv_obj_set_style_border_width(nextSlot, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(nextSlot, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_scrollable(nextSlot, false);
-
-    lv_obj_t* nextMonth = lv_button_create(nextSlot);
-    lv_obj_set_size(nextMonth, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
-    lv_obj_set_style_radius(nextMonth, LV_RADIUS_CIRCLE, LV_PART_MAIN);
-    lv_obj_add_event_cb(nextMonth, onNextMonth, LV_EVENT_CLICKED, context);
-    lv_obj_t* nextLabel = lv_label_create(nextMonth);
-    lv_label_set_text(nextLabel, ">");
-    makeArrowButtonCircular(nextMonth, nextLabel);
-
-    context->monthGrid = lv_obj_create(context->monthPanel);
-    lv_obj_set_width(context->monthGrid, LV_PCT(100));
-    lv_obj_set_flex_grow(context->monthGrid, 1);
-    lv_obj_set_style_border_width(context->monthGrid, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_opa(context->monthGrid, LV_OPA_TRANSP, LV_PART_MAIN);
-    lv_obj_set_scrollbar_mode(context->monthGrid, LV_SCROLLBAR_MODE_OFF);
-    lvgl_grid_navigation_add(context->monthGrid);
-
-    lv_obj_set_hidden(context->monthPanel, true);
-    refreshMonth(context);
-
-    context->selectedDayPanel = lv_obj_create(parent);
-    lv_obj_set_width(context->selectedDayPanel, LV_PCT(100));
-    lv_obj_set_flex_grow(context->selectedDayPanel, 1);
-    lv_obj_set_flex_flow(context->selectedDayPanel, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(context->selectedDayPanel, 8, LV_PART_MAIN);
-    lv_obj_set_style_pad_gap(context->selectedDayPanel, 8, LV_PART_MAIN);
-    lv_obj_set_style_border_width(context->selectedDayPanel, 0, LV_PART_MAIN);
-    createButton(context->selectedDayPanel, tr("Back to month"), onBackToMonth, context);
-
-    context->selectedDayTitle = lv_label_create(context->selectedDayPanel);
-    lv_obj_set_width(context->selectedDayTitle, LV_PCT(100));
-    lv_obj_set_style_text_font(context->selectedDayTitle, lvgl_get_text_font(FONT_SIZE_LARGE), LV_PART_MAIN);
-
-    context->selectedDayEvents = lv_obj_create(context->selectedDayPanel);
-    lv_obj_set_width(context->selectedDayEvents, LV_PCT(100));
-    lv_obj_set_flex_grow(context->selectedDayEvents, 1);
-    lv_obj_set_flex_flow(context->selectedDayEvents, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(context->selectedDayEvents, 4, LV_PART_MAIN);
-    lv_obj_set_style_pad_gap(context->selectedDayEvents, 4, LV_PART_MAIN);
-    lv_obj_set_style_border_width(context->selectedDayEvents, 0, LV_PART_MAIN);
-    lv_obj_set_scroll_dir(context->selectedDayEvents, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(context->selectedDayEvents, LV_SCROLLBAR_MODE_AUTO);
-    if (lv_group_t* group = lv_group_get_default()) {
-        lv_group_add_obj(group, context->selectedDayEvents);
-    }
-    lv_obj_set_hidden(context->selectedDayPanel, true);
-    refreshMonthAgenda(context);
-
-    context->agendaPanel = lv_obj_create(parent);
-    lv_obj_set_width(context->agendaPanel, LV_PCT(100));
-    lv_obj_set_flex_grow(context->agendaPanel, 1);
-    lv_obj_set_flex_flow(context->agendaPanel, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_style_pad_all(context->agendaPanel, 8, 0);
-    lv_obj_set_style_pad_gap(context->agendaPanel, 8, 0);
-    lv_obj_set_style_border_width(context->agendaPanel, 0, LV_PART_MAIN);
-    lv_obj_set_scroll_dir(context->agendaPanel, LV_DIR_VER);
-    lv_obj_set_scrollbar_mode(context->agendaPanel, LV_SCROLLBAR_MODE_AUTO);
-    if (lv_group_t* group = lv_group_get_default()) {
-        lv_group_add_obj(group, context->agendaPanel);
+    if (context->splitLayout) {
+        context->monthGrid = monthGridCreate(context->contentPanel);
+        context->agendaPanel = eventListCreate(context->contentPanel);
+        if (landscape) {
+            lv_obj_set_size(context->monthGrid.panel, LV_PCT(55), LV_PCT(100));
+            lv_obj_set_height(context->agendaPanel, LV_PCT(100));
+        } else {
+            lv_obj_set_size(context->monthGrid.panel, LV_PCT(100), LV_PCT(45));
+            lv_obj_set_width(context->agendaPanel, LV_PCT(100));
+        }
+        lv_obj_set_flex_grow(context->agendaPanel, 1);
+    } else {
+        if (lvgl_indev_exists(LV_INDEV_TYPE_POINTER)) {
+            context->weekStrip = weekStripCreate(context->contentPanel, onStripPressed, onStripClicked, context);
+        }
+        context->agendaPanel = eventListCreate(context->contentPanel);
+        lv_obj_set_width(context->agendaPanel, LV_PCT(100));
+        lv_obj_set_flex_grow(context->agendaPanel, 1);
+        context->monthGrid = monthGridCreate(context->contentPanel);
+        lv_obj_set_width(context->monthGrid.panel, LV_PCT(100));
+        lv_obj_set_flex_grow(context->monthGrid.panel, 1);
     }
 
-    refreshEventList(context);
     context->agendaCoverageTimer = lv_timer_create(onAgendaCoverageTimer, 60000, context);
     if (context->agendaCoverageTimer == nullptr) {
         setStatus(context, tr("Could not start the Agenda coverage timer."));
@@ -963,8 +833,8 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
 
     createButton(context->settingsPanel, tr("Save"), onSaveSettings, context);
     createButton(context->settingsPanel, tr("Cancel"), onCancelSettings, context);
-    showSettings(context, context->settingsVisible);
-    setCalendarPage(context, context->page);
+    refreshAll(context);
+    if (!context->settingsVisible) focusContent(context);
 }
 
 void calendarDestroyWidgets(void* userData) {
@@ -981,13 +851,15 @@ void calendarDestroyWidgets(void* userData) {
     system_bars_set_main_action(nullptr, nullptr, nullptr);
     system_bars_set_page_button_callbacks(nullptr, nullptr, nullptr);
     system_bars_set_page_buttons_visible(false);
+    context->toolbar = nullptr;
+    context->todayButton = nullptr;
+    context->previousButton = nullptr;
+    context->nextButton = nullptr;
+    context->viewButton = nullptr;
+    context->contentPanel = nullptr;
     context->agendaPanel = nullptr;
-    context->monthPanel = nullptr;
-    context->monthTitle = nullptr;
-    context->monthGrid = nullptr;
-    context->selectedDayPanel = nullptr;
-    context->selectedDayTitle = nullptr;
-    context->selectedDayEvents = nullptr;
+    context->weekStrip = nullptr;
+    context->monthGrid = {};
     context->settingsPanel = nullptr;
     context->statusLabel = nullptr;
     context->urlInput = nullptr;

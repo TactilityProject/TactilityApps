@@ -3,7 +3,9 @@
 #include <app/instance.h>
 
 #include <AppLocalisation.h>
+#include "CalendarDate.h"
 #include "CalendarSync.h"
+#include "MonthGrid.h"
 #include <lvgl.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <tactility/concurrent/task_event_group.h>
@@ -44,20 +46,25 @@ struct CalendarContext {
     bool statusShouldExpire = false;
 
     bool settingsVisible = false;
-    bool dayAgendaVisible = false;
+    bool splitLayout = false;
+    // Ignored by the split layout, which shows both.
     CalendarPage page = CalendarPage::Agenda;
-    int selectedYear = 0;
-    int selectedMonth = 0;
-    int selectedDay = 0;
+    // While true, the selection is today, also after midnight. selectedDate is used otherwise.
+    bool followToday = true;
+    CalendarDate selectedDate {};
+    CalendarDate shownToday {};
     int displayYear = 0;
     int displayMonth = 0;
+    lv_obj_t* toolbar = nullptr;
+    lv_obj_t* todayButton = nullptr;
+    lv_obj_t* previousButton = nullptr;
+    lv_obj_t* nextButton = nullptr;
+    lv_obj_t* viewButton = nullptr;
+    lv_obj_t* contentPanel = nullptr;
     lv_obj_t* agendaPanel = nullptr;
-    lv_obj_t* monthPanel = nullptr;
-    lv_obj_t* monthTitle = nullptr;
-    lv_obj_t* monthGrid = nullptr;
-    lv_obj_t* selectedDayPanel = nullptr;
-    lv_obj_t* selectedDayTitle = nullptr;
-    lv_obj_t* selectedDayEvents = nullptr;
+    lv_obj_t* weekStrip = nullptr;
+    MonthGrid monthGrid {};
+    lv_point_t stripPressPoint {};
     lv_obj_t* settingsPanel = nullptr;
     lv_obj_t* statusLabel = nullptr;
     lv_timer_t* statusTimer = nullptr;
