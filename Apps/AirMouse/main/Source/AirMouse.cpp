@@ -716,7 +716,7 @@ bool airMouseInitBt(Context* ctx) {
     loadSettings(ctx);
     discoverImu(ctx);
     if (!ctx->imuDevice && !ctx->extI2cCtrl) {
-        LOG_W(TAG, tr("No IMU found"));
+        LOG_W(TAG, "No IMU found");
     }
 
     // ble0 is started for the process lifetime once enabled in the devicetree - just look it up,

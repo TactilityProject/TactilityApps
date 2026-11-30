@@ -126,7 +126,7 @@ struct GameTaskParams {
 static void runGame(GameTaskParams& params) {
     DisplayOutput output;
     if (!output.init(params.display, params.screen)) {
-        params.error = tr("Could not set up the display. It may be unsupported, or memory is low.");
+        params.error = tr_noop("Could not set up the display. It may be unsupported, or memory is low.");
         output.shutdown();
         return;
     }
@@ -235,7 +235,7 @@ int main(int argc, char* argv[]) {
         vTaskDelete(task);
 #endif
     } else {
-        params.error = tr("Not enough memory to start the game.");
+        params.error = tr_noop("Not enough memory to start the game.");
     }
     vSemaphoreDelete(params.done);
     device_put(display);
@@ -245,7 +245,7 @@ int main(int argc, char* argv[]) {
     }
     if (!params.error.empty()) {
         LOG_E(TAG, "%s", params.error.c_str());
-        showErrorAndWait(appInstanceId, params.error.c_str());
+        showErrorAndWait(appInstanceId, tr(params.error.c_str()));
     }
     return 0;
 }
