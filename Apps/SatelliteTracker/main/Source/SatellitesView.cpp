@@ -1,5 +1,6 @@
 #include "SatelliteTracker.h"
 
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 
 #include <cstdio>
@@ -239,6 +240,7 @@ void satellitesViewCreate(Context* ctx) {
         ctx->rowActions.push_back(RowAction { ctx, i, label });
         addButton(row, LV_SYMBOL_EDIT, onRenameClicked, &ctx->rowActions.back());
         addButton(row, LV_SYMBOL_TRASH, onRemoveClicked, &ctx->rowActions.back());
+        lvgl_grid_navigation_add(row);
     }
 
     lv_obj_t* buttons = lv_obj_create(ctx->content);
@@ -249,6 +251,7 @@ void satellitesViewCreate(Context* ctx) {
     lv_obj_set_style_pad_row(buttons, 4, 0);
     addButton(buttons, LV_SYMBOL_LIST " Add from group", onAddFromGroupClicked, ctx);
     addButton(buttons, LV_SYMBOL_DIRECTORY " Search", onSearchClicked, ctx);
+    lvgl_grid_navigation_add(buttons);
 
     if (ctx->statusText[0] != '\0') {
         addMessage(ctx, ctx->content, ctx->statusText);
@@ -384,4 +387,5 @@ void renameViewCreate(Context* ctx) {
     lv_obj_set_style_pad_column(buttons, 8, 0);
     addButton(buttons, LV_SYMBOL_OK " Save", onRenameSave, ctx);
     if (entry.hasOrbit) addButton(buttons, LV_SYMBOL_REFRESH " Automatic", onRenameAuto, ctx);
+    lvgl_grid_navigation_add(buttons);
 }

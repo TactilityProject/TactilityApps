@@ -7,6 +7,7 @@
 
 #include <app/event.h>
 
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 #include <lvgl/widgets/card.h>
 #include <lvgl/widgets/chip.h>
@@ -496,6 +497,9 @@ void createReadout(Context* ctx, lv_obj_t* parent, int32_t gap) {
     lv_obj_set_style_text_opa(ctx->statusLabel, LV_OPA_70, 0);
 
     createStepButton(ctx, row, LV_SYMBOL_PLUS, onHigher);
+    lv_obj_set_style_outline_width(texts, 2, LV_STATE_FOCUS_KEY);
+    lv_obj_set_style_outline_color(texts, lv_theme_get_color_primary(texts), LV_STATE_FOCUS_KEY);
+    lvgl_grid_navigation_add(row);
 }
 
 lv_obj_t* createSlider(Context* ctx, lv_obj_t* parent, int32_t min, int32_t max, lv_event_cb_t callback) {
@@ -543,6 +547,7 @@ void createWaveforms(Context* ctx, lv_obj_t* parent, int32_t gap) {
     for (uint32_t i = 0; i < TONE_WAVEFORM_COUNT; i++) {
         ctx->waveformChips[i] = createChip(ctx, row, tr(WAVEFORM_NAMES[i]), i, onWaveformPressed);
     }
+    lvgl_grid_navigation_add(row);
     if (isWrapped(ctx, row)) {
         lv_obj_set_style_pad_column(row, 2, 0);
         for (auto* chip : ctx->waveformChips) {
@@ -563,6 +568,7 @@ lv_obj_t* createPresets(Context* ctx, lv_obj_t* parent, int32_t gap) {
             lv_obj_set_flex_grow(ctx->presetChips[j], 1);
         }
         fitGrowingChips(row, &ctx->presetChips[i], 4, gap);
+        lvgl_grid_navigation_add(row);
     }
     return card;
 }
@@ -576,6 +582,7 @@ void createSweep(Context* ctx, lv_obj_t* parent, int32_t gap) {
     lv_obj_set_flex_grow(ctx->sweepChip, 1);
     lv_obj_t* modeChips[] = { ctx->fixedChip, ctx->sweepChip };
     fitGrowingChips(modes, modeChips, 2, gap);
+    lvgl_grid_navigation_add(modes);
 
     for (uint32_t i = 0; i < 3; i++) {
         auto* row = createBox(card, LV_FLEX_FLOW_ROW, gap + 8);

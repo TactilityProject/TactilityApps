@@ -496,6 +496,7 @@ static void createTimeline(Context* ctx) {
     auto* interval = lv_button_create(tools);
     lv_obj_add_event_cb(interval, onIntervalPressed, LV_EVENT_SHORT_CLICKED, ctx);
     ctx->intervalLabel = lv_label_create(interval);
+    lvgl_grid_navigation_add(tools);
 
     ctx->spanLabel = lv_label_create(tools);
     lv_obj_set_style_text_font(ctx->spanLabel, lvgl_get_text_font(FONT_SIZE_SMALL), 0);

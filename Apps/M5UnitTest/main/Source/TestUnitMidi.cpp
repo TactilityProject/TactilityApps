@@ -3,6 +3,7 @@
 #include "GroveLookup.h"
 #include "UiScale.h"
 #include <tactility/device.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 
 namespace {
@@ -125,6 +126,7 @@ void testUnitMidiStart(TestUnitMidi* self, lv_obj_t* parent, Context* app) {
         lv_obj_add_event_cb(bUp, up, LV_EVENT_CLICKED, self);
         lv_obj_t* lU = lv_label_create(bUp); lv_label_set_text(lU, "+");
         lv_obj_set_style_text_font(lU, fntS, 0);
+        lvgl_grid_navigation_add(row);
     };
     makeAdjRow("Channel:", onChDown, onChUp);
     makeAdjRow("Program:", onProgDown, onProgUp);
@@ -150,6 +152,7 @@ void testUnitMidiStart(TestUnitMidi* self, lv_obj_t* parent, Context* app) {
     lv_obj_add_event_cb(btnOff, onNoteOffClicked, LV_EVENT_CLICKED, self);
     lv_obj_t* lOff = lv_label_create(btnOff); lv_label_set_text(lOff, "Note Off");
     lv_obj_set_style_text_font(lOff, fntS, 0);
+    lvgl_grid_navigation_add(noteRow);
 
     Device* uart = findGroveUartDevice();
     if (!uart || !device_is_ready(uart) || !self->unit_.begin(uart)) {

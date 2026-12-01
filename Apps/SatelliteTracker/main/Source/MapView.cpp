@@ -267,6 +267,15 @@ bool prepareRenderer(Context* ctx, int width, int height) {
     return ctx->renderer.setup(width, height, format, ctx->grayscale ? map::grayTheme() : map::colorTheme());
 }
 
+/** The legend can have columns, so left and right step through it like up and down do */
+void onLegendKey(lv_event_t* event) {
+    lv_group_t* group = lv_obj_get_group(lv_event_get_current_target_obj(event));
+    if (group == nullptr) return;
+    const uint32_t key = lv_event_get_key(event);
+    if (key == LV_KEY_RIGHT) lv_group_focus_next(group);
+    else if (key == LV_KEY_LEFT) lv_group_focus_prev(group);
+}
+
 void createLegendRow(Context* ctx, lv_obj_t* parent, int index, int x, int y, int width, int height, const lv_font_t* font) {
     MapWidgets& w = ctx->mapWidgets;
     const TrackedSatellite& entry = ctx->model.at(index);
@@ -294,6 +303,7 @@ void createLegendRow(Context* ctx, lv_obj_t* parent, int index, int x, int y, in
     legendClicks[index] = LegendClick { ctx, index };
     lv_obj_add_event_cb(row, onLegendClicked, LV_EVENT_CLICKED, &legendClicks[index]);
     lv_obj_add_event_cb(row, onLegendDraw, LV_EVENT_DRAW_POST, &legendClicks[index]);
+    lv_obj_add_event_cb(row, onLegendKey, LV_EVENT_KEY, nullptr);
 
     createMarkerImage(ctx, row, entry.slot);
 

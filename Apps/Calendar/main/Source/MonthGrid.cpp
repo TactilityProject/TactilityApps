@@ -62,7 +62,9 @@ void monthGridFill(const MonthGrid& grid, int year, int month, const std::vector
 
     const int offset = calendarWeekday({year, month, 1});
     const int dayCount = calendarDaysInMonth(year, month);
-    lv_obj_t* focus = nullptr;
+    // A refresh must not take the focus away, e.g. from the toolbar's month buttons
+    lv_group_t* group = lv_obj_get_group(grid.days);
+    const bool focused = group != nullptr && lv_group_get_focused(group) == grid.days;
     for (int cell = 0; cell < offset + dayCount; ++cell) {
         const int day = cell - offset + 1;
         if (day < 1) {
@@ -79,7 +81,18 @@ void monthGridFill(const MonthGrid& grid, int year, int month, const std::vector
         const CalendarDate date {year, month, day};
         dayButtonSet(button, date, text, events, compact);
         dayButtonSetState(button, selected, today);
-        if (date == selected || focus == nullptr) focus = button;
+    }
+    if (focused) monthGridFocusSelected(grid, selected);
+}
+
+void monthGridFocusSelected(const MonthGrid& grid, const CalendarDate& selected) {
+    lv_obj_t* focus = nullptr;
+    const uint32_t count = lv_obj_get_child_count(grid.days);
+    for (uint32_t i = 0; i < count; ++i) {
+        lv_obj_t* child = lv_obj_get_child(grid.days, static_cast<int32_t>(i));
+        // Blank cells have no children.
+        if (lv_obj_get_child_count(child) == 0) continue;
+        if (focus == nullptr || dayButtonDate(child) == selected) focus = child;
     }
     if (focus != nullptr) lvgl_grid_navigation_focus_without_touch(grid.days, focus);
 }

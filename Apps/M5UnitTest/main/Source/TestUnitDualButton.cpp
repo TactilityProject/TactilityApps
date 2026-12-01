@@ -2,6 +2,7 @@
 #include "M5UnitTest.h"
 #include "UiScale.h"
 #include <tactility/device.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <lvgl/fonts.h>
 
@@ -69,6 +70,8 @@ lv_obj_t* makePinRow(lv_obj_t* parent, const char* label,
     lv_obj_set_width(valLbl, valW);
     lv_obj_set_style_text_align(valLbl, LV_TEXT_ALIGN_CENTER, 0);
     *outLbl = valLbl;
+
+    lvgl_grid_navigation_add(row);
 
     lv_obj_t* btnPlus = lv_button_create(row);
     lv_obj_set_size(btnPlus, btnSz, btnSz);

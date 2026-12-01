@@ -3,6 +3,7 @@
 #include "GroveLookup.h"
 #include "UiScale.h"
 #include <tactility/device.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 #include <esp_log.h>
 
@@ -151,6 +152,7 @@ void testUnitLcdStart(TestUnitLcd* self, lv_obj_t* parent, Context* app) {
     lv_obj_t* lBlue = lv_label_create(btnBlue);
     lv_label_set_text(lBlue, "Fill Blue");
     lv_obj_set_style_text_font(lBlue, fnt, 0);
+    lvgl_grid_navigation_add(fillRow);
 
     // Text test button
     lv_obj_t* btnText = lv_button_create(cont);

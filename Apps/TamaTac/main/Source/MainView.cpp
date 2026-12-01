@@ -459,6 +459,14 @@ void mainViewRefitToFill(Context* ctx) {
 // across in one row, or 2+2 in two rows. Reparents only on mode change -
 // re-setting the same parent would reshuffle the order. contW <= 0 means
 // percent mode (small/medium/large tiers): full-width single row.
+static void onActionKey(lv_event_t* event) {
+    lv_group_t* group = lv_obj_get_group(lv_event_get_current_target_obj(event));
+    if (group == nullptr) return;
+    const uint32_t key = lv_event_get_key(event);
+    if (key == LV_KEY_RIGHT) lv_group_focus_next(group);
+    else if (key == LV_KEY_LEFT) lv_group_focus_prev(group);
+}
+
 void mainViewPlaceButtons(Context* ctx, bool twoRows, int bw, int contW) {
     MainViewState* state = &ctx->mainView;
     if (!state->btnRowTop || !state->btnRowBottom || !state->btnContainer ||
@@ -949,6 +957,8 @@ void mainViewCreateWidgets(lv_obj_t* parentWidget, Context* ctx) {
         }
 
         lv_obj_add_event_cb(*btn, callback, LV_EVENT_CLICKED, ctx);
+        // The buttons move between two rows with the layout, so they stay separate widgets in the group
+        lv_obj_add_event_cb(*btn, onActionKey, LV_EVENT_KEY, nullptr);
     };
 
     createActionBtn(&state->feedBtn, "Feed", ICON_FEED, 7, onFeedClicked);

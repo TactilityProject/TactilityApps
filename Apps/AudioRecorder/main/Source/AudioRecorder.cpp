@@ -2,6 +2,7 @@
 
 #include <AppLocalisation.h>
 
+#include <lvgl/grid_navigation.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <app/paths.h>
@@ -370,6 +371,7 @@ void addPlayerPanel(Context* ctx, lv_obj_t* list, const RecordingItem& item) {
     lv_obj_set_style_text_font(stop_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
     lv_label_set_text(stop_label, (std::string(LV_SYMBOL_STOP "  ") + tr("Stop")).c_str());
     lv_obj_center(stop_label);
+    lvgl_grid_navigation_add(controls);
 }
 
 void buildListCard(Context* ctx, lv_obj_t* parent) {

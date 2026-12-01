@@ -2,6 +2,7 @@
 
 #include <AppLocalisation.h>
 
+#include <lvgl/grid_navigation.h>
 #include <lvgl/lvgl.h>
 
 namespace {
@@ -80,4 +81,5 @@ void mainViewCreate(Context* ctx) {
 
     ctx->leftClickBtn  = createClickPad(row, tr("Left"), onLeftPressed, onLeftReleased, ctx);
     ctx->rightClickBtn = createClickPad(row, tr("Right"), onRightPressed, onRightReleased, ctx);
+    lvgl_grid_navigation_add(row);
 }

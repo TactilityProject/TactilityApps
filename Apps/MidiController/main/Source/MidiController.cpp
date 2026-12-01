@@ -1,6 +1,7 @@
 #include "MidiController.h"
 #include "LcdDisplay.h"
 
+#include <lvgl/grid_navigation.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl/icons/shared.h>
 #include <lvgl/lvgl.h>
@@ -410,6 +411,8 @@ lv_obj_t* MidiController::buildTransportSelectOverlay(lv_obj_t* parent) {
         mcLabel(card, spec.subtitle, fontSmall, MC_LABEL());
         if (selected) mcLabel(card, "CURRENT", fontSmall, MC_PRIMARY());
     }
+    lv_obj_set_style_outline_width(row, 0, LV_STATE_FOCUS_KEY);
+    lvgl_grid_navigation_add(row);
 
     if (currentViewRoot_ != nullptr) {
         mcLabel(root, "The toolbar switch starts and stops sending.", fontSmall, MC_LABEL());
@@ -740,6 +743,9 @@ void MidiController::buildHomeView(lv_obj_t* parent) {
         lv_obj_set_style_bg_opa(rowObj, LV_OPA_COVER, 0);
         lv_obj_set_style_pad_gap(rowObj, gap, 0);
         lv_obj_set_style_pad_all(rowObj, 0, 0);
+
+        lv_obj_set_style_outline_width(rowObj, 0, LV_STATE_FOCUS_KEY);
+        lvgl_grid_navigation_add(rowObj);
 
         for (int col = 0; col < 5; col++) {
             int i = row * 5 + col;

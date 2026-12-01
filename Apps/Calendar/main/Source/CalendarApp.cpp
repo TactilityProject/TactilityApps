@@ -139,7 +139,9 @@ void refreshVisibility(CalendarContext* context) {
 void focusContent(CalendarContext* context) {
     lv_obj_t* focus = !context->splitLayout && context->page == CalendarPage::Month
         ? context->monthGrid.days : context->agendaPanel;
-    if (focus != nullptr) lv_group_focus_obj(focus);
+    if (focus == nullptr) return;
+    lv_group_focus_obj(focus);
+    if (focus == context->monthGrid.days) monthGridFocusSelected(context->monthGrid, selectedDate(context));
 }
 
 void showSettings(CalendarContext* context, bool visible) {
