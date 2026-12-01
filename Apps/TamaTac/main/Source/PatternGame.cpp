@@ -7,6 +7,7 @@
 #include "Layout.h"
 #include "TamaTac.h"
 #include "SfxEngine.h"
+#include <lvgl/grid_navigation.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <cstdlib>
 #include <cstdio>
@@ -321,6 +322,8 @@ void patternGameCreateWidgets(lv_obj_t* parent, Context* ctx) {
             lv_obj_set_style_shadow_width(state->buttons[i], 0, 0);
             lv_obj_add_event_cb(state->buttons[i], onButtonClicked, LV_EVENT_CLICKED, ctx);
         }
+        lv_obj_set_style_outline_width(row, 0, LV_STATE_FOCUS_KEY);
+        lvgl_grid_navigation_add(row);
     }
 
     // Initialize game

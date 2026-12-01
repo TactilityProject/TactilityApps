@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+#include <lvgl/grid_navigation.h>
 #include <lvgl_window_manager/dialog.h>
 #include <ili9341panel.h>
 
@@ -887,6 +888,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     lv_label_set_text(orientationTitle, "Orientation");
 
     auto* orientationRow = createRow(panelCard, gap);
+    lvgl_grid_navigation_add(orientationRow);
     constexpr const char* ORIENTATION_LABELS[] = { "Landscape", "Portrait", "Landscape 180", "Portrait 180" };
     for (int i = 0; i < 4; i++) {
         auto* chip = createChip(orientationRow, ORIENTATION_LABELS[i], chipMinWidth);
@@ -925,6 +927,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     createSectionTitle(sizeCard, "Size and bus");
 
     auto* resolutionRow = createRow(sizeCard, gap);
+    lvgl_grid_navigation_add(resolutionRow);
     auto* presetLandscape = createChip(resolutionRow, "320x240", chipMinWidth);
     auto* presetPortrait = createChip(resolutionRow, "240x320", chipMinWidth);
     ctx.resolutionChips[0] = presetLandscape;
@@ -938,6 +941,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     auto* hostTitle = lv_label_create(sizeCard);
     lv_label_set_text(hostTitle, "SPI host");
     auto* hostRow = createRow(sizeCard, gap);
+    lvgl_grid_navigation_add(hostRow);
     constexpr const char* HOST_LABELS[] = { "SPI2", "SPI3" };
     for (uint32_t i = 0; i < HOST_PRESET_COUNT; i++) {
         auto* chip = createChip(hostRow, HOST_LABELS[i], chipMinWidth);
@@ -948,6 +952,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     auto* clockTitle = lv_label_create(sizeCard);
     lv_label_set_text(clockTitle, "SPI clock");
     auto* clockRow = createRow(sizeCard, gap);
+    lvgl_grid_navigation_add(clockRow);
     constexpr const char* CLOCK_LABELS[] = { "10 MHz", "20 MHz", "40 MHz", "80 MHz" };
     for (uint32_t i = 0; i < CLOCK_PRESET_COUNT; i++) {
         auto* chip = createChip(clockRow, CLOCK_LABELS[i], chipMinWidth);
@@ -972,6 +977,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
 
     // Actions
     auto* actionsRow = createRow(content, gap);
+    lvgl_grid_navigation_add(actionsRow);
     auto* saveChip = createChip(actionsRow, "Save", chipMinWidth);
     lv_obj_add_event_cb(saveChip, onSavePressed, LV_EVENT_SHORT_CLICKED, &ctx);
     auto* applyChip = createChip(actionsRow, "Apply", chipMinWidth);

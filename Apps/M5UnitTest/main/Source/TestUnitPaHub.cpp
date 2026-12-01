@@ -3,6 +3,7 @@
 #include "GroveLookup.h"
 #include "UiScale.h"
 #include <tactility/device.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 #include <esp_log.h>
 #include <cstring>
@@ -162,6 +163,7 @@ void testUnitPaHubStart(TestUnitPaHub* self, lv_obj_t* parent, Context* app) {
     lv_obj_set_style_border_width(btnRow, 0, 0);
     lv_obj_set_style_pad_all(btnRow, 0, 0);
 
+    lvgl_grid_navigation_add(btnRow);
     for (int i = 0; i < TestUnitPaHub::CH_COUNT; i++) {
         lv_obj_t* btn = lv_button_create(btnRow);
         lv_obj_set_flex_grow(btn, 1);

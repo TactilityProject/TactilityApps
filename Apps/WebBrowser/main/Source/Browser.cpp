@@ -7,6 +7,7 @@
 #include <app/event.h>
 #include <app/paths.h>
 #include <tactility/preferences.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 #include <lvgl/icons/shared.h>
 #include <lvgl/lvgl.h>
@@ -763,6 +764,17 @@ lv_obj_t* createHeaderButton(Context* ctx, lv_obj_t* parent, const char* symbol,
     return button;
 }
 
+/** A row of header buttons that the arrow keys move along */
+lv_obj_t* createHeaderGroup(lv_obj_t* parent, int32_t spacing) {
+    lv_obj_t* group = lv_obj_create(parent);
+    lv_obj_remove_style_all(group);
+    lv_obj_set_size(group, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(group, LV_FLEX_FLOW_ROW);
+    lv_obj_set_style_pad_column(group, spacing, 0);
+    lvgl_grid_navigation_add(group);
+    return group;
+}
+
 }
 
 void browserInit(Context* ctx, const std::string& url) {
@@ -895,7 +907,7 @@ void createBrowserScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_pad_right(header, spacing, 0);
     lv_obj_set_style_pad_column(header, spacing, 0);
 
-    createHeaderButton(ctx, header, LV_SYMBOL_CLOSE, onExit);
+    createHeaderButton(ctx, createHeaderGroup(header, spacing), LV_SYMBOL_CLOSE, onExit);
 
     ctx->address = lv_textarea_create(header);
     lv_textarea_set_one_line(ctx->address, true);
@@ -909,9 +921,10 @@ void createBrowserScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_add_event_cb(ctx->address, onAddressDefocused, LV_EVENT_DEFOCUSED, ctx);
     ctx->addressText.clear();
 
-    ctx->back = createHeaderButton(ctx, header, LV_SYMBOL_LEFT, onBack);
-    ctx->forward = createHeaderButton(ctx, header, LV_SYMBOL_RIGHT, onForward);
-    createHeaderButton(ctx, header, LV_SYMBOL_BARS, onOverflow);
+    lv_obj_t* actions = createHeaderGroup(header, spacing);
+    ctx->back = createHeaderButton(ctx, actions, LV_SYMBOL_LEFT, onBack);
+    ctx->forward = createHeaderButton(ctx, actions, LV_SYMBOL_RIGHT, onForward);
+    createHeaderButton(ctx, actions, LV_SYMBOL_BARS, onOverflow);
 
     createPageView(ctx, parent);
     lv_obj_set_style_pad_left(ctx->status, spacing, 0);
@@ -1083,6 +1096,8 @@ void createWarningScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_t* accept = lv_button_create(buttons);
     lv_label_set_text(lv_label_create(accept), tr("I accept"));
     lv_obj_add_event_cb(accept, onWarningAccepted, LV_EVENT_SHORT_CLICKED, ctx);
+    lvgl_grid_navigation_add(buttons);
+    lvgl_grid_navigation_focus_without_touch(buttons, exit);
 
     // Keys can only scroll what has the focus: a long text is added after the buttons, so that "Exit" keeps it
     lv_obj_update_layout(parent);

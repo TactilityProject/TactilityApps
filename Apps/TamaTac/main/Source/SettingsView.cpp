@@ -9,6 +9,7 @@
 #include <app/paths.h>
 #include <tactility/preferences.h>
 #include <string>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/widgets/chip.h>
 
 namespace {
@@ -152,6 +153,8 @@ void settingsViewCreateWidgets(lv_obj_t* parentWidget, Context* ctx) {
         state->decayChips[i] = chip;
     }
     syncDecayChips(state, decaySpeed);
+    lv_obj_set_style_outline_width(chips, 0, LV_STATE_FOCUS_KEY);
+    lvgl_grid_navigation_add(chips);
 }
 
 void settingsViewStop(Context* ctx) {

@@ -3,6 +3,7 @@
 #include <AppLocalisation.h>
 
 #include <app/paths.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/fonts.h>
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/toolbar.h>
@@ -279,6 +280,7 @@ void dicewareCreateWidgets(lv_obj_t* parent, void* userData) {
     createButton(footer, LV_SYMBOL_PLUS, onMoreClicked, ctx);
     auto* roll = createButton(footer, tr("Roll"), onRollClicked, ctx);
     lv_obj_set_flex_grow(roll, 1);
+    lvgl_grid_navigation_add(footer);
 
     // A phrase is shown right away, and kept when the window is rebuilt
     if (!ctx->busy && ctx->words.empty() && !ctx->failed) {
