@@ -8,6 +8,9 @@ msgstr "%s ; requête des événements à venir échouée : %s%s"
 msgid "; cache not saved."
 msgstr " ; cache non enregistré."
 
+msgid "A calendar entry is too large to load."
+msgstr "Une entrée du calendrier est trop volumineuse."
+
 msgid "Agenda incomplete"
 msgstr "Agenda incomplet"
 
@@ -26,8 +29,11 @@ msgstr "Agenda basé sur le rapport précédent"
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "Stockage indisponible ; impossible d'enregistrer."
 
-msgid "Back to month"
-msgstr "Retour au mois"
+msgid "Apr"
+msgstr "avr"
+
+msgid "Aug"
+msgstr "août"
 
 msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
 msgstr "L'agenda en cache ne couvre pas les 30 prochains jours. Synchronisez."
@@ -53,14 +59,8 @@ msgstr "Calendrier"
 msgid "Calendar changed. Sync to load its events."
 msgstr "Calendrier modifié. Synchronisez pour charger ses événements."
 
-msgid "Calendar data unavailable. Sync to download the calendar."
-msgstr "Données indisponibles. Synchronisez pour les télécharger."
-
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "Calendrier téléchargé, mais cache non enregistré."
-
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "La réponse dépasse la limite de 512 Ko."
 
 msgid "Calendar settings could not be loaded completely."
 msgstr "Réglages chargés partiellement."
@@ -101,26 +101,59 @@ msgstr "Impossible de lire l'horloge."
 msgid "Could not start the Agenda coverage timer."
 msgstr "Impossible de démarrer le minuteur d'agenda."
 
+msgid "Dec"
+msgstr "déc"
+
 msgid "Downloaded %zu calendar events."
 msgstr "%zu événements téléchargés."
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "Saisissez une URL HTTPS de calendrier valide dans les réglages."
 
+msgid "Events are synced up to {date}."
+msgstr "Événements synchronisés jusqu’au {date}."
+
+msgid "Feb"
+msgstr "févr"
+
+msgid "Fri"
+msgstr "ven"
+
 msgid "HTTPS calendar URL"
 msgstr "URL HTTPS du calendrier"
+
+msgid "Jan"
+msgstr "janv"
+
+msgid "Jul"
+msgstr "juil"
+
+msgid "Jun"
+msgstr "juin"
 
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "%zu événements en cache. Synchronisez pour actualiser."
 
+msgid "Mar"
+msgstr "mars"
+
+msgid "May"
+msgstr "mai"
+
+msgid "Mon"
+msgstr "lun"
+
 msgid "No events found in the next 30 days."
 msgstr "Aucun événement dans les 30 prochains jours."
 
-msgid "No events found; some recurring events could not be expanded."
-msgstr "Aucun événement ; certaines récurrences non développées."
+msgid "No events in the 30 days from this date."
+msgstr "Aucun événement dans les 30 jours à partir de cette date."
 
-msgid "No events scheduled for this day."
-msgstr "Aucun événement ce jour-là."
+msgid "Nov"
+msgstr "nov"
+
+msgid "Oct"
+msgstr "oct"
 
 msgid "Password"
 msgstr "Mot de passe"
@@ -128,14 +161,17 @@ msgstr "Mot de passe"
 msgid "Ready to sync the full calendar."
 msgstr "Prêt à synchroniser le calendrier."
 
+msgid "Sat"
+msgstr "sam"
+
 msgid "Save"
 msgstr "Enregistrer"
 
 msgid "Saved calendar cache is invalid; sync to refresh."
 msgstr "Cache non valide ; synchronisez."
 
-msgid "Selected day"
-msgstr "Jour sélectionné"
+msgid "Sep"
+msgstr "sept"
 
 msgid "Set the device clock before syncing."
 msgstr "Réglez l'horloge avant de synchroniser."
@@ -149,14 +185,23 @@ msgstr "Certains événements ne peuvent être calculés. Synchronisez."
 msgid "Some recurring events could not be expanded."
 msgstr "Certaines récurrences n'ont pas pu être développées."
 
+msgid "Sun"
+msgstr "dim"
+
 msgid "Sync discarded because calendar settings changed."
 msgstr "Synchronisation annulée : réglages modifiés."
 
 msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "Échec. Vérifiez le Wi-Fi, l'URL et le certificat."
 
+msgid "Sync to view other dates."
+msgstr "Synchronisez pour voir d’autres dates."
+
 msgid "Syncing CalDAV calendar..."
 msgstr "Synchronisation du calendrier..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "Le calendrier a trop d’événements pour la mémoire de cet appareil."
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "La réponse complète est incomplète ou non valide."
@@ -167,8 +212,32 @@ msgstr "La réponse des événements à venir est non valide."
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "Ce micrologiciel n'a pas de certificats HTTPS."
 
+msgid "Thu"
+msgstr "jeu"
+
+msgid "Today, {date}"
+msgstr "Aujourd'hui, {date}"
+
+msgid "Tomorrow, {date}"
+msgstr "Demain, {date}"
+
+msgid "Tue"
+msgstr "mar"
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "Utilisez l'URL de votre calendrier CalDAV."
 
 msgid "Username"
 msgstr "Nom d'utilisateur"
+
+msgid "Wed"
+msgstr "mer"
+
+msgid "all day"
+msgstr "journée"
+
+msgid "{month} {year}"
+msgstr "{month} {year}"
+
+msgid "{weekday} {day} {month}"
+msgstr "{weekday} {day} {month}"

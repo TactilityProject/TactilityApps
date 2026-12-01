@@ -8,6 +8,9 @@ msgstr "%s；近期日程查询失败：%s%s"
 msgid "; cache not saved."
 msgstr "；缓存未保存。"
 
+msgid "A calendar entry is too large to load."
+msgstr "日历条目过大，无法加载。"
+
 msgid "Agenda incomplete"
 msgstr "日程不完整"
 
@@ -26,8 +29,11 @@ msgstr "日程沿用上次结果"
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "应用存储不可用；无法保存设置。"
 
-msgid "Back to month"
-msgstr "返回月视图"
+msgid "Apr"
+msgstr "4月"
+
+msgid "Aug"
+msgstr "8月"
 
 msgid "Cached Agenda does not cover the current 30-day window. Sync to refresh."
 msgstr "缓存的日程未覆盖当前 30 天。请同步刷新。"
@@ -53,14 +59,8 @@ msgstr "日历"
 msgid "Calendar changed. Sync to load its events."
 msgstr "日历已更改。请同步以载入日程。"
 
-msgid "Calendar data unavailable. Sync to download the calendar."
-msgstr "没有日历数据。请同步下载。"
-
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "日历已下载，但无法保存本地缓存。"
-
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "日历响应超过 512 KB 限制。"
 
 msgid "Calendar settings could not be loaded completely."
 msgstr "日历设置未能完整载入。"
@@ -101,26 +101,59 @@ msgstr "无法读取设备时钟。"
 msgid "Could not start the Agenda coverage timer."
 msgstr "无法启动日程计时器。"
 
+msgid "Dec"
+msgstr "12月"
+
 msgid "Downloaded %zu calendar events."
 msgstr "已下载 %zu 个日程。"
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "请在设置中输入有效的 HTTPS 日历网址。"
 
+msgid "Events are synced up to {date}."
+msgstr "日程已同步至{date}。"
+
+msgid "Feb"
+msgstr "2月"
+
+msgid "Fri"
+msgstr "五"
+
 msgid "HTTPS calendar URL"
 msgstr "HTTPS 日历网址"
+
+msgid "Jan"
+msgstr "1月"
+
+msgid "Jul"
+msgstr "7月"
+
+msgid "Jun"
+msgstr "6月"
 
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "已载入 %zu 个缓存日程。同步以更新。"
 
+msgid "Mar"
+msgstr "3月"
+
+msgid "May"
+msgstr "5月"
+
+msgid "Mon"
+msgstr "一"
+
 msgid "No events found in the next 30 days."
 msgstr "未来 30 天没有日程。"
 
-msgid "No events found; some recurring events could not be expanded."
-msgstr "未找到日程；部分重复日程无法展开。"
+msgid "No events in the 30 days from this date."
+msgstr "自该日期起的30天内没有日程。"
 
-msgid "No events scheduled for this day."
-msgstr "当天没有日程。"
+msgid "Nov"
+msgstr "11月"
+
+msgid "Oct"
+msgstr "10月"
 
 msgid "Password"
 msgstr "密码"
@@ -128,14 +161,17 @@ msgstr "密码"
 msgid "Ready to sync the full calendar."
 msgstr "可以同步完整日历。"
 
+msgid "Sat"
+msgstr "六"
+
 msgid "Save"
 msgstr "保存"
 
 msgid "Saved calendar cache is invalid; sync to refresh."
 msgstr "已保存的缓存无效；请同步刷新。"
 
-msgid "Selected day"
-msgstr "所选日期"
+msgid "Sep"
+msgstr "9月"
 
 msgid "Set the device clock before syncing."
 msgstr "同步前请设置设备时钟。"
@@ -149,14 +185,23 @@ msgstr "部分缓存日程无法计算，可能需要同步。"
 msgid "Some recurring events could not be expanded."
 msgstr "部分重复日程无法展开。"
 
+msgid "Sun"
+msgstr "日"
+
 msgid "Sync discarded because calendar settings changed."
 msgstr "日历设置已更改，本次同步已丢弃。"
 
 msgid "Sync failed. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "同步失败。请检查 Wi-Fi、网址和 HTTPS 证书。"
 
+msgid "Sync to view other dates."
+msgstr "同步后可查看其他日期。"
+
 msgid "Syncing CalDAV calendar..."
 msgstr "正在同步日历..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "日程过多，超出本设备内存。"
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "完整日历响应不完整或无效。"
@@ -167,8 +212,32 @@ msgstr "近期日程响应不完整或无效。"
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "此固件不含 HTTPS 证书包。"
 
+msgid "Thu"
+msgstr "四"
+
+msgid "Today, {date}"
+msgstr "今天，{date}"
+
+msgid "Tomorrow, {date}"
+msgstr "明天，{date}"
+
+msgid "Tue"
+msgstr "二"
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "请使用 CalDAV 日历集合网址。"
 
 msgid "Username"
 msgstr "用户名"
+
+msgid "Wed"
+msgstr "三"
+
+msgid "all day"
+msgstr "全天"
+
+msgid "{month} {year}"
+msgstr "{year}年{month}"
+
+msgid "{weekday} {day} {month}"
+msgstr "{month}{day}日 周{weekday}"
