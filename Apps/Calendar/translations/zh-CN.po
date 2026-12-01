@@ -8,6 +8,9 @@ msgstr "%s；近期日程查询失败：%s%s"
 msgid "; cache not saved."
 msgstr "；缓存未保存。"
 
+msgid "A calendar entry is too large to load."
+msgstr "日历条目过大，无法加载。"
+
 msgid "Agenda incomplete"
 msgstr "日程不完整"
 
@@ -59,9 +62,6 @@ msgstr "日历已更改。请同步以载入日程。"
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "日历已下载，但无法保存本地缓存。"
 
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "日历响应超过 512 KB 限制。"
-
 msgid "Calendar settings could not be loaded completely."
 msgstr "日历设置未能完整载入。"
 
@@ -109,6 +109,9 @@ msgstr "已下载 %zu 个日程。"
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "请在设置中输入有效的 HTTPS 日历网址。"
+
+msgid "Events are synced up to {date}."
+msgstr "日程已同步至{date}。"
 
 msgid "Feb"
 msgstr "2月"
@@ -196,6 +199,9 @@ msgstr "同步后可查看其他日期。"
 
 msgid "Syncing CalDAV calendar..."
 msgstr "正在同步日历..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "日程过多，超出本设备内存。"
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "完整日历响应不完整或无效。"

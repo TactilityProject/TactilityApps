@@ -79,6 +79,16 @@ bool listVisible(const CalendarContext* context) {
     return !context->settingsVisible && (context->splitLayout || context->page == CalendarPage::Agenda);
 }
 
+// The full calendar, or else the upcoming report, which has the 30 days from its sync. nullptr without either.
+const std::vector<CalendarEvent>* knownEvents(const CalendarContext* context) {
+    if (hasFullCalendar(context)) return &context->events;
+    if (context->upcomingEventsGeneration == context->settingsGeneration.load() &&
+        context->upcomingWindowStart[0] != '\0') {
+        return &context->upcomingEvents;
+    }
+    return nullptr;
+}
+
 void setToolbarButton(lv_obj_t* button, bool visible) {
     lv_obj_set_hidden(button, !visible);
 }
@@ -206,8 +216,8 @@ void refreshMonth(CalendarContext* context) {
     if (!context->splitLayout && context->page != CalendarPage::Month) return;
 
     std::vector<CalendarEvent> monthEvents;
-    if (hasFullCalendar(context)) {
-        calendarExpandEventsForMonth(context->events, context->displayYear,
+    if (const auto* events = knownEvents(context)) {
+        calendarExpandEventsForMonth(*events, context->displayYear,
                                      context->displayMonth, monthEvents);
     }
     monthGridFill(context->monthGrid, context->displayYear, context->displayMonth, monthEvents,
@@ -223,8 +233,8 @@ void refreshWeekStrip(CalendarContext* context) {
     calendarDateKey(monday, start);
     calendarDateKey(calendarAddDays(monday, 7), end);
     std::vector<CalendarEvent> weekEvents;
-    if (hasFullCalendar(context)) {
-        calendarExpandEventsForDateRange(context->events, start, end, weekEvents);
+    if (const auto* events = knownEvents(context)) {
+        calendarExpandEventsForDateRange(*events, start, end, weekEvents);
     }
     weekStripFill(context->weekStrip, weekEvents, selected, context->shownToday);
 }
@@ -489,9 +499,28 @@ void addUpcomingEvents(CalendarContext* context) {
     eventListAddEvents(context->agendaPanel, *shownEvents, context->shownToday, context->shownToday);
 }
 
-// The list from another day than today: only the full calendar has those.
+// The list from a picked day.
 void addEventsFrom(CalendarContext* context, const CalendarDate& date) {
-    if (!hasFullCalendar(context)) {
+    const std::vector<CalendarEvent>* source = knownEvents(context);
+    // The upcoming report only has the days of its window.
+    CalendarDate syncedUntil {};
+    if (source != nullptr && !hasFullCalendar(context)) {
+        CalendarDate first {};
+        char key[11] {};
+        char firstKey[11] {};
+        char lastKey[11] {};
+        calendarDateKey(date, key);
+        if (sscanf(context->upcomingWindowStart, "%4d%2d%2d", &first.year, &first.month, &first.day) != 3 ||
+            sscanf(context->upcomingWindowEnd, "%4d%2d%2d", &syncedUntil.year, &syncedUntil.month,
+                   &syncedUntil.day) != 3) {
+            source = nullptr;
+        } else {
+            calendarDateKey(first, firstKey);
+            calendarDateKey(syncedUntil, lastKey);
+            if (strcmp(key, firstKey) < 0 || strcmp(key, lastKey) > 0) source = nullptr;
+        }
+    }
+    if (source == nullptr) {
         eventListAddMessage(context->agendaPanel, tr("Sync to view other dates."));
         return;
     }
@@ -500,15 +529,23 @@ void addEventsFrom(CalendarContext* context, const CalendarDate& date) {
     calendarDateKey(date, start);
     calendarDateKey(calendarAddDays(date, 30), end);
     std::vector<CalendarEvent> events;
-    const bool complete = calendarExpandEventsForDateRange(context->events, start, end, events);
+    const bool complete = calendarExpandEventsForDateRange(*source, start, end, events);
     if (!complete) {
         eventListAddMessage(context->agendaPanel, tr("Some recurring events could not be expanded."));
     }
-    if (events.empty()) {
+    if (!events.empty()) {
+        eventListAddEvents(context->agendaPanel, events, date, context->shownToday);
+    } else if (hasFullCalendar(context)) {
         eventListAddMessage(context->agendaPanel, tr("No events in the 30 days from this date."));
-        return;
     }
-    eventListAddEvents(context->agendaPanel, events, date, context->shownToday);
+    if (!hasFullCalendar(context)) {
+        std::string message = tr("Events are synced up to {date}.");
+        const size_t position = message.find("{date}");
+        if (position != std::string::npos) {
+            message.replace(position, 6, calendarDayLabel(syncedUntil, context->shownToday));
+        }
+        eventListAddMessage(context->agendaPanel, message.c_str());
+    }
 }
 
 void refreshEventList(CalendarContext* context) {
@@ -645,6 +682,8 @@ bool updateCalendarData(CalendarContext* context, uint32_t expectedGeneration,
                  upcomingWindowStart);
         copyText(context->upcomingWindowEnd, sizeof(context->upcomingWindowEnd),
                  upcomingWindowEnd);
+        refreshMonth(context);
+        refreshWeekStrip(context);
         refreshEventList(context);
     }
     if (updateFullCalendar && !updateUpcoming) refreshEventList(context);

@@ -8,6 +8,9 @@ msgstr "%s。今後の予定の取得に失敗: %s%s"
 msgid "; cache not saved."
 msgstr "（キャッシュは未保存）"
 
+msgid "A calendar entry is too large to load."
+msgstr "カレンダーの項目が大きすぎて読み込めません。"
+
 msgid "Agenda incomplete"
 msgstr "予定は不完全です"
 
@@ -59,9 +62,6 @@ msgstr "カレンダーが変わりました。同期して予定を読み込ん
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "ダウンロードしましたが、保存できませんでした。"
 
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "カレンダーの応答が512 KBを超えています。"
-
 msgid "Calendar settings could not be loaded completely."
 msgstr "設定を完全には読み込めませんでした。"
 
@@ -109,6 +109,9 @@ msgstr "%zu件の予定をダウンロードしました。"
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "設定で有効なHTTPSカレンダーURLを入力してください。"
+
+msgid "Events are synced up to {date}."
+msgstr "予定は{date}まで同期されています。"
 
 msgid "Feb"
 msgstr "2月"
@@ -196,6 +199,9 @@ msgstr "他の日付を見るには同期してください。"
 
 msgid "Syncing CalDAV calendar..."
 msgstr "カレンダーを同期中..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "予定が多すぎて、この端末のメモリに収まりません。"
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "カレンダー全体の応答が不完全か無効です。"

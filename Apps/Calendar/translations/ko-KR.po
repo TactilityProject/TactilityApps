@@ -8,6 +8,9 @@ msgstr "%s. 예정 일정 조회 실패: %s%s"
 msgid "; cache not saved."
 msgstr " (캐시 저장 안 됨)"
 
+msgid "A calendar entry is too large to load."
+msgstr "캘린더 항목이 너무 커서 불러올 수 없습니다."
+
 msgid "Agenda incomplete"
 msgstr "일정이 불완전함"
 
@@ -59,9 +62,6 @@ msgstr "캘린더가 변경되었습니다. 동기화해 일정을 불러오세�
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "캘린더를 받았지만 캐시를 저장하지 못했습니다."
 
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "캘린더 응답이 512 KB 제한을 초과합니다."
-
 msgid "Calendar settings could not be loaded completely."
 msgstr "설정을 완전히 불러오지 못했습니다."
 
@@ -109,6 +109,9 @@ msgstr "일정 %zu개를 내려받았습니다."
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "설정에서 올바른 HTTPS 캘린더 URL을 입력하세요."
+
+msgid "Events are synced up to {date}."
+msgstr "{date}까지의 일정이 동기화되었습니다."
 
 msgid "Feb"
 msgstr "2월"
@@ -196,6 +199,9 @@ msgstr "다른 날짜를 보려면 동기화하세요."
 
 msgid "Syncing CalDAV calendar..."
 msgstr "캘린더 동기화 중..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "일정이 너무 많아 이 기기의 메모리에 담을 수 없습니다."
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "전체 캘린더 응답이 불완전하거나 잘못되었습니다."

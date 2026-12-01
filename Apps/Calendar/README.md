@@ -6,6 +6,7 @@ Read-only CalDAV calendar viewer for Tactility.
 
 - Syncs events from a CalDAV calendar collection using an authenticated `REPORT` request
 - Downloads calendar events and caches them locally for subsequent app opens
+- Loads large calendars while they download; events that don't repeat and ended over a year ago are left out, and the number of events is limited by the memory of the device
 - Shows next 30 days from cached event times and recurring events
 - Lets you configure a calendar collection URL, username and password
 - Stores account settings using Tactility preferences

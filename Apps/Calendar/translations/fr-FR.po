@@ -8,6 +8,9 @@ msgstr "%s ; requête des événements à venir échouée : %s%s"
 msgid "; cache not saved."
 msgstr " ; cache non enregistré."
 
+msgid "A calendar entry is too large to load."
+msgstr "Une entrée du calendrier est trop volumineuse."
+
 msgid "Agenda incomplete"
 msgstr "Agenda incomplet"
 
@@ -59,9 +62,6 @@ msgstr "Calendrier modifié. Synchronisez pour charger ses événements."
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "Calendrier téléchargé, mais cache non enregistré."
 
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "La réponse dépasse la limite de 512 Ko."
-
 msgid "Calendar settings could not be loaded completely."
 msgstr "Réglages chargés partiellement."
 
@@ -109,6 +109,9 @@ msgstr "%zu événements téléchargés."
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "Saisissez une URL HTTPS de calendrier valide dans les réglages."
+
+msgid "Events are synced up to {date}."
+msgstr "Événements synchronisés jusqu’au {date}."
 
 msgid "Feb"
 msgstr "févr"
@@ -196,6 +199,9 @@ msgstr "Synchronisez pour voir d’autres dates."
 
 msgid "Syncing CalDAV calendar..."
 msgstr "Synchronisation du calendrier..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "Le calendrier a trop d’événements pour la mémoire de cet appareil."
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "La réponse complète est incomplète ou non valide."

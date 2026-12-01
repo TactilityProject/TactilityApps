@@ -18,6 +18,7 @@
 #include <ctime>
 #include <string>
 #include <utility>
+#include <tactility/memory.h>
 
 namespace {
 
@@ -29,13 +30,18 @@ constexpr char PREVIOUS_TIMING_CACHE_MAGIC[] = "TACTILITY_CALENDAR_CACHE_V7\n";
 constexpr char TIMING_LEGACY_CACHE_MAGIC[] = "TACTILITY_CALENDAR_CACHE_V6\n";
 constexpr char PREVIOUS_CACHE_MAGIC[] = "TACTILITY_CALENDAR_CACHE_V5\n";
 constexpr char LEGACY_CACHE_MAGIC[] = "TACTILITY_CALENDAR_CACHE_V4\n";
-constexpr size_t MAX_RESPONSE_BYTES = 512 * 1024;
+// Events that don't repeat and ended longer ago than this are not kept.
+constexpr time_t HISTORY_SECONDS = 365 * 24 * 60 * 60;
+// Left free for the rest of the system while the event list grows.
+constexpr size_t MEMORY_RESERVE_BYTES = 64 * 1024;
 constexpr int HTTP_TIMEOUT_MS = 20000;
 
-struct HttpResponse {
-    std::string body;
-    bool tooLarge = false;
-};
+// Room for the new list and for the copy of it that is made to write the cache.
+bool hasMemoryForEvents(size_t bytes) {
+    const size_t largest = std::max(memory_external_largest_block(), memory_heap_largest_block());
+    // 0 on platforms without heap tracking.
+    return largest == 0 || largest >= 2 * bytes + MEMORY_RESERVE_BYTES;
+}
 
 bool getAppFilePath(const char* filename, char* path, size_t size) {
     return app_paths_get_user_data_path(APP_ID, filename, path, size) == ERROR_NONE;
@@ -55,16 +61,13 @@ bool isValidWindowTimestamp(const char* value) {
 }
 
 esp_err_t onHttpEvent(esp_http_client_event_t* event) {
-    auto* response = static_cast<HttpResponse*>(event->user_data);
-    if (event->event_id == HTTP_EVENT_ON_DATA && response != nullptr && event->data_len > 0) {
+    auto* parser = static_cast<CalendarResponseParser*>(event->user_data);
+    if (event->event_id == HTTP_EVENT_ON_DATA && parser != nullptr && event->data_len > 0) {
         // The bodies of redirects and authentication challenges are not part of the report.
         if (esp_http_client_get_status_code(event->client) >= 300) return ESP_OK;
-        const size_t incoming = static_cast<size_t>(event->data_len);
-        if (response->body.size() + incoming > MAX_RESPONSE_BYTES) {
-            response->tooLarge = true;
+        if (!parser->feed(static_cast<const char*>(event->data), static_cast<size_t>(event->data_len))) {
             return ESP_FAIL;
         }
-        response->body.append(static_cast<const char*>(event->data), incoming);
     }
     return ESP_OK;
 }
@@ -132,8 +135,8 @@ bool makeUpcomingReport(char* report, size_t size,
 }
 
 bool performReport(const CalendarSyncSettings& settings, const char* report,
-                   HttpResponse& response, char* message, size_t messageSize) {
-    response.body.reserve(4096);
+                   CalendarResponseParser& parser, const char* invalidMessage,
+                   char* message, size_t messageSize) {
     esp_http_client_config_t config {};
     config.url = settings.calendarUrl;
     config.username = settings.username;
@@ -142,7 +145,7 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
     config.timeout_ms = HTTP_TIMEOUT_MS;
     config.buffer_size = 2048;
     config.event_handler = onHttpEvent;
-    config.user_data = &response;
+    config.user_data = &parser;
 #if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
     config.crt_bundle_attach = esp_crt_bundle_attach;
 #else
@@ -165,8 +168,12 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
     const int statusCode = esp_http_client_get_status_code(client);
     esp_http_client_cleanup(client);
 
-    if (response.tooLarge) {
-        copyText(message, messageSize, tr("Calendar response exceeds the 512 KB limit."));
+    if (parser.error() == CalendarResponseParser::Error::OutOfMemory) {
+        copyText(message, messageSize, tr("The calendar has too many events for the memory of this device."));
+        return false;
+    }
+    if (parser.error() == CalendarResponseParser::Error::EntryTooLarge) {
+        copyText(message, messageSize, tr("A calendar entry is too large to load."));
         return false;
     }
     // Checked before the result: the client reports an error for a challenge that it can't answer.
@@ -180,6 +187,10 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
     }
     if (statusCode < 200 || statusCode >= 300) {
         snprintf(message, messageSize, tr("CalDAV server returned HTTP %d."), statusCode);
+        return false;
+    }
+    if (!parser.finish()) {
+        copyText(message, messageSize, invalidMessage);
         return false;
     }
     return true;
@@ -196,34 +207,35 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
 
     char fullReport[768] {};
     char upcomingReport[768] {};
-    HttpResponse response;
-    if (makeFullCalendarReport(fullReport, sizeof(fullReport),
-                               sync.fullError, sizeof(sync.fullError)) &&
-        performReport(settings, fullReport, response,
-                      sync.fullError, sizeof(sync.fullError))) {
-        sync.fullSucceeded = calendarParseResponse(response.body, sync.events);
-        if (!sync.fullSucceeded) {
-            copyText(sync.fullError, sizeof(sync.fullError),
-                     tr("The full-calendar response is incomplete or invalid."));
-            sync.events.clear();
-        }
+    char keepFrom[11] {};
+    const time_t now = time(nullptr);
+    tm oldest {};
+    const time_t oldestTime = now - HISTORY_SECONDS;
+    if (now >= 1735689600 && gmtime_r(&oldestTime, &oldest) != nullptr) {
+        strftime(keepFrom, sizeof(keepFrom), "%Y-%m-%d", &oldest);
     }
-    std::string().swap(response.body);
-    response.tooLarge = false;
+
+    if (makeFullCalendarReport(fullReport, sizeof(fullReport),
+                               sync.fullError, sizeof(sync.fullError))) {
+        CalendarResponseParser parser(sync.events, keepFrom[0] != '\0' ? keepFrom : nullptr,
+                                      hasMemoryForEvents);
+        sync.fullSucceeded = performReport(settings, fullReport, parser,
+            tr("The full-calendar response is incomplete or invalid."),
+            sync.fullError, sizeof(sync.fullError));
+    }
+    // Frees the memory too: the next report needs it.
+    if (!sync.fullSucceeded) std::vector<CalendarEvent>().swap(sync.events);
 
     if (makeUpcomingReport(upcomingReport, sizeof(upcomingReport),
                            sync.upcomingWindowStart, sizeof(sync.upcomingWindowStart),
                            sync.upcomingWindowEnd, sizeof(sync.upcomingWindowEnd),
-                           sync.upcomingError, sizeof(sync.upcomingError)) &&
-        performReport(settings, upcomingReport, response,
-                      sync.upcomingError, sizeof(sync.upcomingError))) {
-        sync.upcomingSucceeded = calendarParseResponse(response.body, sync.upcomingEvents);
-        if (!sync.upcomingSucceeded) {
-            copyText(sync.upcomingError, sizeof(sync.upcomingError),
-                     tr("The upcoming-events response is incomplete or invalid."));
-            sync.upcomingEvents.clear();
-        }
+                           sync.upcomingError, sizeof(sync.upcomingError))) {
+        CalendarResponseParser parser(sync.upcomingEvents, nullptr, hasMemoryForEvents);
+        sync.upcomingSucceeded = performReport(settings, upcomingReport, parser,
+            tr("The upcoming-events response is incomplete or invalid."),
+            sync.upcomingError, sizeof(sync.upcomingError));
     }
+    if (!sync.upcomingSucceeded) std::vector<CalendarEvent>().swap(sync.upcomingEvents);
     const auto eventLess = [](const CalendarEvent& left, const CalendarEvent& right) {
         const int startCompare = strcmp(left.start, right.start);
         if (startCompare != 0) return startCompare < 0;

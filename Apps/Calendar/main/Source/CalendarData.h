@@ -47,6 +47,41 @@ struct CalendarEvent {
 
 bool calendarFormatDateKey(char* output, std::size_t size, int year, int month, int day);
 bool calendarEventOverlapsDay(const CalendarEvent& event, const char* date);
+// Parses a CalDAV multistatus reply while it arrives. Only the entry that is being received is
+// buffered, so the size of the reply doesn't matter: the number of events does.
+class CalendarResponseParser {
+public:
+    enum class Error { None, Invalid, EntryTooLarge, OutOfMemory };
+    // Returns false when there is no memory to grow the event list to this many bytes.
+    using MemoryCheck = bool (*)(std::size_t bytes);
+
+    // keepFrom ("YYYY-MM-DD") drops events that don't repeat and ended before that day.
+    explicit CalendarResponseParser(std::vector<CalendarEvent>& events, const char* keepFrom = nullptr,
+                                    MemoryCheck hasMemory = nullptr);
+    // Returns false after an error: later data is ignored.
+    bool feed(const char* data, std::size_t length);
+    // Returns whether the reply was complete and all of it was loaded.
+    bool finish();
+    Error error() const { return failure; }
+
+private:
+    enum class State { BeforeRoot, InRoot, Done };
+
+    void process();
+    bool append(const std::vector<CalendarEvent>& parsed);
+
+    std::vector<CalendarEvent>& events;
+    char keepFrom[11] {};
+    MemoryCheck hasMemory;
+    std::string buffer;
+    std::string rootName;
+    std::size_t searchFrom = 0;
+    std::size_t loaded = 0;
+    std::size_t collections = 0;
+    State state = State::BeforeRoot;
+    Error failure = Error::None;
+};
+
 bool calendarParseResponse(const std::string& xml, std::vector<CalendarEvent>& events);
 bool calendarExpandEventsForMonth(const std::vector<CalendarEvent>& events,
                                  int year, int month,

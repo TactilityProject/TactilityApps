@@ -1345,39 +1345,115 @@ ResponseResult parseResponseElement(const std::string& xml, const XmlElement& re
 
 } // namespace
 
+namespace {
+
+// A single calendar object, with its overrides, is far smaller than this.
+constexpr size_t MAX_ENTRY_BYTES = 512 * 1024;
+
+} // namespace
+
+CalendarResponseParser::CalendarResponseParser(std::vector<CalendarEvent>& events, const char* keepFrom,
+                                               MemoryCheck hasMemory)
+    : events(events), hasMemory(hasMemory) {
+    if (keepFrom != nullptr) copyText(this->keepFrom, sizeof(this->keepFrom), keepFrom);
+}
+
+bool CalendarResponseParser::feed(const char* data, size_t length) {
+    // In slices, so that a large chunk doesn't have to be buffered as a whole.
+    constexpr size_t SLICE = 4096;
+    for (size_t offset = 0; offset < length && failure == Error::None && state != State::Done; offset += SLICE) {
+        buffer.append(data + offset, std::min(SLICE, length - offset));
+        process();
+        if (failure == Error::None && buffer.size() > MAX_ENTRY_BYTES) failure = Error::EntryTooLarge;
+    }
+    return failure == Error::None;
+}
+
+bool CalendarResponseParser::finish() {
+    if (failure != Error::None) return false;
+    // A reply with only collections (a wrong URL) must not replace the cached events with nothing.
+    if (state != State::Done || (loaded == 0 && collections > 0)) failure = Error::Invalid;
+    return failure == Error::None;
+}
+
+// Consumes what is complete in the buffer. An incomplete tag or element is left for the next data.
+void CalendarResponseParser::process() {
+    while (failure == Error::None && state != State::Done) {
+        size_t position = 0;
+        XmlTag tag;
+        bool found = false;
+        if (!nextXmlTag(buffer, position, tag, found) || !found) return;
+
+        if (state == State::BeforeRoot) {
+            if (tag.closing || tag.localName != "multistatus") {
+                failure = Error::Invalid;
+                return;
+            }
+            rootName = tag.name;
+            state = tag.selfClosing ? State::Done : State::InRoot;
+            buffer.erase(0, tag.end);
+            continue;
+        }
+
+        if (tag.closing) {
+            if (tag.name == rootName) state = State::Done;
+            else failure = Error::Invalid;
+            return;
+        }
+        if (tag.selfClosing) {
+            buffer.erase(0, tag.end);
+            continue;
+        }
+
+        // Scanning the whole element for every chunk is slow: wait until its end can be there.
+        const std::string closing = "</" + tag.name;
+        const size_t candidate = buffer.find(closing, std::max(searchFrom, tag.end));
+        XmlElement element;
+        element.start = tag.start;
+        element.contentStart = tag.end;
+        if (candidate == std::string::npos || !findElementEnd(buffer, tag, element.contentEnd, element.end)) {
+            searchFrom = buffer.size() > closing.size() ? buffer.size() - closing.size() : 0;
+            return;
+        }
+        searchFrom = 0;
+
+        if (tag.localName == "response") {
+            std::vector<CalendarEvent> parsed;
+            switch (parseResponseElement(buffer, element, parsed)) {
+                case ResponseResult::Loaded:
+                    ++loaded;
+                    if (!append(parsed)) failure = Error::OutOfMemory;
+                    break;
+                case ResponseResult::Collection: ++collections; break;
+                case ResponseResult::Missing: break;
+                case ResponseResult::Failed: failure = Error::Invalid; break;
+            }
+        }
+        buffer.erase(0, element.end);
+    }
+}
+
+bool CalendarResponseParser::append(const std::vector<CalendarEvent>& parsed) {
+    for (const CalendarEvent& event : parsed) {
+        // Overrides and cancellations stay: they change the occurrences of a repeating event.
+        const bool old = keepFrom[0] != '\0' && event.recurrenceRule[0] == '\0' && !event.recurrenceOverride &&
+            !event.cancelled && strcmp(event.endDateExclusive, keepFrom) <= 0;
+        if (old) continue;
+        if (events.size() == events.capacity()) {
+            const size_t capacity = events.capacity() + std::max<size_t>(16, events.capacity() / 2);
+            if (hasMemory != nullptr && !hasMemory(capacity * sizeof(CalendarEvent))) return false;
+            events.reserve(capacity);
+        }
+        events.push_back(event);
+    }
+    return true;
+}
+
 bool calendarParseResponse(const std::string& xml,
                            std::vector<CalendarEvent>& events) {
-    size_t position = 0;
-    XmlTag root;
-    bool found = false;
-    if (!nextXmlTag(xml, position, root, found) || !found || root.closing ||
-        root.localName != "multistatus") {
-        return false;
-    }
-    if (root.selfClosing) return true;
-
-    size_t rootContentEnd = 0;
-    size_t rootEnd = 0;
-    if (!findElementEnd(xml, root, rootContentEnd, rootEnd)) return false;
-    position = root.end;
-    size_t loaded = 0;
-    size_t collections = 0;
-    while (position < rootContentEnd) {
-        XmlElement response;
-        if (!findDirectChild(xml, position, rootContentEnd, "response", response, found)) {
-            return false;
-        }
-        if (!found) break;
-        switch (parseResponseElement(xml, response, events)) {
-            case ResponseResult::Loaded: ++loaded; break;
-            case ResponseResult::Collection: ++collections; break;
-            case ResponseResult::Missing: break;
-            case ResponseResult::Failed: return false;
-        }
-        position = response.end;
-    }
-    // A reply with only collections (a wrong URL) must not replace the cached events with nothing.
-    return loaded > 0 || collections == 0;
+    CalendarResponseParser parser(events);
+    parser.feed(xml.data(), xml.size());
+    return parser.finish();
 }
 
 namespace {

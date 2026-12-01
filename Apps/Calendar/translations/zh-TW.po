@@ -8,6 +8,9 @@ msgstr "%s；近期行程查詢失敗：%s%s"
 msgid "; cache not saved."
 msgstr "；快取未儲存。"
 
+msgid "A calendar entry is too large to load."
+msgstr "行事曆項目過大，無法載入。"
+
 msgid "Agenda incomplete"
 msgstr "行程不完整"
 
@@ -59,9 +62,6 @@ msgstr "行事曆已變更。請同步以載入行程。"
 msgid "Calendar downloaded, but its local cache could not be saved."
 msgstr "行事曆已下載，但無法儲存本機快取。"
 
-msgid "Calendar response exceeds the 512 KB limit."
-msgstr "行事曆回應超過 512 KB 上限。"
-
 msgid "Calendar settings could not be loaded completely."
 msgstr "行事曆設定未能完整載入。"
 
@@ -109,6 +109,9 @@ msgstr "已下載 %zu 個行程。"
 
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "請在設定中輸入有效的 HTTPS 行事曆網址。"
+
+msgid "Events are synced up to {date}."
+msgstr "行程已同步至{date}。"
 
 msgid "Feb"
 msgstr "2月"
@@ -196,6 +199,9 @@ msgstr "同步後即可檢視其他日期。"
 
 msgid "Syncing CalDAV calendar..."
 msgstr "正在同步行事曆..."
+
+msgid "The calendar has too many events for the memory of this device."
+msgstr "行程過多，超出本裝置記憶體。"
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "完整行事曆回應不完整或無效。"
