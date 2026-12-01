@@ -345,7 +345,6 @@ void calculatorCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_row(buttonmatrix, 10, LV_PART_MAIN);
     lv_obj_set_style_pad_column(buttonmatrix, 5, LV_PART_MAIN);
     lv_obj_set_style_border_width(buttonmatrix, 2, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(buttonmatrix, lv_palette_main(LV_PALETTE_BLUE), LV_PART_ITEMS);
 
     lv_obj_set_width(buttonmatrix, LV_PCT(100));
     lv_obj_set_flex_grow(buttonmatrix, 1);
