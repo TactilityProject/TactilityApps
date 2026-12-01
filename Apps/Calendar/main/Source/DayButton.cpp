@@ -60,9 +60,9 @@ void dayButtonSetState(lv_obj_t* button, const CalendarDate& selected, const Cal
     const lv_color_t text = lv_obj_get_style_text_color(lv_obj_get_parent(button), LV_PART_MAIN);
     const bool mono = lvgl_theme_is_mono();
     const lv_color_t accent = mono ? text : lv_theme_get_color_primary(button);
-    // Text on a mono selection is the inverse of the normal text.
-    const bool lightText = mono ? text.red + text.green + text.blue < 382 : true;
-    const lv_color_t foreground = isSelected ? (lightText ? lv_color_white() : lv_color_black()) : text;
+    // Dark text on all but dark accents: black reads better than white from about this brightness on.
+    const bool darkText = (accent.red * 299 + accent.green * 587 + accent.blue * 114) / 1000 > 100;
+    const lv_color_t foreground = isSelected ? (darkText ? lv_color_black() : lv_color_white()) : text;
 
     lv_obj_set_style_bg_color(button, accent, LV_PART_MAIN);
     lv_obj_set_style_bg_opa(button, isSelected ? LV_OPA_COVER : LV_OPA_TRANSP, LV_PART_MAIN);
