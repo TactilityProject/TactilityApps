@@ -32,6 +32,18 @@
 #include <time.h>
 #include <unistd.h>
 
+/* memrchr() is a GNU extension: macOS has none */
+#ifdef __APPLE__
+static inline void* bb_memrchr(const void* s, int c, size_t n) {
+    const unsigned char* p = (const unsigned char*)s + n;
+    while (n--) {
+        if (*--p == (unsigned char)c) return (void*)p;
+    }
+    return NULL;
+}
+#define memrchr bb_memrchr
+#endif
+
 #ifndef TIOCGWINSZ
 #define TIOCGWINSZ 0x5413
 struct winsize {
