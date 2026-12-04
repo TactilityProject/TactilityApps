@@ -15,6 +15,4 @@ jobs:
       id-token: write
     with:
       target: s3
-      # HelloWorld targets every ESP32 platform, so its build fills the compiler cache for the others
-      warm_cache_app: HelloWorld
     secrets: inherit
