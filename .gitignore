@@ -18,3 +18,5 @@ sdkconfig.old
 dependencies.lock
 
 __pycache__
+
+screenshots/
