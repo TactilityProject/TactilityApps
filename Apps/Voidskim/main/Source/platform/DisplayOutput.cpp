@@ -1,10 +1,14 @@
 #include "DisplayOutput.h"
+#include "Profiler.h"
 
 #include <tactility/drivers/display.h>
+#include <tactility/freertos/semphr.h>
+#include <tactility/freertos/task.h>
 #include <tactility/log.h>
 #include <tactility/memory.h>
 
 #ifdef ESP_PLATFORM
+#include <esp_heap_caps.h>
 #include <soc/soc_caps.h>
 #endif
 
@@ -24,9 +28,14 @@ constexpr auto* TAG = "VoidskimDisplay";
 
 // Monochrome: UI pixels brighter than this are white
 constexpr uint32_t UI_THRESHOLD = 96;
-
-// Internal RAM to leave free for the system after placing the frame buffer there
-constexpr size_t INTERNAL_RESERVE_BYTES = 96 * 1024;
+// Monochrome: an edge line is drawn where a world pixel is at least this much brighter (luma,
+// 0-255) than a neighbour, and at least EDGE_MIN_LUMA bright itself
+constexpr uint32_t EDGE_LUMA_STEP = 40;
+constexpr uint32_t EDGE_MIN_LUMA = 64;
+// ...and the darker side continues this many pixels: further than a fog dither dot is wide. Fog
+// dots are at least 2 columns wide, as the 3D renders at half width.
+constexpr int EDGE_DEPTH_X = 3;
+constexpr int EDGE_DEPTH_Y = 2;
 
 // The largest frame the game renders. Software 3D costs per pixel, so a big panel gets a smaller
 // frame, scaled up. Chips with a PPA have the CPU (and the hardware scaler) for more.
@@ -50,7 +59,99 @@ bool swapRedBlue = false;
 // then need a DMA bounce buffer of the same size, which doesn't fit in internal RAM.
 uint16_t* bandBuffer = nullptr;
 int bandRows = 0;
+size_t bandBytes = 0;
 constexpr size_t BAND_BYTES = 16 * 1024;
+
+#ifdef ESP_PLATFORM
+// With the display task: a sender task sends one band while the display task converts the next
+// into the other buffer (display_draw_bitmap() blocks until the band is sent). Both alternate
+// between the two buffers: bandFree[i] when sendBands[i] may be written, bandReady[i] when it's
+// ready to send.
+struct BandJob {
+    int32_t xStart, yStart, xEnd, yEnd;
+    bool last; // of the frame
+    bool stop; // ends the sender task
+};
+uint16_t* sendBands[2] = { nullptr, nullptr };
+BandJob bandJobs[2] = {};
+SemaphoreHandle_t bandFree[2] = { nullptr, nullptr };
+SemaphoreHandle_t bandReady[2] = { nullptr, nullptr };
+TaskHandle_t senderTask = nullptr;
+int converterBand = 0; // the next buffer the converter writes
+Device* senderDisplay = nullptr;
+
+void senderTaskMain(void*) {
+    int band = 0;
+    uint64_t send = 0;
+    while (true) {
+        xSemaphoreTake(bandReady[band], portMAX_DELAY);
+        const BandJob job = bandJobs[band];
+        if (job.stop) {
+            xSemaphoreGive(bandFree[band]);
+            break;
+        }
+        const uint64_t start = hd::profile::now();
+        display_draw_bitmap(senderDisplay, job.xStart, job.yStart, job.xEnd, job.yEnd, sendBands[band]);
+        send += hd::profile::now() - start;
+        if (job.last) {
+            hd::profile::addDisplaySend((uint32_t)send);
+            send = 0;
+        }
+        xSemaphoreGive(bandFree[band]);
+        band = 1 - band;
+    }
+    vTaskSuspend(nullptr); // deleted by stopSender()
+}
+
+bool startSender(Device* display) {
+    sendBands[0] = bandBuffer;
+    const MemoryPolicy bandPolicy = { .required = MEMORY_CAPABILITY_INTERNAL | MEMORY_CAPABILITY_DMA, .desired = 0, .alignment = 4 };
+    sendBands[1] = (uint16_t*)memory_alloc_with_policy(bandBytes, &bandPolicy);
+    bool ok = sendBands[1] != nullptr;
+    for (int i = 0; i < 2 && ok; i++) {
+        bandFree[i] = xSemaphoreCreateBinary();
+        bandReady[i] = xSemaphoreCreateBinary();
+        ok = bandFree[i] != nullptr && bandReady[i] != nullptr;
+        if (ok) xSemaphoreGive(bandFree[i]);
+    }
+    senderDisplay = display;
+    converterBand = 0;
+    if (ok && xTaskCreatePinnedToCoreWithCaps(senderTaskMain, "voidskim_send", 3072, nullptr, 6, &senderTask, 0,
+            MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) != pdPASS) {
+        senderTask = nullptr;
+        ok = false;
+    }
+    if (!ok) {
+        for (int i = 0; i < 2; i++) {
+            if (bandFree[i] != nullptr) vSemaphoreDelete(bandFree[i]);
+            if (bandReady[i] != nullptr) vSemaphoreDelete(bandReady[i]);
+            bandFree[i] = bandReady[i] = nullptr;
+        }
+        memory_free(sendBands[1]);
+        sendBands[0] = sendBands[1] = nullptr;
+    }
+    return ok;
+}
+
+void stopSender() {
+    if (senderTask == nullptr) return;
+    // Both buffers back: every band is sent, and the sender waits for converterBand next
+    xSemaphoreTake(bandFree[0], portMAX_DELAY);
+    xSemaphoreTake(bandFree[1], portMAX_DELAY);
+    bandJobs[converterBand] = { 0, 0, 0, 0, false, true };
+    xSemaphoreGive(bandReady[converterBand]);
+    xSemaphoreTake(bandFree[converterBand], portMAX_DELAY); // the sender has left its loop
+    vTaskDeleteWithCaps(senderTask);
+    senderTask = nullptr;
+    for (int i = 0; i < 2; i++) {
+        vSemaphoreDelete(bandFree[i]);
+        vSemaphoreDelete(bandReady[i]);
+        bandFree[i] = bandReady[i] = nullptr;
+    }
+    memory_free(sendBands[1]);
+    sendBands[0] = sendBands[1] = nullptr;
+}
+#endif
 uint8_t* screenBuffer = nullptr; // Gray8/Mono: the whole screen
 size_t screenStride = 0;
 
@@ -80,6 +181,11 @@ inline uint8_t luma565(uint16_t c) {
     const uint32_t g = ((c >> 5) & 63) << 2;
     const uint32_t b = (c & 31) << 3;
     return (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
+}
+
+uint16_t* allocateFrame(size_t bytes) {
+    const MemoryPolicy policy = { .required = 0, .desired = MEMORY_CAPABILITY_EXTERNAL, .alignment = 64 };
+    return (uint16_t*)memory_alloc_with_policy(bytes, &policy);
 }
 
 } // namespace
@@ -113,28 +219,18 @@ bool DisplayOutput::init(Device* displayDevice, const ScreenInfo& info) {
     LOG_I(TAG, "Display %dx%d (rotation %d): frame %dx%d, scale %.2f", userWidth, userHeight, screen.drawRotation,
         frameWidth, frameHeight, (double)scale);
 
-    // Internal RAM renders fastest, but only when it fits with room to spare: Wi-Fi, Bluetooth and
-    // the drivers need internal RAM too (running out crashes them). Otherwise PSRAM.
-    // 64-byte aligned, as it's also the PPA's input.
+    // In PSRAM: internal RAM is too small for a frame on most devices and, measured, makes little
+    // difference (see PERFORMANCE.md). 64-byte aligned, as it's also the PPA's input.
     const size_t frameBytes = (size_t)frameWidth * frameHeight * 2;
-    bool frameInternal = false;
-    if (memory_heap_largest_block() >= frameBytes + INTERNAL_RESERVE_BYTES && memory_heap_free() >= frameBytes + INTERNAL_RESERVE_BYTES) {
-        const MemoryPolicy internalPolicy = { .required = MEMORY_CAPABILITY_INTERNAL, .desired = 0, .alignment = 64 };
-        frame_ = (uint16_t*)memory_alloc_with_policy(frameBytes, &internalPolicy);
-        frameInternal = frame_ != nullptr;
-    }
-    if (frame_ == nullptr) {
-        const MemoryPolicy externalPolicy = { .required = 0, .desired = MEMORY_CAPABILITY_EXTERNAL, .alignment = 64 };
-        frame_ = (uint16_t*)memory_alloc_with_policy(frameBytes, &externalPolicy);
-    }
-    LOG_I(TAG, "Frame buffer (%u bytes) in %s RAM", (unsigned)frameBytes, frameInternal ? "internal" : "external");
+    frames[0] = allocateFrame(frameBytes);
+    backFrame = 0;
     xMap = (uint16_t*)memory_alloc(uw * sizeof(uint16_t));
     yMap = (uint16_t*)memory_alloc(uh * sizeof(uint16_t));
-    if (frame_ == nullptr || xMap == nullptr || yMap == nullptr) {
+    if (frames[0] == nullptr || xMap == nullptr || yMap == nullptr) {
         LOG_E(TAG, "Out of memory for the frame");
         return false;
     }
-    memset(frame_, 0, (size_t)frameWidth * frameHeight * 2);
+    memset(frames[0], 0, frameBytes);
     for (int x = 0; x < uw; x++) xMap[x] = (uint16_t)(x * frameWidth / uw);
     for (int y = 0; y < uh; y++) yMap[y] = (uint16_t)(y * frameHeight / uh);
     return initOutput();
@@ -176,6 +272,7 @@ bool DisplayOutput::initOutput() {
         LOG_E(TAG, "Failed to register PPA client");
         return false;
     }
+    startPresentTask();
     return true;
 #else
     pixelMode = PixelMode::Rgb16;
@@ -200,7 +297,8 @@ bool DisplayOutput::initOutput() {
     const MemoryPolicy bandPolicy = { .required = MEMORY_CAPABILITY_INTERNAL | MEMORY_CAPABILITY_DMA, .desired = 0, .alignment = 4 };
     for (size_t bytes = BAND_BYTES; bytes >= 1024 && bandBuffer == nullptr; bytes /= 2) {
         bandRows = std::max(1, (int)(bytes / ((size_t)bandWidth * 2)));
-        bandBuffer = (uint16_t*)memory_alloc_with_policy((size_t)bandWidth * bandRows * 2, &bandPolicy);
+        bandBytes = (size_t)bandWidth * bandRows * 2;
+        bandBuffer = (uint16_t*)memory_alloc_with_policy(bandBytes, &bandPolicy);
     }
     if (bandBuffer == nullptr) {
         LOG_E(TAG, "Out of internal memory for the output buffer");
@@ -213,11 +311,102 @@ bool DisplayOutput::initOutput() {
         display_draw_bitmap(display, 0, y, (int32_t)screen.drawWidth, yEnd, bandBuffer);
     }
     (void)fbSize;
+    startPresentTask();
     return true;
 #endif
 }
 
+void DisplayOutput::startPresentTask() {
+#ifdef ESP_PLATFORM
+    // Sending a frame mostly waits on the display bus: on a dual core chip another task does that
+    // while the game draws the next frame into a second buffer. The game runs on core 1 (main.cpp).
+    if (portNUM_PROCESSORS < 2) {
+        return;
+    }
+    const size_t frameBytes = (size_t)frameWidth * frameHeight * 2;
+    frames[1] = allocateFrame(frameBytes);
+    if (frames[1] == nullptr) {
+        LOG_W(TAG, "No memory for a second frame: frames are sent on the game's core");
+        return;
+    }
+    memset(frames[1], 0, frameBytes);
+    SemaphoreHandle_t request = xSemaphoreCreateBinary();
+    SemaphoreHandle_t idle = xSemaphoreCreateBinary();
+    TaskHandle_t task = nullptr;
+    presentStopping = false;
+    if (request != nullptr && idle != nullptr) {
+        presentRequest = request;
+        presentIdle = idle;
+        xSemaphoreGive(idle);
+        if (xTaskCreatePinnedToCoreWithCaps(presentTaskMain, "voidskim_display", 4096, this, 5, &task, 0,
+                MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) != pdPASS) {
+            task = nullptr;
+        }
+    }
+    if (task == nullptr) {
+        LOG_W(TAG, "Couldn't start the display task: frames are sent on the game's core");
+        if (request != nullptr) vSemaphoreDelete(request);
+        if (idle != nullptr) vSemaphoreDelete(idle);
+        presentRequest = nullptr;
+        presentIdle = nullptr;
+        memory_free(frames[1]);
+        frames[1] = nullptr;
+        return;
+    }
+    presentTask = task;
+#if HD_USE_PPA
+    LOG_I(TAG, "Frames are scaled and sent on core 0 while the next one is drawn");
+#else
+    if (startSender(display)) {
+        LOG_I(TAG, "Frames are sent on core 0 while the next one is drawn, converting a band while the previous one is sent");
+    } else {
+        LOG_I(TAG, "Frames are sent on core 0 while the next one is drawn");
+    }
+#endif
+#endif
+}
+
+void DisplayOutput::presentTaskMain(void* arg) {
+#ifdef ESP_PLATFORM
+    auto* self = static_cast<DisplayOutput*>(arg);
+    auto request = (SemaphoreHandle_t)self->presentRequest;
+    auto idle = (SemaphoreHandle_t)self->presentIdle;
+    while (true) {
+        xSemaphoreTake(request, portMAX_DELAY);
+        if (self->presentStopping) break;
+        self->presentFrame(self->presentSource, nullptr);
+        xSemaphoreGive(idle);
+    }
+    xSemaphoreGive(idle);
+    vTaskSuspend(nullptr); // deleted by stopPresentTask()
+#else
+    (void)arg;
+#endif
+}
+
+void DisplayOutput::stopPresentTask() {
+#ifdef ESP_PLATFORM
+    if (presentTask == nullptr) {
+        return;
+    }
+    auto request = (SemaphoreHandle_t)presentRequest;
+    auto idle = (SemaphoreHandle_t)presentIdle;
+    xSemaphoreTake(idle, portMAX_DELAY); // the last frame is sent
+    presentStopping = true;
+    xSemaphoreGive(request);
+    xSemaphoreTake(idle, portMAX_DELAY); // the task has left its loop
+    vTaskDeleteWithCaps((TaskHandle_t)presentTask);
+    stopSender();
+    vSemaphoreDelete(request);
+    vSemaphoreDelete(idle);
+    presentTask = nullptr;
+    presentRequest = nullptr;
+    presentIdle = nullptr;
+#endif
+}
+
 void DisplayOutput::shutdown() {
+    stopPresentTask();
 #if HD_USE_PPA
     if (ppaClient != nullptr) {
         ppa_unregister_client(ppaClient);
@@ -232,8 +421,10 @@ void DisplayOutput::shutdown() {
     bandBuffer = nullptr;
     memory_free(screenBuffer);
     screenBuffer = nullptr;
-    memory_free(frame_);
-    frame_ = nullptr;
+    memory_free(frames[0]);
+    memory_free(frames[1]);
+    frames[0] = frames[1] = nullptr;
+    backFrame = 0;
     memory_free(xMap);
     xMap = nullptr;
     memory_free(yMap);
@@ -243,12 +434,31 @@ void DisplayOutput::shutdown() {
 
 void DisplayOutput::present(const uint8_t* uiMask) {
 #if HD_USE_PPA
-    esp_cache_msync(frame_, (size_t)frameWidth * frameHeight * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    // Write the frame back from the CPU caches for the PPA, on the core that drew it: each core has
+    // its own L1 data cache, and a write-back from the display task's core may miss this core's lines.
+    esp_cache_msync(frames[backFrame], (size_t)frameWidth * frameHeight * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+#endif
+#ifdef ESP_PLATFORM
+    if (presentTask != nullptr) {
+        // Wait for the display task to finish the previous frame, then hand it this one
+        xSemaphoreTake((SemaphoreHandle_t)presentIdle, portMAX_DELAY);
+        presentSource = frames[backFrame];
+        xSemaphoreGive((SemaphoreHandle_t)presentRequest);
+        backFrame = 1 - backFrame;
+        return;
+    }
+#endif
+    presentFrame(frames[backFrame], uiMask);
+}
+
+void DisplayOutput::presentFrame(const uint16_t* source, const uint8_t* uiMask) {
+#if HD_USE_PPA
+    (void)uiMask;
     uint16_t* target = usingHwFrameBuffer ? hwFrameBuffers[backBufferIndex] : outputBuffer;
     const size_t fbSize = (size_t)screen.drawWidth * screen.drawHeight * 2;
     ppa_srm_oper_config_t srm = {
         .in = {
-            .buffer = frame_,
+            .buffer = source,
             .pic_w = (uint32_t)frameWidth,
             .pic_h = (uint32_t)frameHeight,
             .block_w = (uint32_t)frameWidth,
@@ -282,22 +492,26 @@ void DisplayOutput::present(const uint8_t* uiMask) {
         .mode = PPA_TRANS_MODE_BLOCKING,
         .user_data = nullptr,
     };
+    const uint64_t scaleStart = hd::profile::now();
     ppa_do_scale_rotate_mirror(ppaClient, &srm);
     esp_cache_msync(target, fbSize, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    const uint64_t sendStart = hd::profile::now();
     display_draw_bitmap(display, 0, 0, (int32_t)screen.drawWidth, (int32_t)screen.drawHeight, target);
+    hd::profile::addDisplay((uint32_t)(sendStart - scaleStart), 0);
+    hd::profile::addDisplaySend((uint32_t)(hd::profile::now() - sendStart));
     if (usingHwFrameBuffer) {
         backBufferIndex = 1 - backBufferIndex;
     }
 #else
-    presentSoftware(uiMask);
+    presentSoftware(source, uiMask);
 #endif
 }
 
-void DisplayOutput::presentSoftware(const uint8_t* uiMask) {
+void DisplayOutput::presentSoftware(const uint16_t* source, const uint8_t* uiMask) {
     // Calls write(rx, ry, pixel) for each pixel of the draw rectangle. Draw-local (rx, ry) shows
     // user-local 0: (rx, ry), 1: (uw - 1 - ry, rx), 2: (uw - 1 - rx, uh - 1 - ry), 3: (ry, uh - 1 - rx)
     auto forEachPixel = [&](int rowStart, int rowEnd, auto write) {
-        const uint16_t* src = frame_;
+        const uint16_t* src = source;
         const int stride = frameWidth;
         for (int ry = rowStart; ry < rowEnd; ry++) {
             switch (screen.drawRotation) {
@@ -326,37 +540,95 @@ void DisplayOutput::presentSoftware(const uint8_t* uiMask) {
     };
 
     if (pixelMode == PixelMode::Rgb16) {
-        uint16_t* out = bandBuffer;
         const int stride = dw;
+#ifdef ESP_PLATFORM
+        if (senderTask != nullptr) {
+            uint64_t convert = 0, wait = 0;
+            for (int bandStart = 0; bandStart < dh; bandStart += bandRows) {
+                const int bandEnd = std::min(dh, bandStart + bandRows);
+                const int band = converterBand;
+                const uint64_t waitStart = hd::profile::now();
+                xSemaphoreTake(bandFree[band], portMAX_DELAY);
+                const uint64_t convertStart = hd::profile::now();
+                uint16_t* out = sendBands[band];
+                forEachPixel(bandStart, bandEnd, [&](int rx, int ry, const uint16_t* p) { out[(ry - bandStart) * stride + rx] = toPanel(*p); });
+                bandJobs[band] = { dx, dy + bandStart, dx + dw, dy + bandEnd, bandEnd >= dh, false };
+                xSemaphoreGive(bandReady[band]);
+                converterBand = 1 - band;
+                wait += convertStart - waitStart;
+                convert += hd::profile::now() - convertStart;
+            }
+            hd::profile::addDisplay((uint32_t)convert, (uint32_t)wait);
+            return;
+        }
+#endif
+        uint16_t* out = bandBuffer;
+        uint64_t convert = 0, send = 0;
         for (int bandStart = 0; bandStart < dh; bandStart += bandRows) {
             const int bandEnd = std::min(dh, bandStart + bandRows);
+            const uint64_t convertStart = hd::profile::now();
             forEachPixel(bandStart, bandEnd, [&](int rx, int ry, const uint16_t* p) { out[(ry - bandStart) * stride + rx] = toPanel(*p); });
+            const uint64_t sendStart = hd::profile::now();
             // Synchronous: the driver is done with the buffer when this returns
             display_draw_bitmap(display, dx, dy + bandStart, dx + dw, dy + bandEnd, bandBuffer);
+            convert += sendStart - convertStart;
+            send += hd::profile::now() - sendStart;
         }
+        hd::profile::addDisplay((uint32_t)convert, 0);
+        hd::profile::addDisplaySend((uint32_t)send);
         return;
     }
 
-    // Monochrome/greyscale: the 3D world gets an ordered dither, brightened a little (roughly a 0.7
+    if (pixelMode == PixelMode::Gray8) {
+        // Greyscale: the frame's brightness as is, no dither needed
+        forEachPixel(0, dh, [&](int rx, int ry, const uint16_t* p) {
+            screenBuffer[(size_t)(dy + ry) * screenStride + dx + rx] = luma565(*p);
+        });
+        display_draw_bitmap(display, 0, 0, (int32_t)screen.drawWidth, (int32_t)screen.drawHeight, screenBuffer);
+        return;
+    }
+
+    // Monochrome: the 3D world gets an ordered dither, brightened a little (roughly a 0.7
     // gamma). UI pixels (marked in the game's mask) are plain black or white, so text stays crisp.
+    //
+    // A dither blurs the edges between faces of similar brightness, so edges get a black line: the
+    // world is flat shaded, so every face edge is a jump in brightness between neighbouring pixels.
+    // The line goes on the brighter side, so a bright shape on a dark background keeps its size.
+    // Fog is drawn as a dither pattern of dots, 1-2 pixels across, which would all get outlines: so
+    // the darker side has to stay darker a few pixels further on (EDGE_DEPTH_*), as a face does.
+    const auto isWorld = [&](int index) { return uiMask == nullptr || uiMask[index] == 0; };
+    const auto isEdge = [&](int index, uint32_t l) {
+        if (l < EDGE_MIN_LUMA) return false; // a dark pixel can't get a visible black line
+        const int fx = index % frameWidth;
+        const int fy = index / frameWidth;
+        const auto darker = [&](int other) { return isWorld(other) && l >= luma565(source[other]) + EDGE_LUMA_STEP; };
+        // step: towards the neighbour, room: pixels available in that direction, depth: how far on
+        // the darker side has to continue
+        const auto darkerSide = [&](int step, int room, int depth) {
+            return room >= depth && darker(index + step) && darker(index + step * depth);
+        };
+        return darkerSide(1, frameWidth - 1 - fx, EDGE_DEPTH_X) ||
+               darkerSide(-1, fx, EDGE_DEPTH_X) ||
+               darkerSide(frameWidth, frameHeight - 1 - fy, EDGE_DEPTH_Y) ||
+               darkerSide(-frameWidth, fy, EDGE_DEPTH_Y);
+    };
     forEachPixel(0, dh, [&](int rx, int ry, const uint16_t* p) {
         const int x = dx + rx;
         const int y = dy + ry;
+        const int index = (int)(p - source);
         const uint32_t l = luma565(*p);
         bool white;
-        if (uiMask != nullptr && uiMask[p - frame_]) {
+        if (!isWorld(index)) {
             white = l > UI_THRESHOLD;
+        } else if (isEdge(index, l)) {
+            white = false;
         } else {
             const uint32_t bright = (l + (uint32_t)std::sqrt((float)(l * 255u))) / 2;
             white = bright > (uint32_t)(BAYER8[y & 7][x & 7] * 4 + 2);
         }
         uint8_t* row = screenBuffer + (size_t)y * screenStride;
-        if (pixelMode == PixelMode::Mono) {
-            const uint8_t mask = (uint8_t)(0x80 >> (x & 7));
-            row[x >> 3] = white ? (row[x >> 3] | mask) : (row[x >> 3] & (uint8_t)~mask);
-        } else {
-            row[x] = white ? 0xFF : 0x00;
-        }
+        const uint8_t mask = (uint8_t)(0x80 >> (x & 7));
+        row[x >> 3] = white ? (row[x >> 3] | mask) : (row[x >> 3] & (uint8_t)~mask);
     });
     display_draw_bitmap(display, 0, 0, (int32_t)screen.drawWidth, (int32_t)screen.drawHeight, screenBuffer);
 }
@@ -389,5 +661,6 @@ bool DisplayOutput::mapTouch(int touchX, int touchY, int& outX, int& outY) const
 }
 
 bool DisplayOutput::isMonochrome() const {
-    return pixelMode != PixelMode::Rgb16;
+    // Greyscale shows the frame's shades as they are: it doesn't need the black and white UI
+    return pixelMode == PixelMode::Mono;
 }

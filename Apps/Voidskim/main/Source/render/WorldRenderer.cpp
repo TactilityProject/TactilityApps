@@ -3,11 +3,13 @@
 #include <cstring>
 
 #include "Draw2D.h"
+#include "../platform/Profiler.h"
 
 #include "Jet.hpp"
 
 #include <algorithm>
 #include <functional>
+#include <unordered_map>
 
 namespace hd {
 
@@ -25,6 +27,9 @@ constexpr float CLIFF_DEPTH = 26.0f; // how far the rock goes down on either sid
 constexpr int CLIFF_SAMPLES = 3; // road samples on either side of a gap that stand on rock
 constexpr float HOVER_HEIGHT = 0.75f;
 constexpr float FOV_DEGREES = 72.0f;
+constexpr size_t ROW_ALIGN_BYTES = 16; // see applyResolution()
+// 3D columns per aligned row chunk: two columns per stored pixel (HALF_WIDTH_BUFFERS)
+constexpr int ROW_ALIGN_COLUMNS = (int)(ROW_ALIGN_BYTES / sizeof(uint16_t)) * 2;
 
 namespace {
 
@@ -88,16 +93,15 @@ public:
         if (flip) {
             normal = normal * -1.0f;
         }
-        const uint16_t base = (uint16_t)object->vertices.size();
-        addVertex(a);
-        addVertex(b);
-        addVertex(c);
-        addVertex(d);
+        const uint16_t ia = addVertex(a);
+        const uint16_t ib = addVertex(b);
+        const uint16_t ic = addVertex(c);
+        const uint16_t id = addVertex(d);
         Material* m = forced != nullptr ? forced : material(shaded ? shade(rgb, normal) : rgb);
         if (flip) {
-            object->addFace(base, (uint16_t)(base + 3), (uint16_t)(base + 2), (uint16_t)(base + 1), m);
+            object->addFace(ia, id, ic, ib, m);
         } else {
-            object->addFace(base, (uint16_t)(base + 1), (uint16_t)(base + 2), (uint16_t)(base + 3), m);
+            object->addFace(ia, ib, ic, id, m);
         }
     }
 
@@ -107,15 +111,14 @@ public:
         if (flip) {
             normal = normal * -1.0f;
         }
-        const uint16_t base = (uint16_t)object->vertices.size();
-        addVertex(a);
-        addVertex(b);
-        addVertex(c);
+        const uint16_t ia = addVertex(a);
+        const uint16_t ib = addVertex(b);
+        const uint16_t ic = addVertex(c);
         Material* m = material(shade(rgb, normal));
         if (flip) {
-            object->addTriangle(base, (uint16_t)(base + 2), (uint16_t)(base + 1), m);
+            object->addTriangle(ia, ic, ib, m);
         } else {
-            object->addTriangle(base, (uint16_t)(base + 1), (uint16_t)(base + 2), m);
+            object->addTriangle(ia, ib, ic, m);
         }
     }
 
@@ -159,14 +162,34 @@ public:
         return shadeRgb(rgb, std::min(1.1f, 0.45f + 0.55f * lambert / up));
     }
 
+    /** Corners added, counting every corner shared by several faces again. */
+    size_t cornerCount() const { return corners; }
+
 private:
     Object* object;
     std::function<Material*(uint32_t)> material;
+    // Faces that meet share their corners: each vertex is transformed once per frame instead of
+    // once per face that uses it. Vertices carry only a position (flat shading, the colour is the
+    // face's material), so equal positions can always be merged.
+    std::unordered_map<uint64_t, uint16_t> vertexIndex;
+    size_t corners = 0;
 
-    void addVertex(const P3& p) {
+    uint16_t addVertex(const P3& p) {
+        corners++;
+        const Vector3 position = toJet(p);
+        // 21 bits per axis: Jet units are 1/16 m, so +-65 km
+        const auto axis = [](int32_t v) { return (uint64_t)((uint32_t)v & 0x1FFFFFu); };
+        const uint64_t key = axis(position.x) | (axis(position.y) << 21) | (axis(position.z) << 42);
+        const auto found = vertexIndex.find(key);
+        if (found != vertexIndex.end()) {
+            return found->second;
+        }
+        const uint16_t index = (uint16_t)object->vertices.size();
         Object::Vertex v;
-        v.position = toJet(p);
+        v.position = position;
         object->addVertex(v);
+        vertexIndex.emplace(key, index);
+        return index;
     }
 };
 
@@ -193,28 +216,31 @@ void WorldRenderer::setResolutionPercent(int percent) {
 }
 
 void WorldRenderer::applyResolution() {
-    if (resolutionPercent >= 100) {
-        width = outputWidth;
-        height = outputHeight;
-        framebuffer = output;
-        lowResolution.clear();
-        lowResolution.shrink_to_fit();
-        columnSource.clear();
-    } else {
-        width = std::max(16, outputWidth * resolutionPercent / 100);
-        height = std::max(16, outputHeight * resolutionPercent / 100);
-        lowResolution.assign((size_t)width * height, 0);
-        framebuffer = lowResolution.data();
-        columnSource.resize(outputWidth);
-        for (int x = 0; x < outputWidth; x++) {
-            columnSource[x] = (uint16_t)std::min(width - 1, (x * width + width / 2) / outputWidth);
-        }
+    // Jet is built with HALF_WIDTH_BUFFERS (see JetConfig.hpp): it renders one pixel per two columns,
+    // so its buffer rows are width / 2 pixels long, and scaleUp() doubles them back into the frame.
+    //
+    // Jet clears rows with 16-byte vector stores on the ESP32-S3, which ignore the low 4 bits of the
+    // address: every row must start 16-byte aligned, or the clear writes before it. A misaligned
+    // buffer had the clear overwrite the heap's header in front of it, which crashed on exit.
+    // So the buffer is 16-byte aligned and its rows are a multiple of 16 bytes.
+    const int percent = std::min(100, resolutionPercent);
+    width = std::max(ROW_ALIGN_COLUMNS, (outputWidth * percent / 100) / ROW_ALIGN_COLUMNS * ROW_ALIGN_COLUMNS);
+    height = std::max(16, outputHeight * percent / 100);
+    const int stride = width / 2;
+    lowResolution.assign((size_t)stride * height + ROW_ALIGN_BYTES / sizeof(uint16_t), 0);
+    const uintptr_t start = (uintptr_t)lowResolution.data();
+    framebuffer = (uint16_t*)((start + ROW_ALIGN_BYTES - 1) & ~(uintptr_t)(ROW_ALIGN_BYTES - 1));
+    columnSource.resize(outputWidth);
+    for (int x = 0; x < outputWidth; x++) {
+        const int column = std::min(width - 1, (x * width + width / 2) / outputWidth);
+        columnSource[x] = (uint16_t)(column / 2);
     }
     skyRows.assign(height, 0);
 }
 
 void WorldRenderer::scaleUp() {
     // Nearest neighbour: each output row copies a low resolution row, or repeats the row above it
+    const int stride = width / 2;
     int previousSource = -1;
     for (int y = 0; y < outputHeight; y++) {
         const int sourceRow = std::min(height - 1, (y * height + height / 2) / outputHeight);
@@ -223,7 +249,7 @@ void WorldRenderer::scaleUp() {
             memcpy(destination, destination - outputWidth, (size_t)outputWidth * sizeof(uint16_t));
             continue;
         }
-        const uint16_t* source = framebuffer + (size_t)sourceRow * width;
+        const uint16_t* source = framebuffer + (size_t)sourceRow * stride;
         const uint16_t* map = columnSource.data();
         for (int x = 0; x < outputWidth; x++) {
             destination[x] = source[map[x]];
@@ -294,6 +320,8 @@ void WorldRenderer::buildTrack(const Track& track) {
     const P3 up { 0, 1, 0 };
     const P3 down { 0, -1, 0 };
     Random random(0xC0FFEEu ^ (uint32_t)count);
+    size_t cornersAdded = 0;
+    size_t verticesKept = 0;
 
     for (int chunkStart = 0; chunkStart < count; chunkStart += CHUNK_SAMPLES) {
         auto object = std::make_unique<Object>();
@@ -467,12 +495,16 @@ void WorldRenderer::buildTrack(const Track& track) {
             }
         }
 
+        cornersAdded += mesh.cornerCount();
         if (!object->vertices.empty()) {
+            verticesKept += object->vertices.size();
             object->calculateBoundingBox();
             scene->addObject(object.get());
             objects.push_back(std::move(object));
         }
     }
+
+    profile::logTrack((int)verticesKept, (int)cornersAdded, (int)objects.size());
 
     // Start gantry: two posts and a beam over the line
     {
@@ -680,11 +712,29 @@ void WorldRenderer::updateShowcase(const RaceSim& race, float time) {
 
 void WorldRenderer::render() {
     if (scene) {
-        scene->render();
+        {
+            profile::Scope scope(profile::Phase::World3D);
+            scene->render();
+        }
+#if VOIDSKIM_PROFILE
+        profile::SceneCounts counts;
+        int vertices = 0;
+        scene->getStatistics(counts.objects, counts.triangles, vertices);
+        counts.drawnObjects = scene->lastFrameDrawnObjects;
+        counts.queuedTriangles = scene->lastFrameDrawnTriangles;
+        counts.rasterizedTriangles = scene->lastFrameRasterizedTriangles;
+        profile::addScene(counts);
+#endif
         if (framebuffer != output) {
+            profile::Scope scope(profile::Phase::ScaleUp);
             scaleUp();
         }
     }
+}
+
+void WorldRenderer::setOutput(uint16_t* buffer) {
+    // The 3D always renders into its own buffer (half width), so only where it's scaled to changes
+    output = buffer;
 }
 
 } // namespace hd

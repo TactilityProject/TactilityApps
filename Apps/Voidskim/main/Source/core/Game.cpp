@@ -86,6 +86,11 @@ int Game::textScale() const {
     return std::max(1, canvas.height / 170);
 }
 
+void Game::setFramebuffer(uint16_t* framebuffer) {
+    canvas.pixels = framebuffer;
+    world.setOutput(framebuffer);
+}
+
 bool Game::init(uint16_t* framebuffer, int width, int height, const GameConfig& gameConfig) {
     canvas = { framebuffer, width, height, nullptr };
     config = gameConfig;

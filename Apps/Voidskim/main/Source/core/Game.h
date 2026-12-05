@@ -34,6 +34,9 @@ public:
     /** @param framebuffer RGB565, width x height, owned by the caller */
     bool init(uint16_t* framebuffer, int width, int height, const GameConfig& config);
 
+    /** Renders the next frames into another buffer of the same size (double buffering). */
+    void setFramebuffer(uint16_t* framebuffer);
+
     /** Where sound goes. Optional: without it the game is silent. Must outlive the game. */
     void setSound(SoundSystem* soundSystem) {
         sound = soundSystem;
@@ -128,7 +131,7 @@ private:
     bool settingsFromPause = false; // opened from the pause menu: return there, over the frozen race
     bool showFps = false;
     bool steerOnRight = false; // touch controls mirrored: the steering buttons right, the others left
-    int quality = 1; // 3D resolution: 0 low, 1 medium (default), 2 high (full); the HUD and menus stay sharp
+    int quality = 2; // 3D resolution: 0 low, 1 medium, 2 high (default, full); the HUD and menus stay sharp
     void applyQuality();
     // Frames per second, counted over half a second
     float fpsTime = 0.0f;

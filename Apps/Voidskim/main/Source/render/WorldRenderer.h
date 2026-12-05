@@ -27,10 +27,14 @@ public:
     /** Renders into an RGB565 buffer of width x height pixels. */
     bool init(uint16_t* framebuffer, int width, int height);
 
+    /** Renders into another buffer of the same size from now on. */
+    void setOutput(uint16_t* framebuffer);
+
     /**
-     * The 3D resolution, as a percentage of the buffer's width and height (25..100). Below 100 the
-     * world renders into a smaller buffer of its own, which render() scales up into the frame, so
-     * whatever is drawn on top afterwards (HUD, menus) keeps the full resolution.
+     * The 3D resolution, as a percentage of the buffer's width and height (25..100). The world
+     * renders into a buffer of its own, at half that width (Jet's HALF_WIDTH_BUFFERS), which render()
+     * scales up into the frame, so whatever is drawn on top afterwards (HUD, menus) keeps the full
+     * resolution.
      * Takes effect at the next build().
      */
     void setResolutionPercent(int percent);
@@ -69,7 +73,7 @@ private:
     int outputWidth = 0;
     int outputHeight = 0;
     int resolutionPercent = 100;
-    std::vector<uint16_t> lowResolution;
+    std::vector<uint16_t> lowResolution; // storage for framebuffer when it's not the frame (aligned within)
     std::vector<uint16_t> columnSource; // per output column: the low resolution column it shows
     uint16_t* framebuffer = nullptr;
     int width = 0; // of the 3D rendering

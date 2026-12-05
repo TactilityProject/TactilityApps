@@ -29,19 +29,23 @@ public:
     bool init(Device* display, const ScreenInfo& screen);
     void shutdown();
 
-    /** The frame to render into: width() x height() RGB565 pixels. */
-    uint16_t* frame() { return frame_; }
+    /**
+     * The frame to render into: width() x height() RGB565 pixels. Can change after each present():
+     * with two frames, one is sent to the display while the next is drawn into the other.
+     */
+    uint16_t* frame() { return frames[backFrame]; }
     int width() const { return frameWidth; }
     int height() const { return frameHeight; }
 
     /**
-     * Shows the frame.
+     * Shows the frame. With two frames this only hands it to the display task on the other core,
+     * after waiting for the frame before it to be sent; frame() is then the other frame.
      * @param uiMask on monochrome displays: frame pixels that are UI (1) rather than 3D world (0),
      * or nullptr to dither everything
      */
     void present(const uint8_t* uiMask = nullptr);
 
-    /** @return whether the display is black and white (or greyscale), so frames get dithered */
+    /** @return whether the display is black and white, so frames get dithered (greyscale isn't) */
     bool isMonochrome() const;
 
     /** Maps a raw touch coordinate to frame coordinates. @return false when outside the frame */
@@ -50,7 +54,14 @@ public:
 private:
     Device* display = nullptr;
     ScreenInfo screen;
-    uint16_t* frame_ = nullptr;
+    uint16_t* frames[2] = { nullptr, nullptr };
+    int backFrame = 0;
+    // Sends frames on the other core (software output on dual core chips), or nullptr
+    void* presentTask = nullptr;
+    void* presentRequest = nullptr; // semaphore: a frame is ready to send
+    void* presentIdle = nullptr; // semaphore: the display task is done with its frame
+    const uint16_t* presentSource = nullptr;
+    bool presentStopping = false;
     int frameWidth = 0;
     int frameHeight = 0;
     int userWidth = 0;
@@ -63,5 +74,9 @@ private:
     uint16_t* yMap = nullptr;
 
     bool initOutput();
-    void presentSoftware(const uint8_t* uiMask);
+    void startPresentTask();
+    void stopPresentTask();
+    static void presentTaskMain(void* arg);
+    void presentFrame(const uint16_t* source, const uint8_t* uiMask);
+    void presentSoftware(const uint16_t* source, const uint8_t* uiMask);
 };

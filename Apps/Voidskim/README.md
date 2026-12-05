@@ -19,7 +19,7 @@ With no opponents it's a time trial: the HUD shows the current lap time and the 
 | Pause | Escape, P | | pause button (top) |
 | Menus | arrows, Enter, Escape/Backspace, or the race keys | roll, click | tap a row (left half goes back, right half forward) |
 
-**Settings** (in the main menu, and in the pause menu during a race) has the audio (music and effects, effects only, or off), the **3D quality** (low renders the world at 50% of the width and height and scales it up, medium, the default, at 75%, high at the full resolution: lower is faster on big screens, while the HUD and menus stay sharp), a frame rate counter, the **touch layout** (steering buttons on the left and the others on the right, or the other way round) and **Controls**, where you change the keys: pick a control and a slot, then press the new key (each control has two). A key belongs to one control at a time, so taking a key moves it. **Defaults** restores the keys above. Settings are saved in `settings.txt` in the app's user data directory.
+**Settings** (in the main menu, and in the pause menu during a race) has the audio (music and effects, effects only, or off), the **3D quality** (low renders the world at 50% of the height and 25% of the width and scales it up, medium at 75% and 37.5%, high, the default, at the full height and half the width: lower is faster on big screens, while the HUD and menus stay sharp), a frame rate counter, the **touch layout** (steering buttons on the left and the others on the right, or the other way round) and **Controls**, where you change the keys: pick a control and a slot, then press the new key (each control has two). A key belongs to one control at a time, so taking a key moves it. **Defaults** restores the keys above. Settings are saved in `settings.txt` in the app's user data directory.
 
 Touch controls are shown on devices with a touch screen. They hide when you use a keyboard and come back when you touch the screen.
 
@@ -99,7 +99,7 @@ main/Source/
 
 `core/` and `render/` only use standard C++, so they also build into a desktop harness (used to render the test screenshots and to tune the AI and craft balance).
 
-The game renders at a reduced resolution with the display's aspect ratio, at most 400x240 (640x360 on chips with a PPA). It's then scaled up and rotated to the panel: in hardware on ESP32-P4/S31, in software elsewhere. Monochrome and greyscale panels get an ordered dither.
+The game renders at a reduced resolution with the display's aspect ratio, at most 400x240 (640x360 on chips with a PPA). It's then scaled up and rotated to the panel: in hardware on ESP32-P4/S31, in software elsewhere. Monochrome panels get an ordered dither, with black lines along the edges between faces. Greyscale panels show the frame's brightness. On dual core chips, a display task on the other core scales (with the PPA) or converts and sends each frame while the game draws the next one into a second frame buffer. Without a PPA, it converts a band of rows while a sender task sends the previous one. See [PERFORMANCE.md](PERFORMANCE.md).
 
 ### Networking (not implemented yet)
 
@@ -136,5 +136,6 @@ The game thread only posts to the synth, and an audio task renders it into Tacti
 
 ## Notes
 
+- [PERFORMANCE.md](PERFORMANCE.md) has frame time measurements, and what was tried to make the game faster.
 - Jet is built without its ESP32 mode: an ELF-loaded app can't place code in IRAM, so `JetPlatform.h` turns those placement attributes into no-ops.
 - `platform/CxxRuntime.cpp` provides `__cxa_atexit` for Jet's static scratch buffers. They're freed when the game exits.

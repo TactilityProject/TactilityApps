@@ -162,7 +162,10 @@
 // resolution; the display driver doubles each pixel on scanout.
 // Halves framebuffer RAM and fill bandwidth — critical on ESP32 SRAM.
 // Set to 0 on platforms with sufficient memory (e.g. high-res / large-RAM targets).
-#define HALF_WIDTH_BUFFERS 0
+// Voidskim: on. The rasteriser's fast span fills (JET_FAST_SIMPLE_SPANS in Renderer.cpp) need it,
+// and it halves the pixels to fill. WorldRenderer doubles the columns when scaling into the frame.
+#define HALF_WIDTH_BUFFERS 1
+
 
 // FIELD_BUFFERS: Split the framebuffer into two half-height packed buffers —
 // one for even output rows, one for odd. The rasterizer alternates which
@@ -324,3 +327,14 @@
 // 10,792 bytes of static RAM. Use lookupSin/lookupCos rather than indexing the
 // full float_sin_table symbol, which is absent in this mode. Default 0.
 // #define JET_COMPACT_TRIG_TABLE 1
+
+// ---------------------------------------------------------------------------
+// Voidskim: fast span fills with fog
+// ---------------------------------------------------------------------------
+// Voidskim: Jet only enables its fast span fills when DEPTH_ALPHA_BLEND is off, but with FAST_Z the
+// fog is one alpha per triangle (Renderer.cpp, "Triangle-level depth fog"), which the span path
+// already dithers with SCREEN_DOOR_ALPHA. So they're turned on here, keeping the fog. Without this,
+// every pixel goes through the general rasteriser loop (edge tests and dither per pixel).
+#if FAST_Z && HALF_WIDTH_BUFFERS && !Z_BUFFERING && !Z_BRIGHTNESS && !NOISE_ALPHA && !DEBUG_OVERDRAW && !RENDER_TILE_BUFFER && MAX_PICK_QUERIES == 0
+#define JET_FAST_SIMPLE_SPANS 1
+#endif
