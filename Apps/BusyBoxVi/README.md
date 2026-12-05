@@ -22,7 +22,7 @@ vi [-c CMD] [-R] [-H] [FILE]...
 - `.` repeat, undo, `:set` options (autoindent, ignorecase, showmatch, tabstop)
 
 Not supported: regular expressions, `:!` shell commands, signals (suspend/resize).
-The terminal has no Home/End/PgUp/PgDn keys: use `0`, `$`, `Ctrl+B` and `Ctrl+F`.
+The terminal has no PgUp/PgDn keys: use `Ctrl+B` and `Ctrl+F`.
 
 ## Source
 

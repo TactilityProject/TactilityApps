@@ -7,6 +7,7 @@
 #include "platform/CxxRuntime.h"
 #include "platform/DisplayOutput.h"
 #include "platform/PlatformInput.h"
+#include "platform/Profiler.h"
 
 #include <app/event.h>
 #include <app/paths.h>
@@ -163,9 +164,20 @@ static void runGame(GameTaskParams& params) {
                 const float frameTime = (float)(now - last) / 1000.0f;
                 last = now;
                 input.poll(state, now);
-                game->update(state, frameTime);
-                game->render();
-                output.present(game->uiMask());
+                {
+                    hd::profile::Scope scope(hd::profile::Phase::Update);
+                    game->update(state, frameTime);
+                }
+                {
+                    hd::profile::Scope scope(hd::profile::Phase::Render);
+                    game->render();
+                }
+                {
+                    hd::profile::Scope scope(hd::profile::Phase::Present);
+                    output.present(game->uiMask());
+                }
+                game->setFramebuffer(output.frame());
+                hd::profile::frameDone();
                 vTaskDelay(1); // let lower priority tasks (and the watchdog) run
             }
             if (audioStarted) {
