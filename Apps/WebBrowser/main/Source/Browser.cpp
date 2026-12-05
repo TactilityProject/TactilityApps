@@ -764,7 +764,7 @@ lv_obj_t* createHeaderButton(Context* ctx, lv_obj_t* parent, const char* symbol,
     return button;
 }
 
-/** A row of header buttons that the arrow keys move along */
+/** A row of header widgets that the arrow keys move along */
 lv_obj_t* createHeaderGroup(lv_obj_t* parent, int32_t spacing) {
     lv_obj_t* group = lv_obj_create(parent);
     lv_obj_remove_style_all(group);
@@ -898,16 +898,16 @@ void createBrowserScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_pad_row(parent, 2, 0);
 
     const int32_t spacing = lvgl_theme_lerp(LV_DPX(2), LV_DPX(6), lvgl_theme_get_spacing());
-    lv_obj_t* header = lv_obj_create(parent);
-    lv_obj_remove_style_all(header);
-    lv_obj_set_size(header, LV_PCT(100), LV_SIZE_CONTENT);
-    lv_obj_set_flex_flow(header, LV_FLEX_FLOW_ROW);
+    // One grid navigation for the whole header: left and right move between close, address and the actions
+    lv_obj_t* header = createHeaderGroup(parent, spacing);
+    lv_obj_set_width(header, LV_PCT(100));
     lv_obj_set_flex_align(header, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_left(header, spacing, 0);
     lv_obj_set_style_pad_right(header, spacing, 0);
-    lv_obj_set_style_pad_column(header, spacing, 0);
+    lv_obj_add_event_cb(header, onHeaderFocused, LV_EVENT_FOCUSED, ctx);
+    lv_obj_add_event_cb(header, onAddressDefocused, LV_EVENT_DEFOCUSED, ctx);
 
-    createHeaderButton(ctx, createHeaderGroup(header, spacing), LV_SYMBOL_CLOSE, onExit);
+    createHeaderButton(ctx, header, LV_SYMBOL_CLOSE, onExit);
 
     ctx->address = lv_textarea_create(header);
     lv_textarea_set_one_line(ctx->address, true);
@@ -921,10 +921,9 @@ void createBrowserScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_add_event_cb(ctx->address, onAddressDefocused, LV_EVENT_DEFOCUSED, ctx);
     ctx->addressText.clear();
 
-    lv_obj_t* actions = createHeaderGroup(header, spacing);
-    ctx->back = createHeaderButton(ctx, actions, LV_SYMBOL_LEFT, onBack);
-    ctx->forward = createHeaderButton(ctx, actions, LV_SYMBOL_RIGHT, onForward);
-    createHeaderButton(ctx, actions, LV_SYMBOL_BARS, onOverflow);
+    ctx->back = createHeaderButton(ctx, header, LV_SYMBOL_LEFT, onBack);
+    ctx->forward = createHeaderButton(ctx, header, LV_SYMBOL_RIGHT, onForward);
+    createHeaderButton(ctx, header, LV_SYMBOL_BARS, onOverflow);
 
     createPageView(ctx, parent);
     lv_obj_set_style_pad_left(ctx->status, spacing, 0);
@@ -1180,7 +1179,10 @@ void forgetWidgets(Context* ctx) {
     system_bars_set_page_button_callbacks(nullptr, nullptr, nullptr);
     system_bars_set_page_buttons_visible(false);
     ctx->pageView.destroy();
-    if (ctx->address != nullptr) lv_obj_remove_event_cb(ctx->address, onAddressDefocused);
+    if (ctx->address != nullptr) {
+        lv_obj_remove_event_cb(ctx->address, onAddressDefocused);
+        lv_obj_remove_event_cb(lv_obj_get_parent(ctx->address), onAddressDefocused);
+    }
     ctx->address = nullptr;
     ctx->back = nullptr;
     ctx->forward = nullptr;
@@ -1405,7 +1407,9 @@ void browserRunActions(Context* ctx) {
                 const std::string url = web::urlFromInput(action.text);
                 if (url.empty()) break;
                 ctx->pageView.focus();
-                navigate(ctx, url, LoadMode::Normal, -1, 0);
+                // The address of the current page loads it again in its history entry, instead of adding one
+                const bool same = ctx->current >= 0 && ctx->history[ctx->current].url == url;
+                navigate(ctx, url, LoadMode::Normal, same ? ctx->current : -1, 0);
                 break;
             }
             case ActionType::Back:
