@@ -479,10 +479,16 @@ bool SearchIndexJob::start(IoTask& ioTask, const char* rootPath, const char* fir
     paused = false;
     progressDone = 0;
     progressTotal = 0;
-    lowestFree = static_cast<uint32_t>(memory_external_free());
+    lowestFree = static_cast<uint32_t>(externalFree());
     buildLowestFree = lowestFree;
     currentState = State::Busy;
+    {
+        std::lock_guard<std::mutex> guard(taskLock);
+        taskLive = true;
+    }
     if ((task = startThread("maps-sidx", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, true)) == nullptr) {
+        std::lock_guard<std::mutex> guard(taskLock);
+        taskLive = false;
         task = nullptr;
         currentState = State::Failed;
         return false;
@@ -516,17 +522,29 @@ void SearchIndexJob::acknowledge() {
 int32_t SearchIndexJob::taskMain(void* context) {
     auto* self = static_cast<SearchIndexJob*>(context);
     self->run();
+    // From here on its native task can go at any moment, so stackLeft() must not touch it any more
+    std::lock_guard<std::mutex> guard(self->taskLock);
+    self->taskLive = false;
     return 0;
+}
+
+uint32_t SearchIndexJob::stackLeft() const {
+    std::lock_guard<std::mutex> guard(taskLock);
+    if (!taskLive || task == nullptr) {
+        return 0;
+    }
+    const TaskHandle_t handle = thread_get_task_handle(task);
+    return handle != nullptr ? static_cast<uint32_t>(uxTaskGetStackHighWaterMark(handle)) : 0;
 }
 
 bool SearchIndexJob::keepGoing(int32_t done, int32_t total, uint8_t phase) {
     progressDone = done;
     progressTotal = total;
-    const auto free = static_cast<uint32_t>(memory_external_free());
+    const auto free = static_cast<uint32_t>(externalFree());
     lowestFree = std::min(lowestFree, free);
     buildLowestFree = std::min(buildLowestFree, free);
     if (phase < MEMORY_PHASES) {
-        const auto largest = static_cast<uint32_t>(memory_external_largest_block());
+        const auto largest = static_cast<uint32_t>(externalLargestBlock());
         phaseFree[phase] = std::min(phaseFree[phase], free);
         phaseLargest[phase] = std::min(phaseLargest[phase], largest);
     }
@@ -745,7 +763,7 @@ bool SearchIndexJob::buildRegion(const char* region) {
             }
             MvtDecoder* owned = decoder;
             CardTileSource source(*io, regionPath, buffer, owned);
-            const uint32_t freeBefore = static_cast<uint32_t>(memory_external_free());
+            const uint32_t freeBefore = static_cast<uint32_t>(externalFree());
             lowestFree = freeBefore;
             for (int i = 0; i < MEMORY_PHASES; i++) {
                 phaseFree[i] = UINT32_MAX;

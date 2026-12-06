@@ -11,6 +11,7 @@
 #include <tactility/concurrent/thread.h>
 
 #include <atomic>
+#include <mutex>
 #include <cstdint>
 
 namespace maps {
@@ -64,8 +65,11 @@ public:
     bool keepGoing(int32_t done, int32_t total, uint8_t phase = 0);
     void report(const char* format, ...);
 
-    /** For the stack measurements of the debug script. */
-    TaskHandle_t taskHandle() const { return thread_get_task_handle(task); }
+    /**
+     * For the stack measurements of the debug script: the stack that the build task has left at its lowest, in bytes, or 0
+     * when it doesn't run. The task can end on its own, so it holds back its end while this reads from it.
+     */
+    uint32_t stackLeft() const;
 
 private:
     static int32_t taskMain(void* context);
@@ -74,6 +78,9 @@ private:
 
     IoTask* io = nullptr;
     Thread* task = nullptr;
+    /** Guards the end of the task against stackLeft(): taskLive is only cleared under it, just before the task returns */
+    mutable std::mutex taskLock;
+    bool taskLive = false;
     std::atomic<State> currentState = State::Idle;
     std::atomic<bool> paused = false;
     std::atomic<bool> stopping = false;

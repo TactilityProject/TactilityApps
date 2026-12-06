@@ -218,9 +218,9 @@ void logMemory(const char* label) {
     LOG_I(TAG, "Memory %s: internal %u free (largest %u), PSRAM %u free (largest %u), app large blocks %u in %u",
         label,
         static_cast<unsigned>(memory_heap_free()),
-        static_cast<unsigned>(memory_heap_largest_block()),
-        static_cast<unsigned>(memory_external_free()),
-        static_cast<unsigned>(memory_external_largest_block()),
+        static_cast<unsigned>(internalLargestBlock()),
+        static_cast<unsigned>(externalFree()),
+        static_cast<unsigned>(externalLargestBlock()),
         static_cast<unsigned>(largeBytes.load()),
         static_cast<unsigned>(largeBlocks.load()));
 }

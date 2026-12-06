@@ -121,7 +121,7 @@ bool MapView::begin(FrameOutput& frameOutput, Input& inputSource, const char* ro
     // The cache holds the tiles of the screen in map pixels
     const int mapWidth = static_cast<int>(std::ceil(width / magnify));
     const int mapHeight = static_cast<int>(std::ceil(height / magnify));
-    if (!worker.start(&store, &io, palette, tileCacheSlots(mapWidth, mapHeight, memory_external_free()), root)) {
+    if (!worker.start(&store, &io, palette, tileCacheSlots(mapWidth, mapHeight, externalFree()), root)) {
         return false;
     }
     startServices(root);
@@ -402,7 +402,7 @@ void MapView::squeezeMemory(size_t largest) {
     constexpr size_t BLOCK = 64 * 1024;
     int taken = 0;
     void* blocks[MAX_SQUEEZED * 2];
-    while (taken < MAX_SQUEEZED * 2 && memory_external_largest_block() >= largest) {
+    while (taken < MAX_SQUEEZED * 2 && externalLargestBlock() >= largest) {
         void* block = largeAlloc(BLOCK);
         if (block == nullptr) {
             break;
@@ -417,8 +417,8 @@ void MapView::squeezeMemory(size_t largest) {
         }
     }
     logInfo("debug: squeeze: %d blocks of 64 KB held, PSRAM %u KB free, largest block %u KB", squeezedCount,
-        static_cast<unsigned>(memory_external_free() / 1024),
-        static_cast<unsigned>(memory_external_largest_block() / 1024));
+        static_cast<unsigned>(externalFree() / 1024),
+        static_cast<unsigned>(externalLargestBlock() / 1024));
 }
 
 void MapView::layoutControls() {

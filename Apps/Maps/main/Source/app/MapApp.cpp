@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Input.h"
 #include "LvglOutput.h"
+#include "EspCompat.h"
 #include "MapView.h"
 
 #include "../ui/Settings.h"
@@ -58,7 +59,7 @@ void logSession(const char* root, uint32_t startPsram, uint32_t startInternal) {
     char line[96];
     snprintf(line, sizeof(line), "uptime %u s  start %u/%u KB  exit %u/%u KB (PSRAM/internal)\n", static_cast<unsigned>(nowMs() / 1000),
         static_cast<unsigned>(startPsram / 1024), static_cast<unsigned>(startInternal / 1024),
-        static_cast<unsigned>(memory_external_free() / 1024),
+        static_cast<unsigned>(externalFree() / 1024),
         static_cast<unsigned>(memory_heap_free() / 1024));
     if (FILE* file = fopen(path, "w")) {
         fputs(from, file);
@@ -293,7 +294,7 @@ extern "C" int main(int argc, char* argv[]) {
         maps::logError("No display");
         return 0;
     }
-    const auto startPsram = static_cast<uint32_t>(memory_external_free());
+    const auto startPsram = static_cast<uint32_t>(maps::externalFree());
     const auto startInternal = static_cast<uint32_t>(memory_heap_free());
     if (module_is_started(&lvgl_module)) {
         maps::runLvgl(display, root, dataPath, start);

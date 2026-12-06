@@ -144,7 +144,7 @@ public:
             readFailures++;
             logInfo("Route: no graph for %d/%d/%d (%s, yielded %d, %u bytes short, largest free block %u KB)", tile.z, tile.x, tile.y,
                 job.found ? "file not read" : "no tile", job.yielded ? 1 : 0, static_cast<unsigned>(buffer.lastShortfall()),
-                static_cast<unsigned>(memory_external_largest_block() / 1024));
+                static_cast<unsigned>(externalLargestBlock() / 1024));
             return false;
         }
         // The buffer stays for the next tile: allocating it again for each tile left PSRAM in pieces
@@ -155,7 +155,7 @@ public:
         // The map draws tiles and places labels meanwhile: it keeps at least this much. Its largest need is one tile
         // cache slot (128 KB; conversions wait while a route is searched), so 160 KB in one piece: with 256 KB a PSRAM
         // in pieces ended Kosice - Bratislava early (T-Deck, 15 Nov 2026), though the budget had room
-        return memory_external_largest_block() < 160 * 1024 || memory_external_free() < 512 * 1024;
+        return externalLargestBlock() < 160 * 1024 || externalFree() < 512 * 1024;
     }
     int readFailures = 0;
     /** Graphs made because the search asked for them. */
@@ -397,11 +397,11 @@ bool Navigator::takeMemory() {
     // The node table is one block of up to 1 MB: the tile cache makes room for it, then the search takes what is free
     // Down to 6 slots: enough for the tiles on screen while the user waits for the route
     worker->relieveMemory(1100 * 1024, SEARCH_BYTES + KEEP_FREE_BYTES, 6);
-    const size_t free = memory_external_free();
+    const size_t free = externalFree();
     const size_t budget = std::min(SEARCH_BYTES, free > KEEP_FREE_BYTES ? free - KEEP_FREE_BYTES : 0);
     if (budget < 512 * 1024 || !search.begin(budget, requestProfile)) {
         logError("Route: no memory for a search (%u KB free, largest block %u KB)", static_cast<unsigned>(free / 1024),
-            static_cast<unsigned>(memory_external_largest_block() / 1024));
+            static_cast<unsigned>(externalLargestBlock() / 1024));
         search.end();
         worker->restoreMemory();
         worker->setRouting(false);

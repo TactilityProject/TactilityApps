@@ -739,7 +739,7 @@ bool Downloader::loadOutlineTiles(const RegionMeta& region) {
         outlineNoMemory = fileSize(catalogPath, bytes);
         if (outlineNoMemory) {
             logError("Region catalog %s: no memory for its %u bytes (largest free block %u)", catalogPath, static_cast<unsigned>(bytes),
-                static_cast<unsigned>(memory_external_largest_block()));
+                static_cast<unsigned>(externalLargestBlock()));
         } else {
             logError("Region catalog %s not readable", catalogPath);
         }
@@ -1647,7 +1647,7 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
     // The parser and the tiler first: the tiler grows to a few hundred KB (two of them at once while an array doubles),
     // the map's tile cache makes room when PSRAM has no such block (a browsed block failed on 23 Nov with 250 KB the
     // largest)
-    if (memoryRelief != nullptr && memory_external_largest_block() < TRAILS_PARSE_BLOCK) {
+    if (memoryRelief != nullptr && externalLargestBlock() < TRAILS_PARSE_BLOCK) {
         memoryRelief(memoryReliefContext, TRAILS_PARSE_BLOCK);
     }
     void* tilerPlace = largeAlloc(sizeof(TrailTiler));
@@ -1720,7 +1720,7 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
                     sinceCheck += static_cast<size_t>(got);
                     if (sinceCheck >= TRAILS_MEMORY_CHECK_BYTES && memoryRelief != nullptr) {
                         sinceCheck = 0;
-                        if (memory_external_largest_block() < TRAILS_PARSE_HEADROOM) {
+                        if (externalLargestBlock() < TRAILS_PARSE_HEADROOM) {
                             memoryRelief(memoryReliefContext, TRAILS_PARSE_HEADROOM);
                         }
                     }
@@ -2650,7 +2650,7 @@ void Downloader::runPendingTerrain() {
     if (!browsedWaiting && !(terrainSweep && updatesAllowed)) {
         return;
     }
-    if (memory_heap_largest_block() < TERRAIN_INTERNAL_BLOCK) {
+    if (internalLargestBlock() < TERRAIN_INTERNAL_BLOCK) {
         return;
     }
     // Heights of browsed areas: a few z12 tiles, fetched whenever they are wanted
@@ -2822,7 +2822,7 @@ void Downloader::runPendingTrails() {
     if (!found && !sweepDue) {
         return;
     }
-    const bool roomy = memory_heap_largest_block() >= TERRAIN_INTERNAL_BLOCK;
+    const bool roomy = internalLargestBlock() >= TERRAIN_INTERNAL_BLOCK;
     if (found) {
         if (!roomy || !claimIdle()) {
             why(!roomy ? "internal RAM" : "a download or update runs");

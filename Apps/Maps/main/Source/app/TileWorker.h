@@ -126,7 +126,7 @@ public:
      * waiting, and of those the older tiles with labels inside that are split into their new files.
      */
     void preparation(int& done, int& waiting, int& splitting);
-    TaskHandle_t laneTask(int lane) const { return lane < laneCount ? thread_get_task_handle(lanes[lane].task) : nullptr; }
+    TaskHandle_t laneTask(int lane) const { return lane < laneCount && lanes[lane].task != nullptr ? thread_get_task_handle(lanes[lane].task) : nullptr; }
     /** The fewest bytes of stack a render lane had left so far. */
     uint32_t stackLeft(int lane) const {
         return lane < laneCount && lanes[lane].task != nullptr ? thread_get_stack_space(lanes[lane].task) : 0;

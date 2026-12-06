@@ -67,7 +67,7 @@ public:
     /** Statistics for the log: jobs run, and the longest wait of a visible job. */
     uint32_t longestVisibleWaitMs() const { return longestVisibleWait; }
     /** The fewest bytes of stack the task had left so far. */
-    TaskHandle_t taskHandle() const { return thread_get_task_handle(task); }
+    TaskHandle_t taskHandle() const { return task != nullptr ? thread_get_task_handle(task) : nullptr; }
     uint32_t stackLeft() const { return task != nullptr ? thread_get_stack_space(task) : 0; }
 
 private:

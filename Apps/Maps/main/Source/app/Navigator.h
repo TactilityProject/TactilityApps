@@ -71,7 +71,7 @@ public:
     void clearRoute();
 
     /** For the stack measurements of the debug script. */
-    TaskHandle_t taskHandle() const { return thread_get_task_handle(task); }
+    TaskHandle_t taskHandle() const { return task != nullptr ? thread_get_task_handle(task) : nullptr; }
 
 private:
     enum class Job : uint8_t { None, Route, Bench, Sides, Track, Quit };

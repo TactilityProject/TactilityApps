@@ -184,29 +184,37 @@ void MapView::runDebugStep(const DebugScript::Step& step, uint32_t now) {
         case DebugScript::Action::Memory: {
             logMemory(step.name);
             // The tasks that run now, by their handles (the task list of FreeRTOS is not exported to apps)
+            // Of the tasks that only end when this thread stops them, so their handles stay valid here. The index build can
+            // end on its own, so it measures itself (stackLeft()).
             struct Named {
                 const char* name;
                 TaskHandle_t task;
+                uint32_t left;
             };
-            const Named tasks[] = { { "io", io.taskHandle() }, { "render0", worker.laneTask(0) }, { "render1", worker.laneTask(1) },
-                { "download", downloader.controlTaskHandle() }, { "browse", downloader.browseTaskHandle() },
-                { "route", navigator.taskHandle() }, { "search", searchTask.taskHandle() }, { "sidx", searchIndexJob.taskHandle() } };
+            const auto leftOf = [](TaskHandle_t handle) {
+                return handle != nullptr ? static_cast<uint32_t>(uxTaskGetStackHighWaterMark(handle)) : 0u;
+            };
+            const uint32_t indexLeft = searchIndexJob.stackLeft();
+            const Named tasks[] = { { "io", io.taskHandle(), 0 }, { "render0", worker.laneTask(0), 0 }, { "render1", worker.laneTask(1), 0 },
+                { "download", downloader.controlTaskHandle(), 0 }, { "browse", downloader.browseTaskHandle(), 0 },
+                { "route", navigator.taskHandle(), 0 }, { "search", searchTask.taskHandle(), 0 }, { "sidx", nullptr, indexLeft } };
             char line[240];
             int at = snprintf(line, sizeof(line), "Stack left %s: main %u", step.name,
                 static_cast<unsigned>(uxTaskGetStackHighWaterMark(nullptr)));
             for (const Named& named : tasks) {
-                if (named.task != nullptr && at < static_cast<int>(sizeof(line)) - 24) {
+                const uint32_t left = named.task != nullptr ? leftOf(named.task) : named.left;
+                if (left != 0 && at < static_cast<int>(sizeof(line)) - 24) {
                     at += snprintf(line + at, sizeof(line) - static_cast<size_t>(at), ", %s %u", named.name,
-                        static_cast<unsigned>(uxTaskGetStackHighWaterMark(named.task)));
+                        static_cast<unsigned>(left));
                 }
             }
             logInfo("%s", line);
             // Into the script log too: the serial line is not always there (silent after a restart, 13 Nov)
             scriptLog("Memory %s: internal %u free (largest %u), PSRAM %u free (largest %u)", step.name,
                 static_cast<unsigned>(memory_heap_free()),
-                static_cast<unsigned>(memory_heap_largest_block()),
-                static_cast<unsigned>(memory_external_free()),
-                static_cast<unsigned>(memory_external_largest_block()));
+                static_cast<unsigned>(internalLargestBlock()),
+                static_cast<unsigned>(externalFree()),
+                static_cast<unsigned>(externalLargestBlock()));
             scriptLog("%s", line);
             break;
         }

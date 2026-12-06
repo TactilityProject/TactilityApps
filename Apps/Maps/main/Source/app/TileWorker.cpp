@@ -48,8 +48,8 @@ constexpr int CONVERT_MAX_WAITS = 4;
 constexpr size_t PREPARE_NOW_MAX_BYTES = 96 * 1024;
 
 bool memoryForConversion() {
-    return memory_external_largest_block() >= CONVERT_SMALL_BLOCK &&
-        memory_external_free() >= CONVERT_MIN_FREE;
+    return externalLargestBlock() >= CONVERT_SMALL_BLOCK &&
+        externalFree() >= CONVERT_MIN_FREE;
 }
 constexpr char CACHE_MAGIC[4] = { 'T', 'M', 'C', '2' };
 constexpr size_t CACHE_HEADER_BYTES = 12;
@@ -395,19 +395,19 @@ bool TileWorker::relieveMemory(size_t bytes, size_t totalBytes, int minSlots) {
     const int before = tileCache.slotCount();
     // Never fewer than the tiles on screen (9 in a turned view), or they are drawn again and again
     const int keep = std::max(minSlots > 0 ? minSlots : MIN_CACHE_SLOTS, visibleWanted);
-    while ((memory_external_largest_block() < bytes || memory_external_free() < totalBytes) &&
+    while ((externalLargestBlock() < bytes || externalFree() < totalBytes) &&
         tileCache.slotCount() > keep && tileCache.freeSlot()) {
     }
     const int after = tileCache.slotCount();
     unlock();
     // Still short: the lanes free the buffers they keep between tiles (file, terrain, trails) at their next tile. Not
     // every time: they were made again at once, and the churn broke PSRAM into pieces
-    if (memory_external_largest_block() < bytes || memory_external_free() < totalBytes) {
+    if (externalLargestBlock() < bytes || externalFree() < totalBytes) {
         for (int i = 0; i < laneCount; i++) {
             lanes[i].releaseExtras = true;
         }
     }
-    const size_t largest = memory_external_largest_block();
+    const size_t largest = externalLargestBlock();
     logInfo("Memory for a %u KB block: %d of %d cache slots freed, largest block %u KB", static_cast<unsigned>(bytes / 1024), before - after,
         before, static_cast<unsigned>(largest / 1024));
     return largest >= bytes;
@@ -1094,7 +1094,7 @@ bool TileWorker::noteConversionWait() {
     conversionsStopped = true;
     unlock();
     logInfo("Preparing tiles stopped for memory: %d tiles left for the next start (largest free PSRAM block %u KB)", dropped,
-        static_cast<unsigned>(memory_external_largest_block() / 1024));
+        static_cast<unsigned>(externalLargestBlock() / 1024));
     return true;
 }
 
@@ -1276,13 +1276,13 @@ bool TileWorker::convertOne(Lane& lane) {
             return false;
         }
         const size_t wanted = CONVERT_MIN_FREE + CONVERT_DOWNLOAD_SPARE;
-        if (memory_external_free() < wanted || memory_external_largest_block() < CONVERT_MIN_BLOCK) {
+        if (externalFree() < wanted || externalLargestBlock() < CONVERT_MIN_BLOCK) {
             const TickType_t now = xTaskGetTickCount();
             if (static_cast<int32_t>(now - conversionsWaitUntil.load()) < 0) {
                 return false;
             }
             relieveMemory(CONVERT_MIN_BLOCK, wanted);
-            if (memory_external_free() < wanted || memory_external_largest_block() < CONVERT_MIN_BLOCK) {
+            if (externalFree() < wanted || externalLargestBlock() < CONVERT_MIN_BLOCK) {
                 conversionsWaitUntil = now + pdMS_TO_TICKS(DOWNLOAD_BACKOFF_MS);
                 return false;
             }
@@ -1330,8 +1330,8 @@ bool TileWorker::convertOne(Lane& lane) {
             conversionsWaitUntil = now + pdMS_TO_TICKS(MEMORY_BACKOFF_MS);
             lane.triedTrim = false;
             logInfo("Preparing tiles waits for memory (largest free PSRAM block %u KB, %u KB free, %d queued)",
-                static_cast<unsigned>(memory_external_largest_block() / 1024),
-                static_cast<unsigned>(memory_external_free() / 1024), queued);
+                static_cast<unsigned>(externalLargestBlock() / 1024),
+                static_cast<unsigned>(externalFree() / 1024), queued);
             noteConversionWait();
             return false;
         }
@@ -1488,10 +1488,10 @@ bool TileWorker::convertOne(Lane& lane) {
         // Out of memory, not a bad tile: it stays queued and conversions pause, it does not count as a failure
         conversionsWaitUntil = xTaskGetTickCount() + pdMS_TO_TICKS(MEMORY_BACKOFF_MS);
         logInfo("[%d] Preparing %d/%d/%d waits for memory (%s, largest free PSRAM block %u KB)", lane.index, job.tile.z, job.tile.x,
-            job.tile.y, reason, static_cast<unsigned>(memory_external_largest_block() / 1024));
+            job.tile.y, reason, static_cast<unsigned>(externalLargestBlock() / 1024));
         requeue = !noteConversionWait();
     } else if (!ok && !requeue) {
-        const auto largest = static_cast<unsigned>(memory_external_largest_block());
+        const auto largest = static_cast<unsigned>(externalLargestBlock());
         lock();
         // A tile that failed once, usually for want of memory, is tried once more at the end of the queue
         retry = std::find(retriedConversions, retriedConversions + retriedConversionCount, job.tile) ==
@@ -2047,7 +2047,7 @@ bool TileWorker::produce(Lane& lane, const TileKey& tile, uint16_t* pixels, bool
         // Not even that: tried again in a few seconds, not left drawn from a coarser zoom level
         logError("[%d] Tile %d/%d/%d: no %u KB block of PSRAM for its data (largest %u KB), tried again in %u s", lane.index, tile.z,
             tile.x, tile.y, static_cast<unsigned>(job.noMemoryBytes / 1024),
-            static_cast<unsigned>(memory_external_largest_block() / 1024), static_cast<unsigned>(MEMORY_RETRY_MS / 1000));
+            static_cast<unsigned>(externalLargestBlock() / 1024), static_cast<unsigned>(MEMORY_RETRY_MS / 1000));
         lock();
         if (missingRetryAt == 0) {
             missingRetryAt = xTaskGetTickCount() + pdMS_TO_TICKS(MEMORY_RETRY_MS);

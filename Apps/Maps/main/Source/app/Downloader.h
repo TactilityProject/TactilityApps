@@ -189,8 +189,8 @@ public:
         }
         viewComplete = value;
     }
-    TaskHandle_t browseTaskHandle() const { return thread_get_task_handle(browseTask); }
-    TaskHandle_t controlTaskHandle() const { return thread_get_task_handle(controlTask); }
+    TaskHandle_t browseTaskHandle() const { return browseTask != nullptr ? thread_get_task_handle(browseTask) : nullptr; }
+    TaskHandle_t controlTaskHandle() const { return controlTask != nullptr ? thread_get_task_handle(controlTask) : nullptr; }
     /** Logs the phases of the first TileJSON request (developer option). */
     void setTiming(bool value) { timing = value; }
 
