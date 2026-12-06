@@ -90,6 +90,24 @@ void CacheIndex::erase(const TileKey& tile) {
     dirty = true;
 }
 
+int CacheIndex::takeWithin(const TileKey& tile, TileKey* out, int max) {
+    int taken = 0;
+    for (int i = 0; i < count && taken < max;) {
+        const TileKey& entry = entries[i].tile;
+        const int shift = entry.z - tile.z;
+        if (shift >= 0 && (entry.x >> shift) == tile.x && (entry.y >> shift) == tile.y) {
+            out[taken++] = entry;
+            total -= entries[i].size;
+            // The last entry moves here and is looked at next
+            entries[i] = entries[--count];
+            dirty = true;
+        } else {
+            i++;
+        }
+    }
+    return taken;
+}
+
 bool CacheIndex::nextEviction(TileKey& tile) {
     const uint64_t lowWater = cap * LOW_WATER_PERCENT / 100;
     const int lowEntries = capacity * LOW_WATER_PERCENT / 100;

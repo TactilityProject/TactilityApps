@@ -29,11 +29,12 @@ DownloadLayout downloadLayout(int width, int height, int lineHeight) {
     return layout;
 }
 
-BoundingBox screenBounds(const Rect& rect, double centerX, double centerY, int zoom, int width, int height) {
-    const double left = centerX + (rect.x - width / 2.0);
-    const double right = left + rect.width;
-    const double top = centerY + (rect.y - height / 2.0);
-    const double bottom = top + rect.height;
+BoundingBox screenBounds(const Rect& rect, double centerX, double centerY, int zoom, int width, int height, double magnify) {
+    // Screen pixels to world pixels, which are magnify screen pixels wide
+    const double left = centerX + (rect.x - width / 2.0) / magnify;
+    const double right = left + rect.width / magnify;
+    const double top = centerY + (rect.y - height / 2.0) / magnify;
+    const double bottom = top + rect.height / magnify;
     return { worldXToLon(left, zoom), worldYToLat(bottom, zoom), worldXToLon(right, zoom), worldYToLat(top, zoom) };
 }
 

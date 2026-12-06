@@ -953,17 +953,17 @@ int LabelLayout::placeLine(const Candidate& candidate) {
     // A name that was on screen keeps its stretch while that is still good: otherwise it slid along its street with
     // every pan, to the first stretch on screen, and pushed other labels away
     if (candidate.sticky) {
-        const double scale = std::ldexp(1.0, zoom - WORLD_ZOOM);
+        const double worldToZoom = std::ldexp(1.0, zoom - WORLD_ZOOM);
         for (int k = 0; k < keptCount && placedCount < MAX_LABELS; k++) {
             if (kept[k].id != candidate.order) {
                 continue;
             }
             double screenX;
             double screenY;
-            mapToScreen(kept[k].worldX * scale, kept[k].worldY * scale, screenX, screenY);
+            mapToScreen(kept[k].worldX * worldToZoom, kept[k].worldY * worldToZoom, screenX, screenY);
             const auto nearX = static_cast<float>(screenX);
             const auto nearY = static_cast<float>(screenY);
-            for (float start = tryFrom; start + needed <= tryTo + needed && start + needed <= total; start += 16.0f * scale) {
+            for (float start = tryFrom; start + needed <= tryTo + needed && start + needed <= total; start += 16.0f * this->scale) {
                 if (tryAt(start, &nearX, &nearY)) {
                     placedHere++;
                     break;

@@ -201,6 +201,7 @@ private:
         TileKey heldTile;
         int heldRegion;
         bool heldOlder;
+        bool heldStale;
         bool heldSplit;
         uint32_t heldGeneration;
         TaskHandle_t task;
@@ -288,6 +289,8 @@ private:
         bool skipPrepared;
         /** The prepared copy is of an older format: drawn as it is, made again soon. */
         bool olderPrepared;
+        /** Its geometry is made again: a drawing of it is not written to the SD cache, it may miss roads or water. */
+        bool staleGeometry;
         /** The prepared copy has no labels inside (version 5 on): they are read from its .prl file. */
         bool splitPrepared;
         Found found;
@@ -359,6 +362,11 @@ private:
     int failedRetries = 0;
     int wantedZoom = -1;
     static constexpr uint32_t MEMORY_RETRY_MS = 5000;
+    /**
+     * The tile's geometry was made again: its drawings on the SD card, also those magnified from it, and the ones
+     * waiting to be written are dropped. They may be from a copy that lost roads or water.
+     */
+    void dropRendered(const TileKey& source);
     static constexpr int MAX_PENDING_WRITES = 32;
     TileKey pendingWrites[MAX_PENDING_WRITES] {};
     int pendingSourceZoom[MAX_PENDING_WRITES] {};

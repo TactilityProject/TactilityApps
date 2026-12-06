@@ -38,8 +38,6 @@ constexpr uint32_t CONNECTION_STACK = 6144;
 constexpr UBaseType_t TASK_PRIORITY = 3;
 /** Tiles at this zoom level and below are downloaded one at a time. */
 constexpr int ALONE_MAX_ZOOM = 7;
-/** Idle keep-alive connections are closed after this long, a new one costs a full TLS handshake. */
-constexpr uint32_t IDLE_CLOSE_MS = 60000;
 /** After heights failed in idle time, the next try waits this long. */
 constexpr uint32_t TERRAIN_RETRY_MS = 120000;
 /** Idle-time heights start only with an internal RAM block this large free (they worked with 10 KB, failed with 2.9 KB). */
@@ -125,8 +123,12 @@ public:
 
 private:
     void fill() {
-        if (aheadSize == 0 && !error && !ended) {
-            aheadSize = static_cast<size_t>(std::max(0, account(http_client_read(client, ahead, sizeof(ahead)))));
+        // A read can return a single byte while more follow: read on until the two of the gzip signature are in
+        while (aheadSize < 2 && !error && !ended) {
+            const int got = account(http_client_read(client, ahead + aheadSize, sizeof(ahead) - aheadSize));
+            if (got > 0) {
+                aheadSize += static_cast<size_t>(got);
+            }
         }
     }
 
@@ -205,6 +207,11 @@ constexpr size_t READ_PIECE_BYTES = 1024;
 } // namespace
 
 std::atomic<int> Downloader::handshakes = 0;
+std::atomic<uint32_t> Downloader::handshakeStartMs = 0;
+
+bool Downloader::isHandshaking() {
+    return handshakes.load() > 0 && nowMs() - handshakeStartMs.load() < HANDSHAKE_MS;
+}
 
 const char* Downloader::resultName(HttpResult result) {
     switch (result) {
@@ -239,6 +246,7 @@ void Downloader::beginHandshake(Connection& connection) {
     // Not taken in time (another handshake hangs): go on without it, and do not give it back
     connection.handshakeLocked = xSemaphoreTake(handshakeLock, pdMS_TO_TICKS(HTTP_TIMEOUT_MS)) == pdTRUE;
     connection.handshaking = true;
+    handshakeStartMs = nowMs();
     handshakes++;
 }
 
@@ -255,7 +263,7 @@ void Downloader::endHandshake(Connection& connection) {
 
 Downloader::HttpResult Downloader::openRequest(Connection& connection, const char* method, const char* url, int& status, bool& transferLocked,
     const void* body, size_t bodySize) {
-    auto* client = static_cast<HttpClient*>(connection.client);
+    auto* client = connection.client;
     status = 0;
     // One HTTPS transfer at a time (tiles, browsing, heights): two at once found no internal RAM for the AES buffers
     // on the T-Deck and both broke off ("esp-aes: Failed to allocate memory"). Not taken in time: go on without it.
@@ -293,9 +301,8 @@ void Downloader::setActive(HttpClient* client, bool active) {
 }
 
 void Downloader::closeRequest(Connection& connection, const char* method, HttpResult result, bool transferLocked) {
-    setActive(static_cast<HttpClient*>(connection.client), false);
-    http_client_close(static_cast<HttpClient*>(connection.client));
-    connection.connected = false;
+    setActive(connection.client, false);
+    http_client_close(connection.client);
     if (transferLocked) {
         xSemaphoreGive(transferLock);
     }
@@ -309,7 +316,7 @@ void Downloader::closeRequest(Connection& connection, const char* method, HttpRe
 
 Downloader::HttpResult Downloader::perform(Connection& connection, const char* method, const char* url, int& status, const void* body,
     size_t bodySize) {
-    auto* client = static_cast<HttpClient*>(connection.client);
+    auto* client = connection.client;
     bool transferLocked = false;
     HttpResult result = openRequest(connection, method, url, status, transferLocked, body, bodySize);
     if (result == HttpResult::Ok) {
@@ -355,74 +362,15 @@ void Downloader::cancelWaitingQuery(bool onlyQuiet) {
 }
 
 void Downloader::takeClient(Connection& connection) {
-    if (connection.client != nullptr) {
-        return;
-    }
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    if (idleCount > 0) {
-        // The most recently used one, the least likely to have been closed by the server
-        idleCount--;
-        connection.client = idleClients[idleCount].client;
-        connection.connected = true;
-    }
-    xSemaphoreGive(mutex);
     if (connection.client == nullptr) {
         connection.client = createClient(ROOT_CERTIFICATES, HTTP_TIMEOUT_MS);
-        connection.connected = false;
     }
 }
 
 void Downloader::dropClient(Connection& connection) {
     if (connection.client != nullptr) {
-        http_client_free(static_cast<HttpClient*>(connection.client));
+        http_client_free(connection.client);
         connection.client = nullptr;
-    }
-    connection.connected = false;
-}
-
-void Downloader::giveClient(Connection& connection) {
-    if (connection.client == nullptr) {
-        return;
-    }
-    if (!connection.connected) {
-        dropClient(connection);
-        return;
-    }
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    void* surplus = nullptr;
-    if (idleCount < IDLE_CLIENTS) {
-        idleClients[idleCount++] = { connection.client, nowMs() };
-    } else {
-        surplus = connection.client;
-    }
-    xSemaphoreGive(mutex);
-    if (surplus != nullptr) {
-        http_client_free(static_cast<HttpClient*>(surplus));
-    }
-    connection.client = nullptr;
-    connection.connected = false;
-}
-
-void Downloader::closeIdleClients(uint32_t maxIdleMs) {
-    void* closing[IDLE_CLIENTS] {};
-    int closingCount = 0;
-    xSemaphoreTake(mutex, portMAX_DELAY);
-    const uint32_t now = nowMs();
-    int kept = 0;
-    for (int i = 0; i < idleCount; i++) {
-        if (now - idleClients[i].sinceMs >= maxIdleMs) {
-            closing[closingCount++] = idleClients[i].client;
-        } else {
-            idleClients[kept++] = idleClients[i];
-        }
-    }
-    idleCount = kept;
-    xSemaphoreGive(mutex);
-    for (int i = 0; i < closingCount; i++) {
-        http_client_free(static_cast<HttpClient*>(closing[i]));
-    }
-    if (closingCount > 0) {
-        logInfo("TLS: closed %d idle connection(s)", closingCount);
     }
 }
 
@@ -705,9 +653,6 @@ void Downloader::stop() {
         endNetworkTask(browseTask);
         browseTask = nullptr;
     }
-    if (mutex != nullptr) {
-        closeIdleClients(0);
-    }
     for (SemaphoreHandle_t* handle : { &mutex, &wake, &stopped, &connectionsDone, &tileJsonLock, &browseMetaLock, &browseWake, &browseStopped, &handshakeLock,
                                     &transferLock }) {
         if (*handle != nullptr) {
@@ -957,7 +902,6 @@ void Downloader::controlLoop() {
             continue;
         }
         if (!woken) {
-            closeIdleClients(IDLE_CLOSE_MS);
             if (!stopRequested && terrainWithDownloads) {
                 runPendingTerrain();
             }
@@ -1041,9 +985,9 @@ bool Downloader::fetchTileJson(Connection& connection) {
             http_client_free(plain);
         }
     }
-    // Through a pooled keep-alive connection, which the tile requests after it then reuse
+    // A client of its own, freed when done (no connection is kept between requests)
     takeClient(connection);
-    auto* client = static_cast<HttpClient*>(connection.client);
+    auto* client = connection.client;
     if (client == nullptr || connection.body == nullptr) {
         return false;
     }
@@ -1350,7 +1294,7 @@ void Downloader::connectionLoop(Connection& connection) {
         }
     }
     // Kept open for the next download, browsing or an update
-    giveClient(connection);
+    dropClient(connection);
 }
 
 void Downloader::runDownload() {
@@ -1377,7 +1321,7 @@ void Downloader::runDownload() {
     connections[0].index = 0;
     connections[0].body = &bodies[0];
     const bool tileJson = ensureTileJson(connections[0]);
-    giveClient(connections[0]);
+    dropClient(connections[0]);
     bodies[0].release();
     if (!tileJson) {
         setStatus(State::Failed, "OpenFreeMap is not reachable");
@@ -1730,16 +1674,24 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
     int status = 0;
     size_t received = 0;
     if (connection.client != nullptr) {
-        auto* client = static_cast<HttpClient*>(connection.client);
+        auto* client = connection.client;
         http_client_set_header(client, "Content-Type", "application/x-www-form-urlencoded");
         xSemaphoreTake(mutex, portMAX_DELAY);
-        waitingQuery = client;
+        // A tile queued since runPendingTrails looked would not cancel a query that isn't published yet: a quiet one
+        // gives way now, before it holds the connection for the server's 30-40 s
+        const bool yieldNow = quiet && (browsing || browseCount > 0);
+        waitingQuery = yieldNow ? nullptr : client;
         waitingQueryQuiet = quiet;
+        waitingQueryYielded = yieldNow;
         xSemaphoreGive(mutex);
         // One query at a time; when the server is busy (429, 504) it is asked again after 30 s, twice at most. Quiet
         // runs ask once: the next idle-time try comes TRAILS_RETRY_MS later.
         const int attempts = quiet ? 1 : 3;
-        for (int attempt = 1; attempt <= attempts && !fetched && !cancelRequested && !stopRequested; attempt++) {
+        if (yieldNow) {
+            trailsYielded = true;
+            logInfo("Trails for %s: gave way to browsing before asking", regionName);
+        }
+        for (int attempt = 1; attempt <= attempts && !yieldNow && !fetched && !cancelRequested && !stopRequested; attempt++) {
             const uint32_t asked = nowMs();
             bool transferLocked = false;
             HttpResult result = openRequest(connection, "POST", OVERPASS_URL, status, transferLocked, post, strlen(post));
@@ -1779,6 +1731,16 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
                         }
                     }
                 }
+                if (ok && gzip) {
+                    // The inflater stops at the end of the deflate stream, and also on a damaged or cut-short one: only
+                    // a whole stream counts. The rest of the body (the gzip trailer) is read too, within the size limit.
+                    if (inflater->failed()) {
+                        ok = false;
+                    } else {
+                        while (input.read(piece, 4096) > 0) {
+                        }
+                    }
+                }
                 received = input.received();
                 cancelled = input.cancelled();
                 tooLarge = input.tooLarge();
@@ -1801,7 +1763,11 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
                 }
             }
             closeRequest(connection, "POST", result, transferLocked);
-            if (cancelled && quiet && (browsing || browseCount > 0)) {
+            // Whether browsing cancelled it, as browse() recorded: the browse queue may be empty again by now
+            xSemaphoreTake(mutex, portMAX_DELAY);
+            const bool yielded = waitingQueryYielded;
+            xSemaphoreGive(mutex);
+            if (cancelled && quiet && yielded) {
                 trailsYielded = true;
                 logInfo("Trails for %s: gave way to browsing after %u ms", regionName, static_cast<unsigned>(nowMs() - asked));
                 break;
@@ -2061,7 +2027,7 @@ bool Downloader::runTerrainTiles(const char* regionName, TileKey* tiles, int lis
             }
             // In pieces (HTTP ranges): at 25 KB/s a whole file took 4-5 s, and tiles for the screen waited for it (one
             // transfer at a time). Between pieces a quiet run gives way to browsing, so they wait at most one piece.
-            auto* client = static_cast<HttpClient*>(connection.client);
+            auto* client = connection.client;
             connection.body->clear();
             HttpResult result = HttpResult::Failed;
             bool pieceYielded = false;
@@ -2310,6 +2276,7 @@ void Downloader::browse(const TileKey* tiles, int count) {
     if (added && waitingQuery != nullptr && waitingQueryQuiet) {
         // An idle-time trails query gives the connection to browsing (cancelWaitingQuery, under the mutex already held)
         http_client_cancel(waitingQuery);
+        waitingQueryYielded = true;
     }
     xSemaphoreGive(mutex);
     if (added) {
@@ -2483,7 +2450,6 @@ void Downloader::browseLoop() {
     browseConnection = { this, CONNECTIONS, nullptr, &browseBody, 0, nullptr, "" };
     while (!stopRequested) {
         if (xSemaphoreTake(browseWake, SWEEP_TICKS) != pdTRUE) {
-            closeIdleClients(IDLE_CLOSE_MS);
             continue;
         }
         if (warmUp.exchange(false) && wifiConnected()) {
@@ -2529,7 +2495,7 @@ void Downloader::browseLoop() {
         if (terrainWithDownloads || trailsWithDownloads) {
             xSemaphoreGive(wake);
         }
-        giveClient(browseConnection);
+        dropClient(browseConnection);
         browseBody.release();
         if (browseUnsaved > 0) {
             browseUnsaved = 0;
@@ -2690,9 +2656,6 @@ void Downloader::runPendingTerrain() {
     if (!browsedWaiting && !(terrainSweep && updatesAllowed)) {
         return;
     }
-    // The kept OpenFreeMap connections give their TLS memory back first: kept open, the two sessions took internal RAM
-    // down to 6 KB during a terrain transfer and its AES buffers failed (16 Nov). The next browsed tile pays a handshake.
-    closeIdleClients(0);
     if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < TERRAIN_INTERNAL_BLOCK) {
         return;
     }
@@ -2865,8 +2828,6 @@ void Downloader::runPendingTrails() {
     if (!found && !sweepDue) {
         return;
     }
-    // The kept OpenFreeMap connections give their TLS memory back first (as for heights)
-    closeIdleClients(0);
     const bool roomy = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= TERRAIN_INTERNAL_BLOCK;
     if (found) {
         if (!roomy || !claimIdle()) {
@@ -3082,12 +3043,12 @@ void Downloader::runUpdate(bool manual) {
     connection.received = 0;
     connection.lastFolder[0] = '\0';
     if (!ensureTileJson(connection)) {
-        giveClient(connection);
+        dropClient(connection);
         setStatus(State::Failed, "OpenFreeMap is not reachable");
         return;
     }
     if (strcmp(target.version, version) == 0) {
-        giveClient(connection);
+        dropClient(connection);
         setStatus(State::Done, "Region is up to date");
         return;
     }
@@ -3097,7 +3058,7 @@ void Downloader::runUpdate(bool manual) {
     progress.total = target.total;
     progress.bits = static_cast<uint8_t*>(largeAlloc(progress.bitBytes()));
     if (progress.bits == nullptr) {
-        giveClient(connection);
+        dropClient(connection);
         setStatus(State::Failed, "Out of memory");
         return;
     }
@@ -3123,7 +3084,7 @@ void Downloader::runUpdate(bool manual) {
     const DownloadPlan plan = target.plan();
     if (!loadOutlineTiles(target)) {
         largeFree(progress.bits);
-        giveClient(connection);
+        dropClient(connection);
         setStatus(State::Failed, outlineNoMemory ? "Not enough memory for the region list" : "Region outline is missing");
         return;
     }
@@ -3193,7 +3154,7 @@ void Downloader::runUpdate(bool manual) {
     for (int64_t index = 0; index < progress.total && !stopNow() && !failedTile; index++) {
         failedTile = !updateOne(index);
     }
-    giveClient(connection);
+    dropClient(connection);
     bodies[0].release();
     freeOutlineTiles();
 

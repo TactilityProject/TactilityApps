@@ -685,13 +685,15 @@ void MapView::drawRecording() {
     }
     Font& font = overlay.font();
     const int textWidth = font.textWidth(text);
-    const int boxWidth = textWidth + 24;
+    // Room for the dot left of the text, which scales with the screen
+    const int textInset = metrics::px(18);
+    const int boxWidth = textWidth + textInset + metrics::px(6);
     const int boxHeight = font.lineHeight() + 6;
     const int x = width - boxWidth - 4;
     const int y = 4;
     canvas.fillRoundRect(x, y, boxWidth, boxHeight, boxHeight / 2, theme.panel, theme.panelOpacity);
     canvas.fillCircle(static_cast<float>(x + metrics::px(10)), static_cast<float>(y + boxHeight / 2), metrics::px(4.0f), monochrome ? palette->text : 0xF800);
-    font.drawText(canvas, x + 18, y + 3, text, theme.text);
+    font.drawText(canvas, x + textInset, y + 3, text, theme.text);
 }
 
 void MapView::openTrackMenu() {

@@ -30,11 +30,16 @@ void deleteLaneTask(TaskHandle_t task) {
     if (task == nullptr) {
         return;
     }
+    // Deleted only once it is suspended: before that it may still run on the other core, on the stack this frees.
+    // It gave the stopped signal and has only its suspend left, so this is short; a lane that takes long is logged.
     TaskStatus_t status {};
-    for (int i = 0; i < 100; i++) {
+    for (int i = 0;; i++) {
         vTaskGetInfo(task, &status, pdFALSE, eInvalid);
         if (status.eCurrentState == eSuspended) {
             break;
+        }
+        if (i == 100) {
+            logError("Tile worker: a stopped lane hasn't suspended after 500 ms, waiting on");
         }
         vTaskDelay(pdMS_TO_TICKS(5));
     }
@@ -1481,6 +1486,11 @@ bool TileWorker::convertOne(Lane& lane) {
                 changed = true;
                 unlock();
             }
+            // A large tile may have been drawn from a copy (or the original, by an older version) that lost roads or
+            // water to full pools: what the SD cache has of it goes. Small tiles never did, and keep theirs.
+            if (writeGeometry != nullptr && read.size >= PREPARED_POOL_RISK_SIZE) {
+                dropRendered(job.tile);
+            }
         }
     }
     // A read or write that gave way to tiles on screen is tried again later
@@ -1613,6 +1623,60 @@ void TileWorker::saveCacheIndex() {
         io->run(IoPriority::Background, writeIndexJob, &job);
     }
     indexSaving = false;
+}
+
+void TileWorker::dropRendered(const TileKey& source) {
+    if (!sdCache) {
+        return;
+    }
+    const auto within = [&source](const TileKey& tile) {
+        const int shift = tile.z - source.z;
+        return shift >= 0 && (tile.x >> shift) == source.x && (tile.y >> shift) == source.y;
+    };
+    lock();
+    // Waiting writes of it would put the old drawings back
+    int kept = 0;
+    for (int i = 0; i < pendingWriteCount; i++) {
+        if (!within(pendingWrites[i])) {
+            pendingSourceZoom[kept] = pendingSourceZoom[i];
+            pendingWrites[kept++] = pendingWrites[i];
+        }
+    }
+    pendingWriteCount = kept;
+    const bool complete = cacheIndex.isComplete();
+    unlock();
+    static constexpr int BATCH = 16;
+    TileKey tiles[BATCH];
+    int dropped = 0;
+    while (true) {
+        lock();
+        const int count = cacheIndex.takeWithin(source, tiles, BATCH);
+        unlock();
+        for (int i = 0; i < count; i++) {
+            EvictJob job { root, styleId, tiles[i] };
+            io->run(IoPriority::Background, evictJob, &job);
+        }
+        dropped += count;
+        if (count < BATCH) {
+            break;
+        }
+    }
+    if (!complete) {
+        // The index doesn't know every file yet, and a load reads files it doesn't know: the tile and the two levels
+        // under it go by name (deeper ones are seldom drawn before the index is complete)
+        for (int dz = 0; dz <= 2; dz++) {
+            const int side = 1 << dz;
+            for (int dy = 0; dy < side; dy++) {
+                for (int dx = 0; dx < side; dx++) {
+                    EvictJob job { root, styleId, { source.z + dz, (source.x << dz) + dx, (source.y << dz) + dy } };
+                    io->run(IoPriority::Background, evictJob, &job);
+                }
+            }
+        }
+    }
+    if (dropped > 0) {
+        logInfo("Tile %d/%d/%d made again: %d drawings of it dropped from the SD cache", source.z, source.x, source.y, dropped);
+    }
 }
 
 bool TileWorker::tidyCache() {
@@ -1840,6 +1904,7 @@ bool TileWorker::loadJob(IoTask& io, void* context) {
             (held == Found::Original && lane.heldGeneration == worker->preparedGeneration.load()))) {
         job->found = held;
         job->olderPrepared = lane.heldOlder;
+        job->staleGeometry = lane.heldStale;
         job->splitPrepared = lane.heldSplit;
         return true;
     }
@@ -1852,10 +1917,13 @@ bool TileWorker::loadJob(IoTask& io, void* context) {
         io.readFile(path, buffer) && readPreparedHeader(buffer.bytes(), buffer.size(), header) &&
         isPreparedReadable(header, job->source.tile, job->source.size)) {
         job->found = Found::Prepared;
-        job->olderPrepared = preparedPartsNeeded(&header, job->source.tile, job->source.size) != 0;
+        const uint8_t parts = preparedPartsNeeded(&header, job->source.tile, job->source.size);
+        job->olderPrepared = parts != 0;
+        job->staleGeometry = (parts & PART_GEOMETRY) != 0;
         job->splitPrepared = header.version >= PREPARED_SPLIT_VERSION;
         lane.heldKind = static_cast<uint8_t>(Found::Prepared);
         lane.heldOlder = job->olderPrepared;
+        lane.heldStale = job->staleGeometry;
         lane.heldSplit = job->splitPrepared;
         return true;
     }
@@ -1863,6 +1931,7 @@ bool TileWorker::loadJob(IoTask& io, void* context) {
         job->found = Found::Original;
         lane.heldKind = static_cast<uint8_t>(Found::Original);
         lane.heldOlder = false;
+        lane.heldStale = false;
         return true;
     }
     job->yielded = io.yielded();
@@ -2092,7 +2161,8 @@ bool TileWorker::produce(Lane& lane, const TileKey& tile, uint16_t* pixels, bool
         unlock();
     }
     lane.fileBuffer.trim(KEEP_FILE_BUFFER);
-    if (rendered) {
+    // A drawing from geometry that is made again is not kept on the card: it is drawn again once that is done
+    if (rendered && !(job.found == Found::Prepared && job.staleGeometry)) {
         lock();
         if (pendingWriteCount < MAX_PENDING_WRITES) {
             pendingSourceZoom[pendingWriteCount] = job.source.tile.z;

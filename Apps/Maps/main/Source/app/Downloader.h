@@ -50,8 +50,13 @@ public:
      * lane there made no progress for its whole length (docs/upstream/https-stall.md).
      */
     static constexpr BaseType_t NETWORK_CORE = 1;
-    /** Whether a TLS handshake is running on the network core now; the render lane there waits for it. */
-    static bool isHandshaking() { return handshakes.load() > 0; }
+    /**
+     * Whether a TLS handshake is running on the network core now; the render lane there waits for it. The HTTP client
+     * doesn't tell when TLS is done and only the response headers are left to wait for (Overpass takes up to a minute
+     * for them): a request counts as handshaking for HANDSHAKE_MS from its start, the longest a handshake takes.
+     */
+    static bool isHandshaking();
+    static constexpr uint32_t HANDSHAKE_MS = 4000;
 
     enum class State : uint8_t {
         Idle,
@@ -201,18 +206,16 @@ private:
     struct Connection {
         Downloader* owner;
         int index;
-        void* client;
+        HttpClient* client;
         ChunkedBody* body;
         uint64_t received;
         TaskHandle_t task;
         char lastFolder[PATH_MAX_LENGTH];
-        /** When the request now running started, and how long its TCP and TLS connect took (0: reused). */
+        /** When the request now running started, and how long its TCP and TLS connect took. */
         uint32_t requestStartMs = 0;
         uint32_t connectMs = 0;
         /** The largest answer taken (0: MAX_TILE_BYTES). */
         size_t maxBytes = 0;
-        /** Whether the client has an open connection the next request can reuse. */
-        bool connected = false;
         /** Whether this connection holds the handshake lock. */
         bool handshaking = false;
         /** This connection holds the handshake lock (taking it can time out). */
@@ -232,11 +235,6 @@ private:
     void removeBrowsedCopy(Connection& connection, const TileKey& tile);
     /** Takes the bytes of moved and removed tiles off the browsed region's meta.json. */
     void settleBrowsed(uint64_t removedBytes);
-
-    struct IdleClient {
-        void* client;
-        uint32_t sinceMs;
-    };
 
     /** How a request went. */
     enum class HttpResult : uint8_t {
@@ -267,12 +265,13 @@ private:
     void cancelWaitingQuery(bool onlyQuiet);
     void beginHandshake(Connection& connection);
     void endHandshake(Connection& connection);
-    /** Gives connection an open pooled client, or a new one. */
-    void takeClient(Connection& connection);
-    /** Returns connection's client to the pool when it is still connected, otherwise closes it. */
-    void giveClient(Connection& connection);
+    /**
+     * Gives connection a client when it has none. Every request opens its own connection and closes it when done
+     * ("Connection: close"), so a client is never kept open between requests.
+     */
+    static void takeClient(Connection& connection);
+    /** Frees connection's client. */
     static void dropClient(Connection& connection);
-    void closeIdleClients(uint32_t maxIdleMs);
     bool queue(Job next, const char* region);
     static void controlMain(void* context);
     static void connectionMain(void* context);
@@ -457,14 +456,18 @@ private:
     int64_t activeIndex[CONNECTIONS] {};
     int64_t sinceSave = 0;
     std::atomic<bool> failed = false;
-    static constexpr int IDLE_CLIENTS = CONNECTIONS + 1;
-    IdleClient idleClients[IDLE_CLIENTS] {};
-    int idleCount = 0;
     SemaphoreHandle_t handshakeLock = nullptr;
     static std::atomic<int> handshakes;
+    /** When the latest handshake began. */
+    static std::atomic<uint32_t> handshakeStartMs;
     /** The trails query waiting for its answer (under mutex), so that browsing and cancelling can break it off. */
     HttpClient* waitingQuery = nullptr;
     bool waitingQueryQuiet = false;
+    /**
+     * Browsing cancelled the waiting query (under mutex): it gave way, no failure. Kept apart from the browse queue,
+     * which the browse task may have emptied by the time the query sees its cancellation.
+     */
+    bool waitingQueryYielded = false;
     /** The clients with a request running (openRequest to closeRequest), cancelled by stop(). Under mutex. */
     static constexpr int MAX_ACTIVE = 8;
     HttpClient* activeClients[MAX_ACTIVE] {};

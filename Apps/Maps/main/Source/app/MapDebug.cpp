@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The debug script's steps (Debug.h): the app driven from a file on the card, for tests on the device.
+#include "LvglMenu.h"
 #include "MapView.h"
 #include "MapViewInternal.h"
 
@@ -137,6 +138,17 @@ void MapView::runDebugStep(const DebugScript::Step& step, uint32_t now) {
                 logInfo("Off route: %s = %g", step.name, static_cast<double>(step.values[0]));
             } else {
                 logError("Off route: no value named %s", step.name);
+            }
+            break;
+        case DebugScript::Action::Menu:
+            markInput(now);
+            if (lvglView == LvglView::None) {
+                logError("debug: menu, but no LVGL menu or page is shown");
+            } else {
+                LvglMenuEvent event;
+                event.kind = step.values[0] < 0 ? LvglMenuEvent::Kind::Back : LvglMenuEvent::Kind::Chosen;
+                event.value = step.values[0] < 0 ? 0 : static_cast<uint16_t>(step.values[0]);
+                dispatchLvglEvent(event);
             }
             break;
         case DebugScript::Action::Pointer:

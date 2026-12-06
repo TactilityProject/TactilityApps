@@ -87,7 +87,8 @@
 - Dense city tiles kept no roads, street names or water: in tiles with their layers in alphabetical order, the house
   numbers and POIs (14,000 values in Amsterdam's centre) came first and filled the decoder's table, so the layers
   after them were dropped. The POI and house number layers now leave room for the others, and house numbers take at
-  most half of what is theirs. Prepared tiles of originals from 256 KB that were made before are made again.
+  most half of what is theirs. Prepared tiles of originals from 256 KB that were made before are made again, and
+  their drawings in the SD cache (also the magnified ones) are deleted.
 - Outdoor map style (Settings, Map style): paths in red, tracks in brown and cycleways in blue from zoom 12, unpaved
   ways lighter, stronger woods and meadows. The tiles of zoom 12 and 13 are prepared again once for it.
 - Peaks show with their height ("Vysoká 754 m") from zoom 10, by importance.

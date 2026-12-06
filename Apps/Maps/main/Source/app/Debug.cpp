@@ -124,6 +124,12 @@ DebugScript::Step DebugScript::next(uint32_t now) {
             }
             return step;
         }
+        if (strcmp(command, "menu") == 0) {
+            // values[0]: the row or tile, -1 for back
+            step.action = Action::Menu;
+            step.values[0] = strcmp(argument, "back") == 0 ? -1.0f : static_cast<float>(atoi(argument));
+            return step;
+        }
         if (strcmp(command, "shot") == 0) {
             step.action = Action::Shot;
             snprintf(step.name, sizeof(step.name), "%s", argument);

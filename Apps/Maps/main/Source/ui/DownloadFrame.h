@@ -28,7 +28,7 @@ struct DownloadLayout {
 DownloadLayout downloadLayout(int width, int height, int lineHeight);
 
 /** The ground under a screen rectangle, for a view centred on centerX, centerY (world pixels at zoom). */
-BoundingBox screenBounds(const Rect& rect, double centerX, double centerY, int zoom, int width, int height);
+BoundingBox screenBounds(const Rect& rect, double centerX, double centerY, int zoom, int width, int height, double magnify = 1.0);
 
 /** The two lines of the info bar for a plan. */
 /**

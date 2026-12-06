@@ -32,6 +32,11 @@ public:
     void put(const TileKey& tile, uint32_t size);
     void touch(const TileKey& tile);
     void erase(const TileKey& tile);
+    /**
+     * Removes up to max tiles that are the tile itself or under it (higher zoom levels inside its area) and puts them
+     * in out. Returns how many: call again while it returns max.
+     */
+    int takeWithin(const TileKey& tile, TileKey* out, int max);
     bool contains(const TileKey& tile) const;
 
     uint64_t totalBytes() const { return total; }

@@ -174,18 +174,21 @@ void MapView::layoutPopup() {
     lvglDirty = true;
 }
 
-void MapView::showLvglPage(ListView& list) {
+bool MapView::showLvglPage(ListView& list, bool newView) {
     // Not on the stack: the app task also builds the LVGL widgets, which go deep
     static const char* labels[LvglMenu::MAX_ROWS];
     static const char* details[LvglMenu::MAX_ROWS];
+    static const char* descriptions[LvglMenu::MAX_ROWS];
     const int count = std::min(list.count(), LvglMenu::MAX_ROWS);
     for (int i = 0; i < count; i++) {
         labels[i] = list.label(i);
         details[i] = list.detail(i);
+        descriptions[i] = list.description(i);
     }
-    lvglMenu->showList(list.titleText(), labels, details, count, list.selected());
+    return lvglMenu->showList(list.titleText(), labels, details, descriptions, count, list.selected(), newView);
 }
-void MapView::showLvglAbout() {
+
+bool MapView::showLvglAbout(bool newView) {
     static const char* paragraphs[sizeof(ABOUT_PARAGRAPHS) / sizeof(ABOUT_PARAGRAPHS[0])];
     static char boardLine[ABOUT_LINE_LENGTH];
     snprintf(boardLine, sizeof(boardLine), "Screen %d x %d, %s", width, height, input->hasKeyboard() ? "with a keyboard" : "touch only");
@@ -198,7 +201,7 @@ void MapView::showLvglAbout() {
         }
         paragraphs[count++] = paragraph;
     }
-    lvglMenu->showText("About and licences", paragraphs, count);
+    return lvglMenu->showText("About and licences", paragraphs, count, newView);
 }
 
 MapView::LvglView MapView::wantedLvglView() {
@@ -251,21 +254,28 @@ void MapView::syncLvgl() {
     if (wanted == lvglView && !lvglDirty && signature == lvglSignature) {
         return;
     }
+    // Another view, or another page in the same view: events queued for the one that goes are dropped
+    const bool newView = wanted != lvglView || signature != lvglSignature;
+    bool shownNow = true;
     switch (wanted) {
         case LvglView::MainMenu:
             showLvglMainMenu();
             break;
         case LvglView::Popup:
-            showLvglPage(menu);
+            shownNow = showLvglPage(menu, newView || lvglDirty);
             break;
         case LvglView::Page:
-            showLvglPage(*activeList());
+            shownNow = showLvglPage(*activeList(), newView);
             break;
         case LvglView::About:
-            showLvglAbout();
+            shownNow = showLvglAbout(newView);
             break;
         default:
             break;
+    }
+    if (!shownNow) {
+        // What was shown stays, and so does its state: input still goes to what is on screen. Tried again next pass.
+        return;
     }
     lvglView = wanted;
     lvglSignature = signature;
@@ -275,7 +285,15 @@ void MapView::syncLvgl() {
 void MapView::pollLvglMenu() {
     LvglMenuEvent event;
     while (lvglView != LvglView::None && lvglMenu->takeEvent(event)) {
+        dispatchLvglEvent(event);
+    }
+}
+
+void MapView::dispatchLvglEvent(const LvglMenuEvent& event) {
+    {
         dirty = true;
+        // The user did something: an idle region update waits, as for keys and touch on the map
+        markInput(nowMs());
         const LvglView view = lvglView;
         if (view == LvglView::MainMenu) {
             if (event.kind == LvglMenuEvent::Kind::Chosen) {
@@ -310,14 +328,9 @@ void MapView::pollLvglMenu() {
                 }
             }
         }
+        // A view that replaces this one drops the events queued for it (LvglMenu does, under the same lock that
+        // builds the new widgets): what is left in the queue is for what is shown now
         syncLvgl();
-        if (lvglView != view || lvglDirty) {
-            // The rest was meant for the view that went
-            LvglMenuEvent stale;
-            while (lvglMenu->takeEvent(stale)) {
-            }
-            break;
-        }
     }
 }
 
@@ -1142,7 +1155,8 @@ void MapView::showRegion(const RegionMeta& meta) {
     while (fitZoom > 0) {
         const double regionWidth = lonToWorldX(meta.box.east, fitZoom) - lonToWorldX(meta.box.west, fitZoom);
         const double regionHeight = latToWorldY(meta.box.south, fitZoom) - latToWorldY(meta.box.north, fitZoom);
-        if (regionWidth <= width && regionHeight <= height) {
+        // World pixels are magnify screen pixels wide
+        if (regionWidth <= width / magnify && regionHeight <= height / magnify) {
             break;
         }
         fitZoom--;
@@ -1366,7 +1380,7 @@ void MapView::drawAbout() {
 // Download area
 
 BoundingBox MapView::frameBox() const {
-    return screenBounds(downloadView.frame, centerX, centerY, zoom, width, height);
+    return screenBounds(downloadView.frame, centerX, centerY, zoom, width, height, magnify);
 }
 
 void MapView::drawDownloadFrame() {
