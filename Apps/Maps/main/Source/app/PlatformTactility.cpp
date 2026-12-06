@@ -5,15 +5,15 @@
 #include <tactility/memory.h>
 
 #include <dirent.h>
-#include <esp_heap_caps.h>
-#include <esp_timer.h>
+#include "EspCompat.h"
+#include <tactility/time.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
 #include <algorithm>
 #include <atomic>
 #include <cstring>
-#include <freertos/FreeRTOS.h>
+#include <tactility/freertos/freertos.h>
 #include <cstdarg>
 #include <cstdio>
 
@@ -64,11 +64,11 @@ void largeFree(void* pointer) {
 }
 
 uint64_t nowUs() {
-    return static_cast<uint64_t>(esp_timer_get_time());
+    return static_cast<uint64_t>(get_micros_since_boot());
 }
 
 uint32_t nowMs() {
-    return static_cast<uint32_t>(esp_timer_get_time() / 1000);
+    return static_cast<uint32_t>(get_micros_since_boot() / 1000);
 }
 
 namespace {
@@ -118,7 +118,7 @@ void mirror(const char* level, const char* message) {
         return;
     }
     char line[200];
-    const int length = snprintf(line, sizeof(line), "%u %s%s\n", static_cast<unsigned>(esp_timer_get_time() / 1000), level, message);
+    const int length = snprintf(line, sizeof(line), "%u %s%s\n", static_cast<unsigned>(get_micros_since_boot() / 1000), level, message);
     if (length <= 0) {
         return;
     }
@@ -138,11 +138,11 @@ void setLogMirror(const char* word) {
     if (word != nullptr && word[0] != '\0' && mirrorLock.load(std::memory_order_acquire) == nullptr) {
         // Never freed: a few KB for the rest of the app session, only when a script asks for it. The lock is published
         // last: mirror() starts once it is there
-        mirrorBuffer = static_cast<char*>(heap_caps_malloc(MIRROR_BYTES, MALLOC_CAP_SPIRAM));
+        mirrorBuffer = static_cast<char*>(largeAlloc(MIRROR_BYTES));
         if (mirrorBuffer != nullptr) {
             SemaphoreHandle_t made = xSemaphoreCreateMutex();
             if (made == nullptr) {
-                heap_caps_free(mirrorBuffer);
+                largeFree(mirrorBuffer);
                 mirrorBuffer = nullptr;
             }
             mirrorLock.store(made, std::memory_order_release);
@@ -215,14 +215,12 @@ void logError(const char* format, ...) {
 }
 
 void logMemory(const char* label) {
-    LOG_I(TAG, "Memory %s: internal %u free (largest %u), DMA %u free (largest %u), PSRAM %u free (largest %u), app large blocks %u in %u",
+    LOG_I(TAG, "Memory %s: internal %u free (largest %u), PSRAM %u free (largest %u), app large blocks %u in %u",
         label,
-        static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
-        static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
-        static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)),
-        static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_DMA | MALLOC_CAP_INTERNAL)),
-        static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
-        static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)),
+        static_cast<unsigned>(memory_heap_free()),
+        static_cast<unsigned>(memory_heap_largest_block()),
+        static_cast<unsigned>(memory_external_free()),
+        static_cast<unsigned>(memory_external_largest_block()),
         static_cast<unsigned>(largeBytes.load()),
         static_cast<unsigned>(largeBlocks.load()));
 }

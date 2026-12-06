@@ -3,11 +3,8 @@
 #include <AppLocalisation.h>
 
 #include <app/paths.h>
-#include <esp_http_client.h>
+#include <http/client.h>
 #include <tactility/error.h>
-#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
-#include <esp_crt_bundle.h>
-#endif
 
 #include <algorithm>
 #include <cctype>
@@ -60,16 +57,22 @@ bool isValidWindowTimestamp(const char* value) {
     return true;
 }
 
-esp_err_t onHttpEvent(esp_http_client_event_t* event) {
-    auto* parser = static_cast<CalendarResponseParser*>(event->user_data);
-    if (event->event_id == HTTP_EVENT_ON_DATA && parser != nullptr && event->data_len > 0) {
-        // The bodies of redirects and authentication challenges are not part of the report.
-        if (esp_http_client_get_status_code(event->client) >= 300) return ESP_OK;
-        if (!parser->feed(static_cast<const char*>(event->data), static_cast<size_t>(event->data_len))) {
-            return ESP_FAIL;
-        }
+/** The value of a Basic Authorization header for the user and password, or an empty string when it doesn't fit */
+std::string makeBasicAuthorization(const char* username, const char* password) {
+    static constexpr char ALPHABET[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    const std::string credentials = std::string(username) + ":" + password;
+    std::string result = "Basic ";
+    for (size_t i = 0; i < credentials.size(); i += 3) {
+        const size_t left = credentials.size() - i;
+        const uint32_t chunk = (static_cast<uint8_t>(credentials[i]) << 16) |
+            ((left > 1 ? static_cast<uint8_t>(credentials[i + 1]) : 0) << 8) |
+            (left > 2 ? static_cast<uint8_t>(credentials[i + 2]) : 0);
+        result += ALPHABET[(chunk >> 18) & 63];
+        result += ALPHABET[(chunk >> 12) & 63];
+        result += left > 1 ? ALPHABET[(chunk >> 6) & 63] : '=';
+        result += left > 2 ? ALPHABET[chunk & 63] : '=';
     }
-    return ESP_OK;
+    return result;
 }
 
 bool makeFullCalendarReport(char* report, size_t size, char* error, size_t errorSize) {
@@ -137,36 +140,38 @@ bool makeUpcomingReport(char* report, size_t size,
 bool performReport(const CalendarSyncSettings& settings, const char* report,
                    CalendarResponseParser& parser, const char* invalidMessage,
                    char* message, size_t messageSize) {
-    esp_http_client_config_t config {};
-    config.url = settings.calendarUrl;
-    config.username = settings.username;
-    config.password = settings.password;
-    config.auth_type = HTTP_AUTH_TYPE_BASIC;
-    config.timeout_ms = HTTP_TIMEOUT_MS;
-    config.buffer_size = 2048;
-    config.event_handler = onHttpEvent;
-    config.user_data = &parser;
-#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
-    config.crt_bundle_attach = esp_crt_bundle_attach;
-#else
-    copyText(message, messageSize, tr("This firmware has no HTTPS certificate bundle."));
-    return false;
-#endif
-
-    esp_http_client_handle_t client = esp_http_client_init(&config);
+    HttpClient* client = http_client_alloc();
     if (client == nullptr) {
         copyText(message, messageSize, tr("Could not create the HTTPS connection."));
         return false;
     }
+    http_client_set_timeout(client, HTTP_TIMEOUT_MS);
+    // A calendar server may redirect the collection URL, for example to its calendar path
+    http_client_set_max_redirects(client, 3);
+    http_client_set_header(client, "Depth", "1");
+    http_client_set_header(client, "Content-Type", "application/xml; charset=utf-8");
+    http_client_set_header(client, "Accept", "application/xml");
+    if (settings.username[0] != '\0') {
+        // Sent right away, as the client doesn't answer a challenge. It isn't sent to another server after a redirect.
+        const std::string authorization = makeBasicAuthorization(settings.username, settings.password);
+        http_client_set_header(client, "Authorization", authorization.c_str());
+    }
 
-    esp_err_t result = esp_http_client_set_method(client, HTTP_METHOD_REPORT);
-    if (result == ESP_OK) result = esp_http_client_set_header(client, "Depth", "1");
-    if (result == ESP_OK) result = esp_http_client_set_header(client, "Content-Type", "application/xml; charset=utf-8");
-    if (result == ESP_OK) result = esp_http_client_set_header(client, "Accept", "application/xml");
-    if (result == ESP_OK) result = esp_http_client_set_post_field(client, report, static_cast<int>(strlen(report)));
-    if (result == ESP_OK) result = esp_http_client_perform(client);
-    const int statusCode = esp_http_client_get_status_code(client);
-    esp_http_client_cleanup(client);
+    bool received = http_client_send(client, "REPORT", settings.calendarUrl, report, strlen(report)) == ERROR_NONE;
+    const int statusCode = received ? http_client_get_status_code(client) : 0;
+    // The bodies of redirects and authentication challenges are not part of the report.
+    if (received && statusCode >= 200 && statusCode < 300) {
+        char buffer[2048];
+        while (true) {
+            const int read = http_client_read(client, buffer, sizeof(buffer));
+            if (read == 0) break;
+            if (read < 0 || !parser.feed(buffer, static_cast<size_t>(read))) {
+                received = false;
+                break;
+            }
+        }
+    }
+    http_client_free(client);
 
     if (parser.error() == CalendarResponseParser::Error::OutOfMemory) {
         copyText(message, messageSize, tr("The calendar has too many events for the memory of this device."));
@@ -176,12 +181,11 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
         copyText(message, messageSize, tr("A calendar entry is too large to load."));
         return false;
     }
-    // Checked before the result: the client reports an error for a challenge that it can't answer.
     if (statusCode == 401 || statusCode == 403) {
         copyText(message, messageSize, tr("CalDAV authentication failed or access was denied."));
         return false;
     }
-    if (result != ESP_OK) {
+    if (!received) {
         copyText(message, messageSize, tr("Sync failed. Check Wi-Fi, URL and HTTPS certificate."));
         return false;
     }

@@ -5,8 +5,9 @@
 #include "../platform/Platform.h"
 #include "../render/TileCodec.h"
 
-#include <esp_heap_caps.h>
-#include <freertos/idf_additions.h>
+#include "EspCompat.h"
+#include "Threads.h"
+#include <tactility/memory.h>
 #include <sys/stat.h>
 
 #include <algorithm>
@@ -25,26 +26,6 @@ constexpr uint32_t TASK_STACK = 10240;
 constexpr size_t KEEP_FILE_BUFFER = 256 * 1024;
 constexpr UBaseType_t TASK_PRIORITY = 4;
 
-/** Deletes a lane task that stopped, once it suspended itself (taskMain). */
-void deleteLaneTask(TaskHandle_t task) {
-    if (task == nullptr) {
-        return;
-    }
-    // Deleted only once it is suspended: before that it may still run on the other core, on the stack this frees.
-    // It gave the stopped signal and has only its suspend left, so this is short; a lane that takes long is logged.
-    TaskStatus_t status {};
-    for (int i = 0;; i++) {
-        vTaskGetInfo(task, &status, pdFALSE, eInvalid);
-        if (status.eCurrentState == eSuspended) {
-            break;
-        }
-        if (i == 100) {
-            logError("Tile worker: a stopped lane hasn't suspended after 500 ms, waiting on");
-        }
-        vTaskDelay(pdMS_TO_TICKS(5));
-    }
-    vTaskDeleteWithCaps(task);
-}
 constexpr uint32_t IDLE_WAIT_MS = 30;
 /** A conversion starts only with a PSRAM block this large free (the compressor needs 320 KB in one block), and this
  * much PSRAM free in all for the original, the features and the labels. */
@@ -67,8 +48,8 @@ constexpr int CONVERT_MAX_WAITS = 4;
 constexpr size_t PREPARE_NOW_MAX_BYTES = 96 * 1024;
 
 bool memoryForConversion() {
-    return heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) >= CONVERT_SMALL_BLOCK &&
-        heap_caps_get_free_size(MALLOC_CAP_SPIRAM) >= CONVERT_MIN_FREE;
+    return memory_external_largest_block() >= CONVERT_SMALL_BLOCK &&
+        memory_external_free() >= CONVERT_MIN_FREE;
 }
 constexpr char CACHE_MAGIC[4] = { 'T', 'M', 'C', '2' };
 constexpr size_t CACHE_HEADER_BYTES = 12;
@@ -414,19 +395,19 @@ bool TileWorker::relieveMemory(size_t bytes, size_t totalBytes, int minSlots) {
     const int before = tileCache.slotCount();
     // Never fewer than the tiles on screen (9 in a turned view), or they are drawn again and again
     const int keep = std::max(minSlots > 0 ? minSlots : MIN_CACHE_SLOTS, visibleWanted);
-    while ((heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < bytes || heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < totalBytes) &&
+    while ((memory_external_largest_block() < bytes || memory_external_free() < totalBytes) &&
         tileCache.slotCount() > keep && tileCache.freeSlot()) {
     }
     const int after = tileCache.slotCount();
     unlock();
     // Still short: the lanes free the buffers they keep between tiles (file, terrain, trails) at their next tile. Not
     // every time: they were made again at once, and the churn broke PSRAM into pieces
-    if (heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < bytes || heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < totalBytes) {
+    if (memory_external_largest_block() < bytes || memory_external_free() < totalBytes) {
         for (int i = 0; i < laneCount; i++) {
             lanes[i].releaseExtras = true;
         }
     }
-    const size_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+    const size_t largest = memory_external_largest_block();
     logInfo("Memory for a %u KB block: %d of %d cache slots freed, largest block %u KB", static_cast<unsigned>(bytes / 1024), before - after,
         before, static_cast<unsigned>(largest / 1024));
     return largest >= bytes;
@@ -961,8 +942,8 @@ bool TileWorker::start(TileStore* tileStore, IoTask* ioTask, const Palette* tile
         char name[16];
         snprintf(name, sizeof(name), "maps-render%d", i);
         // The stack in PSRAM: 10 KB twice was the largest share of the app's internal RAM
-        if (xTaskCreatePinnedToCoreWithCaps(taskMain, name, TASK_STACK, &lane, TASK_PRIORITY, &lane.task, i, MALLOC_CAP_SPIRAM) != pdPASS) {
-            lane.task = nullptr;
+        lane.task = startThread(name, TASK_STACK, taskMain, &lane, TASK_PRIORITY, i, true);
+        if (lane.task == nullptr) {
             logError("Tile worker: task %d not started", i);
             break;
         }
@@ -978,7 +959,7 @@ void TileWorker::stop() {
         xSemaphoreTake(stopped, portMAX_DELAY);
     }
     for (int i = 0; i < laneCount; i++) {
-        deleteLaneTask(lanes[i].task);
+        joinThread(lanes[i].task);
         lanes[i].task = nullptr;
     }
     if (laneCount > 0) {
@@ -1001,13 +982,13 @@ void TileWorker::stop() {
     }
 }
 
-void TileWorker::taskMain(void* context) {
+int32_t TileWorker::taskMain(void* context) {
     auto* lane = static_cast<Lane*>(context);
     TileWorker* worker = lane->worker;
     worker->loop(*lane);
     xSemaphoreGive(worker->stopped);
-    // A task with its stack in PSRAM cannot delete itself: stop() deletes it once it is suspended
-    vTaskSuspend(nullptr);
+    // A thread with its stack in PSRAM cannot free itself: stop() joins it
+    return 0;
 }
 
 void TileWorker::want(const TileKey* tiles, int count, int visibleCount) {
@@ -1113,7 +1094,7 @@ bool TileWorker::noteConversionWait() {
     conversionsStopped = true;
     unlock();
     logInfo("Preparing tiles stopped for memory: %d tiles left for the next start (largest free PSRAM block %u KB)", dropped,
-        static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+        static_cast<unsigned>(memory_external_largest_block() / 1024));
     return true;
 }
 
@@ -1295,13 +1276,13 @@ bool TileWorker::convertOne(Lane& lane) {
             return false;
         }
         const size_t wanted = CONVERT_MIN_FREE + CONVERT_DOWNLOAD_SPARE;
-        if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < wanted || heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < CONVERT_MIN_BLOCK) {
+        if (memory_external_free() < wanted || memory_external_largest_block() < CONVERT_MIN_BLOCK) {
             const TickType_t now = xTaskGetTickCount();
             if (static_cast<int32_t>(now - conversionsWaitUntil.load()) < 0) {
                 return false;
             }
             relieveMemory(CONVERT_MIN_BLOCK, wanted);
-            if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < wanted || heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < CONVERT_MIN_BLOCK) {
+            if (memory_external_free() < wanted || memory_external_largest_block() < CONVERT_MIN_BLOCK) {
                 conversionsWaitUntil = now + pdMS_TO_TICKS(DOWNLOAD_BACKOFF_MS);
                 return false;
             }
@@ -1349,8 +1330,8 @@ bool TileWorker::convertOne(Lane& lane) {
             conversionsWaitUntil = now + pdMS_TO_TICKS(MEMORY_BACKOFF_MS);
             lane.triedTrim = false;
             logInfo("Preparing tiles waits for memory (largest free PSRAM block %u KB, %u KB free, %d queued)",
-                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024),
-                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024), queued);
+                static_cast<unsigned>(memory_external_largest_block() / 1024),
+                static_cast<unsigned>(memory_external_free() / 1024), queued);
             noteConversionWait();
             return false;
         }
@@ -1507,10 +1488,10 @@ bool TileWorker::convertOne(Lane& lane) {
         // Out of memory, not a bad tile: it stays queued and conversions pause, it does not count as a failure
         conversionsWaitUntil = xTaskGetTickCount() + pdMS_TO_TICKS(MEMORY_BACKOFF_MS);
         logInfo("[%d] Preparing %d/%d/%d waits for memory (%s, largest free PSRAM block %u KB)", lane.index, job.tile.z, job.tile.x,
-            job.tile.y, reason, static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+            job.tile.y, reason, static_cast<unsigned>(memory_external_largest_block() / 1024));
         requeue = !noteConversionWait();
     } else if (!ok && !requeue) {
-        const auto largest = static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
+        const auto largest = static_cast<unsigned>(memory_external_largest_block());
         lock();
         // A tile that failed once, usually for want of memory, is tried once more at the end of the queue
         retry = std::find(retriedConversions, retriedConversions + retriedConversionCount, job.tile) ==
@@ -2066,7 +2047,7 @@ bool TileWorker::produce(Lane& lane, const TileKey& tile, uint16_t* pixels, bool
         // Not even that: tried again in a few seconds, not left drawn from a coarser zoom level
         logError("[%d] Tile %d/%d/%d: no %u KB block of PSRAM for its data (largest %u KB), tried again in %u s", lane.index, tile.z,
             tile.x, tile.y, static_cast<unsigned>(job.noMemoryBytes / 1024),
-            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024), static_cast<unsigned>(MEMORY_RETRY_MS / 1000));
+            static_cast<unsigned>(memory_external_largest_block() / 1024), static_cast<unsigned>(MEMORY_RETRY_MS / 1000));
         lock();
         if (missingRetryAt == 0) {
             missingRetryAt = xTaskGetTickCount() + pdMS_TO_TICKS(MEMORY_RETRY_MS);

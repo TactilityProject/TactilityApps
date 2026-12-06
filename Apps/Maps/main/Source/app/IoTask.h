@@ -5,9 +5,10 @@
 #include "../mvt/ByteInput.h"
 #include "../tiles/IoQueue.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/semphr.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstdint>
@@ -66,8 +67,8 @@ public:
     /** Statistics for the log: jobs run, and the longest wait of a visible job. */
     uint32_t longestVisibleWaitMs() const { return longestVisibleWait; }
     /** The fewest bytes of stack the task had left so far. */
-    TaskHandle_t taskHandle() const { return task; }
-    uint32_t stackLeft() const { return task != nullptr ? static_cast<uint32_t>(uxTaskGetStackHighWaterMark(task)) : 0; }
+    TaskHandle_t taskHandle() const { return thread_get_task_handle(task); }
+    uint32_t stackLeft() const { return task != nullptr ? thread_get_stack_space(task) : 0; }
 
 private:
     bool writeParts(const char* path, const char* temporaryPath, const uint8_t* const* parts, const size_t* sizes, int partCount, bool canYield);
@@ -80,10 +81,10 @@ private:
         uint32_t prefetchGeneration;
     };
 
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void loop();
 
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     SemaphoreHandle_t mutex = nullptr;
     SemaphoreHandle_t wake = nullptr;
     SemaphoreHandle_t stopped = nullptr;

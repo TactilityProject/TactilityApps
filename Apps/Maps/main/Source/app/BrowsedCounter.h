@@ -5,8 +5,9 @@
 
 #include "../tiles/DownloadPlan.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstdint>
@@ -36,12 +37,12 @@ public:
     static constexpr uint32_t SETTLE_MS = 400;
 
 private:
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     static bool samePlan(const DownloadPlan& a, const DownloadPlan& b);
 
     IoTask* io = nullptr;
     char rootPath[160] = "";
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     std::atomic<bool> finished { false };
     /** The plan wanted on screen, since when, and the one being counted. */
     DownloadPlan wanted {};

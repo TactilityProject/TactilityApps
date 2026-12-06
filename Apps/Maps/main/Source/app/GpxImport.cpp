@@ -4,7 +4,8 @@
 #include "../platform/Platform.h"
 #include "../render/PreparedTile.h"
 
-#include <freertos/idf_additions.h>
+#include "EspCompat.h"
+#include "Threads.h"
 #include <sys/stat.h>
 
 #include <cstdio>
@@ -81,17 +82,17 @@ bool GpxImport::start(IoTask& ioTask, const char* path) {
     snprintf(filePath, sizeof(filePath), "%s", path);
     message[0] = '\0';
     currentState = State::Busy;
-    if (xTaskCreatePinnedToCoreWithCaps(taskMain, "maps-gpx", TASK_STACK, this, TASK_PRIORITY, &task, 1, MALLOC_CAP_SPIRAM) != pdPASS) {
+    if ((task = startThread("maps-gpx", TASK_STACK, taskMain, this, TASK_PRIORITY, 1, true)) == nullptr) {
         currentState = State::Idle;
         return false;
     }
     return true;
 }
 
-void GpxImport::taskMain(void* context) {
+int32_t GpxImport::taskMain(void* context) {
     auto* import = static_cast<GpxImport*>(context);
     import->run();
-    vTaskSuspend(nullptr);
+    return 0;
 }
 
 void GpxImport::run() {
@@ -185,16 +186,7 @@ GpxLayer* GpxImport::takeLayer() {
 void GpxImport::acknowledge() {
     if (currentState == State::Done || currentState == State::Failed) {
         if (task != nullptr) {
-            // The state is set just before the task suspends itself
-            TaskStatus_t status {};
-            for (int i = 0; i < 100; i++) {
-                vTaskGetInfo(task, &status, pdFALSE, eInvalid);
-                if (status.eCurrentState == eSuspended) {
-                    break;
-                }
-                vTaskDelay(pdMS_TO_TICKS(5));
-            }
-            vTaskDeleteWithCaps(task);
+            joinThread(task);
             task = nullptr;
         }
         if (layer != nullptr) {

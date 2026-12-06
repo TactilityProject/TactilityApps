@@ -6,9 +6,10 @@
 #include "../route/RouteSearch.h"
 #include "../tiles/TilePaths.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/semphr.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstdint>
@@ -70,12 +71,12 @@ public:
     void clearRoute();
 
     /** For the stack measurements of the debug script. */
-    TaskHandle_t taskHandle() const { return task; }
+    TaskHandle_t taskHandle() const { return thread_get_task_handle(task); }
 
 private:
     enum class Job : uint8_t { None, Route, Bench, Sides, Track, Quit };
 
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void loop();
     void runRoute();
     /** Makes the missing z14 graphs around both ends of a long route before the search starts. */
@@ -108,7 +109,7 @@ private:
     TileWorker* worker = nullptr;
     char routePath[PATH_MAX_LENGTH] = "";
     char benchPath[PATH_MAX_LENGTH] = "";
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     SemaphoreHandle_t wake = nullptr;
     SemaphoreHandle_t mutex = nullptr;
     SemaphoreHandle_t stopped = nullptr;

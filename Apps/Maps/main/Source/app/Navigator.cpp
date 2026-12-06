@@ -8,9 +8,10 @@
 #include "../route/RouteTrack.h"
 #include "../tiles/TileStore.h"
 
-#include <esp_heap_caps.h>
-#include <freertos/idf_additions.h>
+#include "EspCompat.h"
+#include "Threads.h"
 
+#include <tactility/memory.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -143,7 +144,7 @@ public:
             readFailures++;
             logInfo("Route: no graph for %d/%d/%d (%s, yielded %d, %u bytes short, largest free block %u KB)", tile.z, tile.x, tile.y,
                 job.found ? "file not read" : "no tile", job.yielded ? 1 : 0, static_cast<unsigned>(buffer.lastShortfall()),
-                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+                static_cast<unsigned>(memory_external_largest_block() / 1024));
             return false;
         }
         // The buffer stays for the next tile: allocating it again for each tile left PSRAM in pieces
@@ -154,7 +155,7 @@ public:
         // The map draws tiles and places labels meanwhile: it keeps at least this much. Its largest need is one tile
         // cache slot (128 KB; conversions wait while a route is searched), so 160 KB in one piece: with 256 KB a PSRAM
         // in pieces ended Kosice - Bratislava early (T-Deck, 15 Nov 2026), though the budget had room
-        return heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < 160 * 1024 || heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < 512 * 1024;
+        return memory_external_largest_block() < 160 * 1024 || memory_external_free() < 512 * 1024;
     }
     int readFailures = 0;
     /** Graphs made because the search asked for them. */
@@ -188,7 +189,7 @@ bool Navigator::start(IoTask& ioTask, TileStore& tileStore, TileWorker& tileWork
         logInfo("Route loaded: %s, %u points, %.0f m", routeProfileName(routes[current].profile), static_cast<unsigned>(routes[current].points.size()),
             routes[current].lengthM);
     }
-    if (xTaskCreatePinnedToCoreWithCaps(taskMain, "maps-route", TASK_STACK, this, TASK_PRIORITY, &task, tskNO_AFFINITY, MALLOC_CAP_SPIRAM) != pdPASS) {
+    if ((task = startThread("maps-route", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, true)) == nullptr) {
         task = nullptr;
         return false;
     }
@@ -207,7 +208,7 @@ void Navigator::stop() {
         search.cancel();
         xSemaphoreGive(wake);
         xSemaphoreTake(stopped, portMAX_DELAY);
-        vTaskDeleteWithCaps(task);
+        joinThread(task);
         task = nullptr;
     }
     for (SemaphoreHandle_t* handle : { &wake, &mutex, &stopped }) {
@@ -366,8 +367,9 @@ void Navigator::clearRoute() {
     runOnCard(*io, remove);
 }
 
-void Navigator::taskMain(void* context) {
+int32_t Navigator::taskMain(void* context) {
     static_cast<Navigator*>(context)->loop();
+    return 0;
 }
 
 void Navigator::loop() {
@@ -388,7 +390,6 @@ void Navigator::loop() {
         }
     }
     xSemaphoreGive(stopped);
-    vTaskSuspend(nullptr);
 }
 
 bool Navigator::takeMemory() {
@@ -396,11 +397,11 @@ bool Navigator::takeMemory() {
     // The node table is one block of up to 1 MB: the tile cache makes room for it, then the search takes what is free
     // Down to 6 slots: enough for the tiles on screen while the user waits for the route
     worker->relieveMemory(1100 * 1024, SEARCH_BYTES + KEEP_FREE_BYTES, 6);
-    const size_t free = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+    const size_t free = memory_external_free();
     const size_t budget = std::min(SEARCH_BYTES, free > KEEP_FREE_BYTES ? free - KEEP_FREE_BYTES : 0);
     if (budget < 512 * 1024 || !search.begin(budget, requestProfile)) {
         logError("Route: no memory for a search (%u KB free, largest block %u KB)", static_cast<unsigned>(free / 1024),
-            static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+            static_cast<unsigned>(memory_external_largest_block() / 1024));
         search.end();
         worker->restoreMemory();
         worker->setRouting(false);

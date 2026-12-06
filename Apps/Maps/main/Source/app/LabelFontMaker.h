@@ -3,8 +3,9 @@
 
 #include "IoTask.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstddef>
@@ -48,7 +49,7 @@ public:
     void stop();
 
 private:
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void run();
 
     IoTask* io = nullptr;
@@ -56,7 +57,7 @@ private:
     char ttfPath[260] = "";
     float magnify = 1.0f;
     unsigned wanted = 0;
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     std::atomic<bool> finished = false;
     std::atomic<bool> stopRequested = false;
     std::atomic<unsigned> written = 0;

@@ -11,10 +11,12 @@
 #include <lvgl_window_manager/window_manager.h>
 #include <tactility/drivers/display.h>
 
-#include <freertos/FreeRTOS.h>
-#include <esp_heap_caps.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/memory.h>
+#ifdef ESP_PLATFORM
 #include <soc/soc_caps.h>
-#if defined(SOC_PPA_SUPPORTED) && SOC_PPA_SUPPORTED
+#endif
+#if defined(ESP_PLATFORM) && defined(SOC_PPA_SUPPORTED) && SOC_PPA_SUPPORTED
 #include <driver/ppa.h>
 #define MAPS_HAS_PPA 1
 #else
@@ -34,6 +36,12 @@ constexpr uint32_t TOUCH_LOCK_TICKS = pdMS_TO_TICKS(5);
 constexpr uint32_t TAKE_INTERVAL_MS = 500;
 /** The PPA writes whole cache lines of external memory (L1 and L2): its target buffers start and end on these. */
 constexpr size_t PPA_ALIGNMENT = 128;
+
+/** A block of external memory (PSRAM when there is some) that starts on a multiple of alignment. */
+void* externalAlloc(size_t size, size_t alignment) {
+    const MemoryPolicy policy = { .required = 0, .desired = MEMORY_CAPABILITY_EXTERNAL, .alignment = alignment };
+    return memory_alloc_with_policy(size, &policy);
+}
 
 /** The image is the map: no scrolling, no focus, no gestures for the screen behind it. */
 void configureMapImage(lv_obj_t* image) {
@@ -81,8 +89,7 @@ bool LvglOutput::begin(Device* displayDevice, AppInstanceId app, int renderPerce
     const size_t bytes = static_cast<size_t>(frameWidth) * frameHeight * sizeof(uint16_t);
     for (int i = 0; i < 2; i++) {
         // The PPA writes into these when it scales the map up: whole cache lines
-        buffers[i] = static_cast<uint16_t*>(scaled ? heap_caps_aligned_alloc(PPA_ALIGNMENT, (bytes + PPA_ALIGNMENT - 1) / PPA_ALIGNMENT * PPA_ALIGNMENT,
-                                                         MALLOC_CAP_SPIRAM)
+        buffers[i] = static_cast<uint16_t*>(scaled ? externalAlloc((bytes + PPA_ALIGNMENT - 1) / PPA_ALIGNMENT * PPA_ALIGNMENT, PPA_ALIGNMENT)
                                                    : largeAlloc(bytes));
         if (buffers[i] == nullptr) {
             logError("No memory for the LVGL frames");
@@ -119,7 +126,7 @@ void LvglOutput::end() {
     const bool scaled = renderBuffer != nullptr;
     for (auto*& buffer : buffers) {
         if (scaled) {
-            heap_caps_free(buffer);
+            memory_free(buffer);
         } else {
             largeFree(buffer);
         }
@@ -142,7 +149,7 @@ bool LvglOutput::startPpa(int renderPercent) {
     ppaScale = renderPercent <= 50 ? 2.0f : 21.0f / 16.0f;
     renderWidth = static_cast<int>(frameWidth / ppaScale);
     renderHeight = static_cast<int>(frameHeight / ppaScale);
-    renderBuffer = static_cast<uint16_t*>(heap_caps_malloc(static_cast<size_t>(renderWidth) * renderHeight * sizeof(uint16_t), MALLOC_CAP_SPIRAM));
+    renderBuffer = static_cast<uint16_t*>(externalAlloc(static_cast<size_t>(renderWidth) * renderHeight * sizeof(uint16_t), 0));
     ppa_client_config_t config {};
     config.oper_type = PPA_OPERATION_SRM;
     config.max_pending_trans_num = 1;
@@ -169,7 +176,7 @@ void LvglOutput::stopPpa() {
         ppaClient = nullptr;
     }
 #endif
-    heap_caps_free(renderBuffer);
+    memory_free(renderBuffer);
     renderBuffer = nullptr;
     renderWidth = frameWidth;
     renderHeight = frameHeight;

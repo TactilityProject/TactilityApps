@@ -7,10 +7,10 @@
 #include "../platform/Platform.h"
 #include "../ui/Metrics.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
-#include <esp_heap_caps.h>
-#include <esp_system.h>
+#include <tactility/memory.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include "EspCompat.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -203,10 +203,10 @@ void MapView::runDebugStep(const DebugScript::Step& step, uint32_t now) {
             logInfo("%s", line);
             // Into the script log too: the serial line is not always there (silent after a restart, 13 Nov)
             scriptLog("Memory %s: internal %u free (largest %u), PSRAM %u free (largest %u)", step.name,
-                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL)),
-                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL)),
-                static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM)),
-                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)));
+                static_cast<unsigned>(memory_heap_free()),
+                static_cast<unsigned>(memory_heap_largest_block()),
+                static_cast<unsigned>(memory_external_free()),
+                static_cast<unsigned>(memory_external_largest_block()));
             scriptLog("%s", line);
             break;
         }

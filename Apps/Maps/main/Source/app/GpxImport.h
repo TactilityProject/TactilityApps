@@ -6,8 +6,9 @@
 #include "../tiles/TilePaths.h"
 #include "../ui/GpxLayer.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 
@@ -38,12 +39,12 @@ public:
     const char* path() const { return filePath; }
 
 private:
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void run();
     void finish();
 
     IoTask* io = nullptr;
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     std::atomic<State> currentState = State::Idle;
     char filePath[PATH_MAX_LENGTH] = "";
     char message[64] = "";

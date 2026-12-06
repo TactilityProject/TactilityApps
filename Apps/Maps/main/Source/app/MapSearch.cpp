@@ -6,8 +6,9 @@
 #include "../platform/Platform.h"
 #include "../route/RouteSearch.h"
 
-#include <esp_heap_caps.h>
+#include "EspCompat.h"
 
+#include <tactility/memory.h>
 #include <algorithm>
 #include <cmath>
 #include <cstdarg>
@@ -246,7 +247,7 @@ bool MapView::loadSearchIndexes() {
         delete blocks;
     }
     // The name area and the key pages of the nearest index in PSRAM, when there is room (study: 0.76 MB for Bratislava)
-    if (searchFileCount > 0 && heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) > 1200 * 1024) {
+    if (searchFileCount > 0 && memory_external_largest_block() > 1200 * 1024) {
         const uint32_t started = nowMs();
         bool loaded = false;
         auto load = [&]() { loaded = searchEngine->loadResident(0, true, true); };
@@ -685,8 +686,8 @@ void MapView::startSearchIndex(bool force, const char* only) {
     }
     if (searchIndexJob.start(io, rootPath, first, force, only)) {
         scriptLog("Search index build started%s (PSRAM %u KB free, largest block %u KB)", force ? " (force)" : "",
-                  static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
-                  static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+                  static_cast<unsigned>(memory_external_free() / 1024),
+                  static_cast<unsigned>(memory_external_largest_block() / 1024));
     }
     searchIndexDue = false;
 }
@@ -734,8 +735,8 @@ void MapView::pollSearchIndex(uint32_t now) {
         downloading || navigating || worker.isPreparing()) {
         return;
     }
-    if (heap_caps_get_free_size(MALLOC_CAP_SPIRAM) < SEARCH_INDEX_MIN_FREE ||
-        heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < SEARCH_INDEX_MIN_BLOCK) {
+    if (memory_external_free() < SEARCH_INDEX_MIN_FREE ||
+        memory_external_largest_block() < SEARCH_INDEX_MIN_BLOCK) {
         return;
     }
     startSearchIndex(false);

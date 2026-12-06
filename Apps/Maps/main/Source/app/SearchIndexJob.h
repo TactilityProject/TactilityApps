@@ -6,8 +6,9 @@
 #include "../search/TextFold.h"
 #include "../tiles/TilePaths.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstdint>
@@ -64,15 +65,15 @@ public:
     void report(const char* format, ...);
 
     /** For the stack measurements of the debug script. */
-    TaskHandle_t taskHandle() const { return task; }
+    TaskHandle_t taskHandle() const { return thread_get_task_handle(task); }
 
 private:
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void run();
     bool buildRegion(const char* region);
 
     IoTask* io = nullptr;
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     std::atomic<State> currentState = State::Idle;
     std::atomic<bool> paused = false;
     std::atomic<bool> stopping = false;

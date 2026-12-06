@@ -4,8 +4,8 @@
 #include "../platform/Platform.h"
 #include "../tiles/TileStore.h"
 
-#include <esp_heap_caps.h>
-#include <freertos/idf_additions.h>
+#include "EspCompat.h"
+#include "Threads.h"
 
 #include <dirent.h>
 
@@ -127,7 +127,7 @@ bool BrowsedCounter::count(const DownloadPlan& plan, int64_t& out) const {
     return true;
 }
 
-void BrowsedCounter::taskMain(void* context) {
+int32_t BrowsedCounter::taskMain(void* context) {
     auto* counter = static_cast<BrowsedCounter*>(context);
     CountJob job { counter->rootPath, counter->counting, 0, false };
     // A count that gave way to the map is tried again a little later
@@ -140,14 +140,14 @@ void BrowsedCounter::taskMain(void* context) {
     counter->countingResult = job.count;
     counter->countingComplete = job.complete;
     counter->finished = true;
-    // Deleted by poll() or stop(): a task cannot free its own PSRAM stack
-    vTaskSuspend(nullptr);
+    // Joined by poll() or stop(): a thread cannot free its own PSRAM stack
+    return 0;
 }
 
 bool BrowsedCounter::poll(uint32_t nowMs) {
     bool changed = false;
     if (task != nullptr && finished) {
-        vTaskDeleteWithCaps(task);
+        joinThread(task);
         task = nullptr;
         if (!countingComplete) {
             // Gave way to the map too often: try again after a pause
@@ -163,8 +163,7 @@ bool BrowsedCounter::poll(uint32_t nowMs) {
         wanted.fits && wanted.tiles > 0) {
         counting = wanted;
         finished = false;
-        if (xTaskCreatePinnedToCoreWithCaps(taskMain, "maps-count", TASK_STACK, this, TASK_PRIORITY, &task, tskNO_AFFINITY,
-                MALLOC_CAP_SPIRAM) != pdPASS) {
+        if ((task = startThread("maps-count", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, true)) == nullptr) {
             task = nullptr;
             // Not counted: the estimate simply shows no tiles on the card
             hasWanted = false;
@@ -180,7 +179,7 @@ void BrowsedCounter::stop() {
     while (!finished) {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
-    vTaskDeleteWithCaps(task);
+    joinThread(task);
     task = nullptr;
 }
 

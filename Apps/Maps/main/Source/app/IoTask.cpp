@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "IoTask.h"
+#include "EspCompat.h"
+#include "Threads.h"
 
 #include "../platform/Platform.h"
 
@@ -31,8 +33,8 @@ bool IoTask::start() {
     }
     stopRequested = false;
     // Not pinned, so it never takes a core from one render lane only
-    if (xTaskCreatePinnedToCore(taskMain, "maps-io", TASK_STACK, this, TASK_PRIORITY, &task, tskNO_AFFINITY) != pdPASS) {
-        task = nullptr;
+    task = startThread("maps-io", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, false);
+    if (task == nullptr) {
         return false;
     }
     runningTask = true;
@@ -46,6 +48,7 @@ void IoTask::stop() {
         stopRequested = true;
         xSemaphoreGive(wake);
         xSemaphoreTake(stopped, portMAX_DELAY);
+        joinThread(task);
         task = nullptr;
     }
     runningTask = false;
@@ -57,11 +60,11 @@ void IoTask::stop() {
     }
 }
 
-void IoTask::taskMain(void* context) {
+int32_t IoTask::taskMain(void* context) {
     auto* io = static_cast<IoTask*>(context);
     io->loop();
     xSemaphoreGive(io->stopped);
-    vTaskDelete(nullptr);
+    return 0;
 }
 
 bool IoTask::run(IoPriority priority, IoJob job, void* context) {
