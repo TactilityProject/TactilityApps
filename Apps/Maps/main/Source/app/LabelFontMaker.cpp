@@ -54,8 +54,8 @@ bool writeJob(IoTask& io, void* context) {
 
 } // namespace
 
-void LabelFontMaker::cachePath(const char* root, int i, char* out, size_t size) {
-    snprintf(out, size, "%s/fonts/lbl%d%c.bin", root, EM_SIZES[i], FONT_VERSION);
+void LabelFontMaker::cachePath(const char* root, int i, float magnify, char* out, size_t size) {
+    snprintf(out, size, "%s/fonts/lbl%d%c.bin", root, emSize(i, magnify), FONT_VERSION);
 }
 
 namespace {
@@ -79,8 +79,9 @@ bool removeOldJob(IoTask& io, void* context) {
 
 } // namespace
 
-void LabelFontMaker::configure(IoTask& ioTask, const char* root, const char* ttf) {
+void LabelFontMaker::configure(IoTask& ioTask, const char* root, const char* ttf, float scale) {
     io = &ioTask;
+    magnify = scale;
     snprintf(rootPath, sizeof(rootPath), "%s", root);
     snprintf(ttfPath, sizeof(ttfPath), "%s", ttf);
 }
@@ -137,28 +138,28 @@ void LabelFontMaker::run() {
         BinFontGeneratorConfig config {};
         config.ttf_data = ttf.bytes();
         config.ttf_size = ttf.size();
-        config.size = static_cast<uint16_t>(EM_SIZES[i]);
+        config.size = static_cast<uint16_t>(emSize(i, magnify));
         config.bpp = 4;
         uint8_t* data = nullptr;
         size_t size = 0;
         const error_t error = binfont_generate(&config, &data, &size);
         if (error != ERROR_NONE || data == nullptr) {
-            logError("Label font %d px: generator failed with error %d, the map keeps the system font", EM_SIZES[i], static_cast<int>(error));
+            logError("Label font %d px: generator failed with error %d, the map keeps the system font", emSize(i, magnify), static_cast<int>(error));
             memory_free(data);
             continue;
         }
         const uint32_t generated = nowMs();
         char path[200];
-        cachePath(rootPath, i, path, sizeof(path));
+        cachePath(rootPath, i, magnify, path, sizeof(path));
         WriteJob write { folder, path, data, size };
         const bool ok = io->run(IoPriority::Background, writeJob, &write);
         memory_free(data);
         if (ok) {
             written = written.load() | (1u << i);
-            RemoveOldJob old { rootPath, EM_SIZES[i] };
+            RemoveOldJob old { rootPath, emSize(i, magnify) };
             io->run(IoPriority::Background, removeOldJob, &old);
         }
-        logInfo("Label font %d px: %u bytes, generated in %u ms, %s in %u ms", EM_SIZES[i], static_cast<unsigned>(size),
+        logInfo("Label font %d px: %u bytes, generated in %u ms, %s in %u ms", emSize(i, magnify), static_cast<unsigned>(size),
             static_cast<unsigned>(generated - fontStart), ok ? "written" : "NOT written", static_cast<unsigned>(nowMs() - generated));
         // Gives the render lanes and the UI their turn between two fonts
         vTaskDelay(pdMS_TO_TICKS(20));

@@ -31,10 +31,12 @@ public:
 
     ~LabelFontMaker() { stop(); }
 
-    /** The cache file of font i. */
-    static void cachePath(const char* root, int i, char* out, size_t size);
+    /** The em size of font i on a screen that magnifies the map by magnify (MapView::magnify). */
+    static int emSize(int i, float magnify) { return static_cast<int>(EM_SIZES[i] * magnify + 0.5f); }
+    /** The cache file of font i at that magnification. */
+    static void cachePath(const char* root, int i, float magnify, char* out, size_t size);
     /** Whether the cache folder, the ttf and the paths are set up; call before start(). */
-    void configure(IoTask& ioTask, const char* root, const char* ttfPath);
+    void configure(IoTask& ioTask, const char* root, const char* ttfPath, float magnify);
     /** Starts making the fonts in the mask (bit i for font i); false when the task could not be started. */
     bool start(unsigned missingMask);
     /** True once the task is done, whether or not it succeeded; it never starts again. */
@@ -52,6 +54,7 @@ private:
     IoTask* io = nullptr;
     char rootPath[160] = "";
     char ttfPath[260] = "";
+    float magnify = 1.0f;
     unsigned wanted = 0;
     TaskHandle_t task = nullptr;
     std::atomic<bool> finished = false;

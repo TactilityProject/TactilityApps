@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MapView.h"
+#include "LvglMenu.h"
+
+#include <lvgl/icons/shared.h>
 
 #include "../platform/Platform.h"
 
@@ -102,8 +105,8 @@ enum RegionAction : int {
 void MapView::setListHint(ListView& list, const char* keyHint, const char* touchHint) {
     // One line per input the board has, keys first
     char text[128];
-    const bool touch = input.hasTouch();
-    const bool keys = input.hasKeyboard() || !touch;
+    const bool touch = input->hasTouch();
+    const bool keys = input->hasKeyboard() || !touch;
     snprintf(text, sizeof(text), "%s%s%s", keys ? keyHint : "", keys && touch ? "\n" : "", touch ? touchHint : "");
     list.setHint(text);
 }
@@ -168,7 +171,156 @@ void MapView::layoutPopup() {
     menu.layoutPopup(width, height, overlay.font(), std::min(MENU_WIDTH, width - 16));
     menuOpen = true;
     dirty = true;
+    lvglDirty = true;
 }
+
+void MapView::showLvglPage(ListView& list) {
+    // Not on the stack: the app task also builds the LVGL widgets, which go deep
+    static const char* labels[LvglMenu::MAX_ROWS];
+    static const char* details[LvglMenu::MAX_ROWS];
+    const int count = std::min(list.count(), LvglMenu::MAX_ROWS);
+    for (int i = 0; i < count; i++) {
+        labels[i] = list.label(i);
+        details[i] = list.detail(i);
+    }
+    lvglMenu->showList(list.titleText(), labels, details, count, list.selected());
+}
+void MapView::showLvglAbout() {
+    static const char* paragraphs[sizeof(ABOUT_PARAGRAPHS) / sizeof(ABOUT_PARAGRAPHS[0])];
+    static char boardLine[ABOUT_LINE_LENGTH];
+    snprintf(boardLine, sizeof(boardLine), "Screen %d x %d, %s", width, height, input->hasKeyboard() ? "with a keyboard" : "touch only");
+    int count = 0;
+    for (const char* paragraph : ABOUT_PARAGRAPHS) {
+        if (paragraph == nullptr) {
+            paragraph = boardLine;
+        } else if (paragraph == ABOUT_SCROLL_HINT) {
+            paragraph = input->hasKeyboard() ? "W/S or drag to scroll. Esc, Backspace or < go back." : "Drag to scroll. < goes back.";
+        }
+        paragraphs[count++] = paragraph;
+    }
+    lvglMenu->showText("About and licences", paragraphs, count);
+}
+
+MapView::LvglView MapView::wantedLvglView() {
+    if (dialog.isOpen() || prompt.isOpen() || workCard.isOpen() || downloadCard.isOpen()) {
+        return LvglView::None;
+    }
+    if (menuOpen) {
+        return mainMenuOpen() ? LvglView::MainMenu : LvglView::Popup;
+    }
+    if (screen == Screen::About) {
+        return LvglView::About;
+    }
+    return activeList() != nullptr ? LvglView::Page : LvglView::None;
+}
+
+namespace {
+
+/** FNV-1a over a list's title, rows and selection: a page that was filled again shows again. */
+uint32_t listSignature(const ListView& list) {
+    uint32_t hash = 2166136261u;
+    auto mix = [&hash](const char* text) {
+        for (const char* at = text; *at != '\0'; at++) {
+            hash = (hash ^ static_cast<uint8_t>(*at)) * 16777619u;
+        }
+        hash = (hash ^ 0xFFu) * 16777619u;
+    };
+    mix(list.titleText());
+    for (int i = 0; i < list.count(); i++) {
+        mix(list.label(i));
+        mix(list.detail(i));
+    }
+    return hash;
+}
+
+} // namespace
+
+void MapView::syncLvgl() {
+    // The map's toast is under an LVGL page: it shows over it too
+    lvglMenu->setToast(toastUntil != 0 && lvglMenu->isShown() ? toastText : nullptr);
+    const LvglView wanted = wantedLvglView();
+    if (wanted == LvglView::None) {
+        if (lvglView != LvglView::None) {
+            lvglMenu->hide();
+            lvglView = LvglView::None;
+        }
+        lvglDirty = false;
+        return;
+    }
+    const uint32_t signature = wanted == LvglView::Page ? listSignature(*activeList()) : 0;
+    if (wanted == lvglView && !lvglDirty && signature == lvglSignature) {
+        return;
+    }
+    switch (wanted) {
+        case LvglView::MainMenu:
+            showLvglMainMenu();
+            break;
+        case LvglView::Popup:
+            showLvglPage(menu);
+            break;
+        case LvglView::Page:
+            showLvglPage(*activeList());
+            break;
+        case LvglView::About:
+            showLvglAbout();
+            break;
+        default:
+            break;
+    }
+    lvglView = wanted;
+    lvglSignature = signature;
+    lvglDirty = false;
+}
+
+void MapView::pollLvglMenu() {
+    LvglMenuEvent event;
+    while (lvglView != LvglView::None && lvglMenu->takeEvent(event)) {
+        dirty = true;
+        const LvglView view = lvglView;
+        if (view == LvglView::MainMenu) {
+            if (event.kind == LvglMenuEvent::Kind::Chosen) {
+                chooseMenuAction(static_cast<MenuAction>(event.value));
+            } else if (event.kind == LvglMenuEvent::Kind::Back) {
+                closeMenu();
+            }
+        } else if (view == LvglView::Popup) {
+            if (event.kind == LvglMenuEvent::Kind::Chosen) {
+                menu.select(event.value);
+                handlePopupAction(UiAction::Chosen);
+            } else if (event.kind == LvglMenuEvent::Kind::Back) {
+                handlePopupAction(UiAction::Back);
+            }
+        } else if (view == LvglView::About) {
+            if (event.kind == LvglMenuEvent::Kind::Back) {
+                closeScreen();
+            }
+        } else if (ListView* list = activeList()) {
+            if (event.kind == LvglMenuEvent::Kind::Chosen) {
+                list->select(event.value);
+                handleListAction(UiAction::Chosen);
+            } else if (event.kind == LvglMenuEvent::Kind::Back) {
+                handleListAction(UiAction::Back);
+            } else if (event.kind == LvglMenuEvent::Kind::Key && event.row >= 0) {
+                list->select(event.row);
+                if (event.value == 'r' || event.value == 'R') {
+                    // Rename, where the page has it (maps, waypoints)
+                    handleKey(event.value);
+                } else {
+                    handleListAction(UiAction::Delete);
+                }
+            }
+        }
+        syncLvgl();
+        if (lvglView != view || lvglDirty) {
+            // The rest was meant for the view that went
+            LvglMenuEvent stale;
+            while (lvglMenu->takeEvent(stale)) {
+            }
+            break;
+        }
+    }
+}
+
 
 void MapView::readMainMenuState(MainMenuState& state) {
     state = {};
@@ -178,7 +330,10 @@ void MapView::readMainMenuState(MainMenuState& state) {
         status.state == Downloader::State::Connecting;
     if (running || pausedRegion[0] != '\0') {
         const char* what = status.state == Downloader::State::Updating ? "Update" : "Download";
-        if (running && status.total > 0) {
+        if (running && status.trails) {
+            // A trails query has no tiles to count: the server takes up to a minute
+            snprintf(state.download, sizeof(state.download), "Downloading trails");
+        } else if (running && status.total > 0) {
             snprintf(state.download, sizeof(state.download), "%s %d %%", what, static_cast<int>(status.done * 100 / status.total));
         } else {
             snprintf(state.download, sizeof(state.download), "%s %s", what, running ? "starting" : "paused");
@@ -195,37 +350,48 @@ void MapView::readMainMenuState(MainMenuState& state) {
 }
 
 void MapView::buildMainMenu() {
-    const uint16_t focus = menuGrid.focusAction();
-    const bool shown = menuGrid.focusShown();
     readMainMenuState(menuShown);
-    menuGrid.clear();
-    menuGrid.setTitle("Menu");
-    menuGrid.setGrid(3, 3);
-    menuGrid.setCorner(static_cast<uint16_t>(MenuAction::Exit), "Exit");
-    // Only a board with a typing keyboard has keys to tell about; touch and trackball need no explanation
-    menuGrid.setHint(input.hasKeyboard() ? "WASD: move  Enter: open  Esc: close" : nullptr);
+    lvglDirty = true;
+}
+
+void MapView::showLvglMainMenu() {
+    // The nine tiles as on the tile grid, always one page; what is going on (a download, the route) goes in the toolbar
+    static LvglMenuTile tiles[LvglMenu::MAX_TILES];
+    int count = 0;
     for (const MenuEntry& entry : MENU_ENTRIES) {
-        const char* detail = nullptr;
-        if (entry.action == MenuAction::Location) {
-            detail = menuShown.locationOn ? "On" : "Off";
-        } else if (entry.action == MenuAction::Track && menuShown.track != 0) {
-            detail = menuShown.track == 2 ? "Paused" : "Recording";
-        }
-        menuGrid.addTile(static_cast<uint16_t>(entry.action), entry.icon, entry.label, detail);
+        LvglMenuTile& tile = tiles[count++];
+        tile.action = static_cast<uint16_t>(entry.action);
+        // A paused recording shows the pause sign. Location on or off says a toast when it is toggled
+        tile.icon = entry.action == MenuAction::Track && menuShown.track == 2 ? MenuIcon::Pause : entry.icon;
+        snprintf(tile.label, sizeof(tile.label), "%s", entry.label);
+        tile.highlighted = false;
     }
+    // A running download is the title ("Update 79 %"), its button opens the download card
+    const char* title = menuShown.download[0] != '\0' ? menuShown.download : "Menu";
+    LvglMenuButton buttons[3];
+    int buttonCount = 0;
     if (menuShown.download[0] != '\0') {
-        menuGrid.addStatus(static_cast<uint16_t>(MenuAction::DownloadDetails), MenuIcon::Download, menuShown.download);
-    }
-    if (menuShown.route == 2) {
-        menuGrid.addStatus(static_cast<uint16_t>(MenuAction::RouteStop), MenuIcon::Stop, "Stop");
-    } else if (menuShown.route == 1) {
-        menuGrid.addStatus(static_cast<uint16_t>(MenuAction::RouteShow), MenuIcon::Route, "Show route");
+        buttons[buttonCount++] = { static_cast<uint16_t>(MenuAction::DownloadDetails), LVGL_ICON_SHARED_DOWNLOAD };
     }
     if (menuShown.route != 0) {
-        menuGrid.addStatus(static_cast<uint16_t>(MenuAction::RouteClear), MenuIcon::Clear, "Clear route");
+        buttons[buttonCount++] = { static_cast<uint16_t>(MenuAction::RouteMenu), LVGL_ICON_SHARED_NAVIGATION };
     }
-    menuGrid.layout(width, height, overlay.font(), &overlay.smallFont());
-    menuGrid.setFocusAction(focus, shown);
+    buttons[buttonCount++] = { static_cast<uint16_t>(MenuAction::Exit), LVGL_ICON_SHARED_CLOSE };
+    lvglMenu->showGrid(title, tiles, count, lastMenuFocus, buttons, buttonCount);
+}
+
+void MapView::openRouteActions() {
+    beginPopup(Popup::RouteActions, "Route");
+    if (menuShown.route == 2) {
+        menu.add("Stop navigation");
+        popupActions[popupActionCount++] = static_cast<int>(MenuAction::RouteStop);
+    } else {
+        menu.add("Show route");
+        popupActions[popupActionCount++] = static_cast<int>(MenuAction::RouteShow);
+    }
+    menu.add("Clear route");
+    popupActions[popupActionCount++] = static_cast<int>(MenuAction::RouteClear);
+    layoutPopup();
 }
 
 void MapView::refreshMainMenu() {
@@ -239,17 +405,12 @@ void MapView::refreshMainMenu() {
 
 void MapView::openMenu() {
     buildMainMenu();
-    // It opens where it was left, without a highlight until the first key or trackball step
-    menuGrid.setFocusAction(lastMenuFocus, false);
     popup = Popup::Main;
     menuOpen = true;
     dirty = true;
 }
 
 void MapView::closeMenu() {
-    if (mainMenuOpen()) {
-        lastMenuFocus = menuGrid.focusAction();
-    }
     menuOpen = false;
     dirty = true;
 }
@@ -261,15 +422,6 @@ void MapView::openDownloadChoice() {
         menu.add(label);
     }
     layoutPopup();
-}
-
-void MapView::handleMainMenuEvent(const GridEvent& event) {
-    dirty = true;
-    if (event.result == GridResult::Chosen) {
-        chooseMenuAction(static_cast<MenuAction>(event.action));
-    } else if (event.result == GridResult::Back) {
-        closeMenu();
-    }
 }
 
 void MapView::chooseMenuAction(MenuAction action) {
@@ -331,6 +483,9 @@ void MapView::chooseMenuAction(MenuAction action) {
             returnToMenu = false;
             openSearch();
             break;
+        case MenuAction::RouteMenu:
+            openRouteActions();
+            break;
         case MenuAction::Exit:
             // The only way out by trackball or touch, LVGL's swipe back does not run while the map has the screen
             exitRequested = true;
@@ -349,7 +504,7 @@ void MapView::handlePopupAction(UiAction action) {
     if (action == UiAction::Back) {
         // Sub-menus go back to the menu, the actions of a row back to their list, the menu closes
         closeMenu();
-        if (kind == Popup::DownloadChoice || kind == Popup::Track) {
+        if (kind == Popup::DownloadChoice || kind == Popup::Track || kind == Popup::RouteActions) {
             openMenu();
         }
         return;
@@ -400,6 +555,10 @@ void MapView::handlePopupAction(UiAction action) {
         case Popup::RouteStart:
             closeMenu();
             chooseRouteStart(chosen);
+            break;
+        case Popup::RouteActions:
+            closeMenu();
+            chooseMenuAction(static_cast<MenuAction>(chosen));
             break;
     }
 }
@@ -1007,7 +1166,7 @@ void MapView::fillSettingList() {
     const int selected = settingList.selected();
     // Filled again after each change: the list stays where it was scrolled to
     const int scrolled = settingList.scrollTop();
-    fillSettingsList(settingList, settings, monochrome);
+    fillSettingsList(settingList, settings, monochrome, renderScaleAvailable(), defaultRenderPercent());
     setListHint(settingList, "Enter: change  Esc: back", "Tap: change  Swipe right: back");
     settingList.layoutFullScreen(width, height, overlay.font());
     settingList.restoreScroll(scrolled);
@@ -1073,6 +1232,16 @@ void MapView::toggleSetting(SettingItem item) {
             settings.terrain = !settings.terrain;
             worker.setTerrain(settings.terrain);
             downloader.setTerrainWithDownloads(settings.terrain);
+            break;
+        case SettingItem::RenderScale:
+            if (!renderScaleAvailable()) {
+                showToast("Needs a PPA (ESP32-P4, S31)");
+                dirty = true;
+                return;
+            }
+            // Default, 100, 75, 50, default...; the frame size is chosen when the app starts
+            settings.renderScale = settings.renderScale <= 0 ? 100 : (settings.renderScale > 75 ? 75 : (settings.renderScale > 50 ? 50 : 0));
+            showToast("Restart Maps to apply");
             break;
         case SettingItem::PointerSpeed:
             settings.pointerSpeed = (settings.pointerSpeed + 1) % PointerAcceleration::SPEEDS;
@@ -1141,11 +1310,11 @@ void MapView::drawAbout() {
     if (aboutLines == 0) {
         // Wrapped once when the page opens
         char boardLine[ABOUT_LINE_LENGTH];
-        snprintf(boardLine, sizeof(boardLine), "Screen %d x %d, %s", width, height, input.hasKeyboard() ? "with a keyboard" : "touch only");
+        snprintf(boardLine, sizeof(boardLine), "Screen %d x %d, %s", width, height, input->hasKeyboard() ? "with a keyboard" : "touch only");
         for (const char* paragraph : ABOUT_PARAGRAPHS) {
             if (paragraph == nullptr) {
                 paragraph = boardLine;
-            } else if (paragraph == ABOUT_SCROLL_HINT && !input.hasKeyboard()) {
+            } else if (paragraph == ABOUT_SCROLL_HINT && !input->hasKeyboard()) {
                 paragraph = "Drag to scroll. < or a swipe to the right goes back.";
             }
             if (aboutLines >= ABOUT_LINES) {

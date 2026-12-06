@@ -104,10 +104,12 @@ void Input::rescan() {
     }
 }
 
-void Input::refreshIfDue() {
+bool Input::refreshIfDue() {
     if (nowMs() - lastScanMs > RESCAN_INTERVAL_MS) {
         rescan();
+        return true;
     }
+    return false;
 }
 
 bool Input::takeDevicesChanged() {

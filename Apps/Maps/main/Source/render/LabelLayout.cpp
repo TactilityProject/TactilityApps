@@ -684,7 +684,7 @@ bool LabelLayout::alreadyPlaced(const Candidate& candidate, float x, float y) co
     // The same name from a neighbouring tile, or the same street again too soon
     const char* name = texts + candidate.textOffset;
     // House numbers repeat in every street: only the same number at the same spot (two tiles' copies) is one
-    const float reach = candidate.line ? static_cast<float>(LINE_REPEAT_PIXELS) : (candidate.kind == LabelKind::HouseNumber ? 6.0f : 120.0f);
+    const float reach = scale * (candidate.line ? static_cast<float>(LINE_REPEAT_PIXELS) : (candidate.kind == LabelKind::HouseNumber ? 6.0f : 120.0f));
     for (int i = 0; i < placedCount; i++) {
         const Placed& other = placed[i];
         if (other.line != candidate.line || other.kind != candidate.kind || strcmp(texts + other.textOffset, name) != 0) {
@@ -751,7 +751,7 @@ bool LabelLayout::placePoiIcon(Candidate& candidate) {
     // Where every POI is drawn only the same spot is a copy (the neighbour tile's own record of it): two waste baskets
     // or bicycle racks a few pixels apart are two.
     const char* name = texts + candidate.textOffset;
-    const float same = zoom >= POI_ALL_ZOOM && density == LabelDensity::Normal ? 1.5f : 6.0f;
+    const float same = scale * (zoom >= POI_ALL_ZOOM && density == LabelDensity::Normal ? 1.5f : 6.0f);
     for (int i = 0; i < pendingCount; i++) {
         const Candidate& other = candidates[pending[i]];
         if (other.poiType == candidate.poiType && strcmp(texts + other.textOffset, name) == 0 && std::fabs(other.x - candidate.x) < same &&
@@ -776,7 +776,7 @@ bool LabelLayout::placePoiIcon(Candidate& candidate) {
     for (int ring = 2; ring <= ICON_MOVE_PIXELS; ring += 2) {
         for (const auto& direction : DIRECTIONS) {
             // The diagonals are as far from the point as the straight ones
-            const float reach = direction[0] != 0 && direction[1] != 0 ? ring * 0.7071f : static_cast<float>(ring);
+            const float reach = scale * (direction[0] != 0 && direction[1] != 0 ? ring * 0.7071f : static_cast<float>(ring));
             const float x = candidate.x + direction[0] * reach;
             const float y = candidate.y + direction[1] * reach;
             if (gridFree(x, y, iconHalf, iconHalf, 0.0f)) {
@@ -963,7 +963,7 @@ int LabelLayout::placeLine(const Candidate& candidate) {
             mapToScreen(kept[k].worldX * scale, kept[k].worldY * scale, screenX, screenY);
             const auto nearX = static_cast<float>(screenX);
             const auto nearY = static_cast<float>(screenY);
-            for (float start = tryFrom; start + needed <= tryTo + needed && start + needed <= total; start += 16.0f) {
+            for (float start = tryFrom; start + needed <= tryTo + needed && start + needed <= total; start += 16.0f * scale) {
                 if (tryAt(start, &nearX, &nearY)) {
                     placedHere++;
                     break;
@@ -974,9 +974,9 @@ int LabelLayout::placeLine(const Candidate& candidate) {
     for (float start = tryFrom; start <= tryTo && start + needed <= total && placedCount < MAX_LABELS;) {
         if (tryAt(start, nullptr, nullptr)) {
             placedHere++;
-            start += needed + LINE_REPEAT_PIXELS;
+            start += needed + LINE_REPEAT_PIXELS * scale;
         } else {
-            start += 16.0f;
+            start += 16.0f * scale;
         }
     }
     return placedHere;

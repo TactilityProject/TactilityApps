@@ -216,7 +216,7 @@ bool MvtDecoder::scanValue(size_t valueEnd, ValueEntry& entry) {
                     }
                 }
                 code = static_cast<uint16_t>(valueFromString(text, stored));
-                if (stored > 0 && namePool != nullptr && namePoolUsed + stored <= namePoolCapacity) {
+                if (stored > 0 && namePool != nullptr && namePoolUsed + stored <= nameLimit) {
                     memcpy(namePool + namePoolUsed, text, stored);
                     textOffset = namePoolUsed;
                     textLength = static_cast<uint8_t>(stored);
@@ -258,9 +258,30 @@ bool MvtDecoder::scanValue(size_t valueEnd, ValueEntry& entry) {
     return true;
 }
 
+namespace {
+
+/**
+ * How far a layer may fill a pool of the given capacity, of which used is taken: the poi and housenumber layers leave
+ * the reserve (at most a quarter of the pool) to the others, and the house numbers take at most half of the rest.
+ */
+uint32_t poolLimit(Layer layer, uint32_t capacity, uint32_t used, uint32_t reserve) {
+    if (layer != Layer::Poi && layer != Layer::Housenumber) {
+        return capacity;
+    }
+    const uint32_t kept = reserve < capacity / 4 ? reserve : capacity / 4;
+    const uint32_t budget = capacity - kept;
+    if (layer == Layer::Poi || used >= budget) {
+        return budget;
+    }
+    return used + (budget - used) / 2;
+}
+
+} // namespace
+
 bool MvtDecoder::scanLayer(size_t layerEnd, LayerTable& table, Layer layer) {
-    (void)layer;
     uint32_t keyIndex = 0;
+    valueLimit = poolLimit(layer, valuePoolCapacity, valuePoolUsed, VALUE_RESERVE);
+    nameLimit = poolLimit(layer, namePoolCapacity, namePoolUsed, NAME_RESERVE);
     table.valueOffset = valuePoolUsed;
     table.valueCount = 0;
     while (reader.tell() < layerEnd) {
@@ -330,7 +351,7 @@ bool MvtDecoder::scanLayer(size_t layerEnd, LayerTable& table, Layer layer) {
             if (!scanValue(reader.tell() + static_cast<size_t>(length), entry)) {
                 return false;
             }
-            if (valuePoolUsed < valuePoolCapacity) {
+            if (valuePoolUsed < valueLimit) {
                 valuePool[valuePoolUsed++] = entry;
                 table.valueCount++;
             }

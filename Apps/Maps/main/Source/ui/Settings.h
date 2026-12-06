@@ -26,6 +26,12 @@ struct Settings {
     int pointerSpeed = 1;
     /** Map labels: 0 off, 1 few, 2 normal (LabelDensity). */
     int labels = 2;
+    /**
+     * Percent of the screen's resolution the map is drawn at: 100, 75 or 50, scaled up by the PPA (ESP32-P4, ESP32-S31),
+     * or 0 for the screen's default (FrameOutput::defaultRenderPercent). Fewer pixels draw faster; applied when the app
+     * starts. 100 without a PPA.
+     */
+    int renderScale = 0;
     /** Show OpenMapTiles' Latin-script name where a place has one, instead of the local name. */
     bool latinNames = false;
     /** The mode new routes start with (Settings, "Route mode"): 0 walk, 1 bike, 2 car (RouteProfile). */

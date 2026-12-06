@@ -138,6 +138,8 @@ public:
     void setFonts(LabelFont* small, LabelFont* normal, LabelFont* large);
     void setStyle(const LabelStyle& value) { style = value; }
     void setDensity(LabelDensity value) { density = value; }
+    /** Screen pixels per map pixel (MapView::magnify): the distances between labels grow with it. */
+    void setScale(float value) { scale = value; }
     void setPreferLatin(bool value) { preferLatin = value; }
     /** Without a lookup no POIs are shown. */
     void setPoiLookup(PoiLookup value) { poiLookup = value; }
@@ -326,6 +328,7 @@ private:
     LabelFont* fonts[3] {};
     LabelStyle style {};
     LabelDensity density = LabelDensity::Normal;
+    float scale = 1.0f;
     bool preferLatin = false;
     PoiLookup poiLookup = nullptr;
     uint32_t (*clock)() = nullptr;

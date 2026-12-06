@@ -32,14 +32,15 @@ InflateReader::~InflateReader() {
 }
 
 bool InflateReader::init() {
+    // In PSRAM, like the window: inflating is a small part of a tile's render time, internal RAM is scarce (TLS, drawing)
     if (decompressor == nullptr) {
-        decompressor = fastAlloc(sizeof(tinfl_decompressor));
+        decompressor = largeAlloc(sizeof(tinfl_decompressor));
     }
     if (window == nullptr) {
         window = static_cast<uint8_t*>(largeAlloc(WINDOW_SIZE));
     }
     if (inputBuffer == nullptr) {
-        inputBuffer = static_cast<uint8_t*>(fastAlloc(INPUT_BUFFER_SIZE));
+        inputBuffer = static_cast<uint8_t*>(largeAlloc(INPUT_BUFFER_SIZE));
     }
     return decompressor != nullptr && window != nullptr && inputBuffer != nullptr;
 }

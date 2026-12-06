@@ -5,10 +5,11 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdio>
 
 namespace maps {
 
-void fillSettingsList(ListView& list, const Settings& settings, bool monochrome) {
+void fillSettingsList(ListView& list, const Settings& settings, bool monochrome, bool renderScaleAvailable, int defaultRenderPercent) {
     list.clear();
     list.setTitle("Settings");
     list.add("SD card cache", settings.sdCache ? "On" : "Off");
@@ -23,6 +24,13 @@ void fillSettingsList(ListView& list, const Settings& settings, bool monochrome)
     list.add("Route mode", routeProfileName(static_cast<RouteProfile>(std::clamp(settings.routeProfile, 0, 2))));
     list.add("Walk prefers paths", settings.walkTrails ? "On" : "Off");
     list.add("Terrain", settings.terrain ? "On" : "Off");
+    char renderScale[24];
+    if (settings.renderScale <= 0) {
+        snprintf(renderScale, sizeof(renderScale), "Auto (%d %%)", defaultRenderPercent);
+    } else {
+        snprintf(renderScale, sizeof(renderScale), "%d %%", settings.renderScale);
+    }
+    list.add("Render scale", renderScaleAvailable ? renderScale : "100 % (no PPA)");
     // In the order of SettingItem: what each does and when to change it, under its name
     static const char* const DESCRIPTIONS[] = {
         "Keeps drawn tiles: faster revisits, uses card",
@@ -35,6 +43,7 @@ void fillSettingsList(ListView& list, const Settings& settings, bool monochrome)
         "The mode new routes start with",
         "On for hikes, Off for the shortest way",
         "Shading, contours; downloads terrain",
+        "Below 100 % draws faster; after a restart",
     };
     static_assert(sizeof(DESCRIPTIONS) / sizeof(DESCRIPTIONS[0]) == static_cast<size_t>(SettingItem::Count));
     list.setDescriptions(DESCRIPTIONS, static_cast<int>(SettingItem::Count));

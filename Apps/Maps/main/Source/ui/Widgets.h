@@ -89,6 +89,7 @@ public:
     const char* label(int index) const { return items[index].label; }
     const char* detail(int index) const { return items[index].detail; }
     int selected() const { return selection; }
+    const char* titleText() const { return title; }
     /** Moves the selection without showing the highlight. */
     void select(int index);
     /**

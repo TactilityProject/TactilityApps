@@ -58,6 +58,13 @@ constexpr size_t PREPARED_VERSION_LENGTH = 32;
 /** No section of a prepared file is larger (inflated or stored): a header with more is damaged. */
 constexpr uint32_t PREPARED_MAX_SECTION = 16u * 1024u * 1024u;
 constexpr uint16_t PREPARED_FLAG_DEFLATED = 1;
+/**
+ * Set in .prt files made with room kept in the decoder's pools for the drawn layers (MvtDecoder::VALUE_RESERVE).
+ * Without it, a tile from a big original may lack its roads and water: it is made again, with its companions.
+ */
+constexpr uint16_t PREPARED_FLAG_RESERVED_POOLS = 2;
+/** Originals smaller than this never filled the pools (about 26 values per KB, 8192 values in the smallest pool). */
+constexpr uint32_t PREPARED_POOL_RISK_SIZE = 256u * 1024u;
 
 /**
  * The label file <y>.prl (little endian): an 80-byte header, the cell index (LABEL_INDEX_SIZE bytes, PreparedLabels.h),

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Navigation on the map (M5c-3, M5c-4): asking for a route, its preview, drawing it and following it.
 #include "MapView.h"
+#include "../ui/Metrics.h"
 
 #include "../platform/Platform.h"
 
@@ -212,7 +213,7 @@ constexpr int START_POSITION = 2;
 void MapView::openRouteStartChoice() {
     // No GPS fix: where does the route start
     beginPopup(Popup::RouteStart, "Route from");
-    menu.add("Choose on the map", input.hasTouch() ? "tap it" : "crosshair");
+    menu.add("Choose on the map", input->hasTouch() ? "tap it" : "crosshair");
     popupActions[popupActionCount++] = START_ON_MAP;
     menu.add("Screen centre");
     popupActions[popupActionCount++] = START_CENTRE;
@@ -253,8 +254,8 @@ void MapView::beginPickStart() {
     controls.hide();
     // Short: the bar has room for about 35 characters a line on the T-Deck
     pickBar.set(Turn::Arrive, "Where does the route start?",
-        input.hasTouch() && input.hasKeyboard() ? "Tap it, or Enter for the +" :
-        input.hasTouch()                       ? "Tap it on the map" :
+        input->hasTouch() && input->hasKeyboard() ? "Tap it, or Enter for the +" :
+        input->hasTouch()                       ? "Tap it on the map" :
                                                  "Move the map, then Enter");
     dirty = true;
 }
@@ -271,10 +272,10 @@ void MapView::drawPickStart() {
     // The crosshair the start is taken from, and the bar saying what to do
     const auto x = static_cast<float>(width / 2);
     const auto y = static_cast<float>(height / 2);
-    canvas.line(x - 9.0f, y, x + 9.0f, y, 4.0f, theme.panel);
-    canvas.line(x, y - 9.0f, x, y + 9.0f, 4.0f, theme.panel);
-    canvas.line(x - 8.0f, y, x + 8.0f, y, 2.0f, theme.text);
-    canvas.line(x, y - 8.0f, x, y + 8.0f, 2.0f, theme.text);
+    canvas.line(x - metrics::px(9.0f), y, x + metrics::px(9.0f), y, metrics::px(4.0f), theme.panel);
+    canvas.line(x, y - metrics::px(9.0f), x, y + metrics::px(9.0f), metrics::px(4.0f), theme.panel);
+    canvas.line(x - metrics::px(8.0f), y, x + metrics::px(8.0f), y, metrics::px(2.0f), theme.text);
+    canvas.line(x, y - metrics::px(8.0f), x, y + metrics::px(8.0f), metrics::px(2.0f), theme.text);
     pickBar.draw(canvas, sheetFont(), theme, width);
 }
 
@@ -719,8 +720,8 @@ void MapView::drawRoute() {
     const uint16_t casing = monochrome ? palette->halo : ROUTE_CASING;
     const uint16_t fill = monochrome ? palette->text : ROUTE_COLOR;
     const uint16_t done = monochrome ? palette->halo : ROUTE_PASSED;
-    const float fillWidth = binary ? 6.0f : ROUTE_WIDTH;
-    const float casingWidth = binary ? 9.0f : ROUTE_CASING_WIDTH;
+    const float fillWidth = binary ? metrics::px(6.0f) : metrics::px(ROUTE_WIDTH);
+    const float casingWidth = binary ? metrics::px(9.0f) : metrics::px(ROUTE_CASING_WIDTH);
     auto project = [&](const RoutePoint& point, float& x, float& y) {
         double sx;
         double sy;
@@ -749,7 +750,7 @@ void MapView::drawRoute() {
                     canvas.line(lastX, lastY, x, y, casingWidth, casing);
                 } else {
                     const bool isPassed = passed >= 0.0f && route.distances[i] <= passed;
-                    canvas.line(lastX, lastY, x, y, isPassed && !monochrome ? fillWidth - 1.0f : fillWidth, isPassed ? done : fill);
+                    canvas.line(lastX, lastY, x, y, isPassed && !monochrome ? fillWidth - metrics::px(1.0f) : fillWidth, isPassed ? done : fill);
                 }
             }
             lastX = x;
@@ -761,9 +762,9 @@ void MapView::drawRoute() {
     float goalY;
     project(route.points[route.points.size() - 1], goalX, goalY);
     navigator.unlock();
-    canvas.fillCircle(goalX, goalY, 6.0f, casing);
-    canvas.fillCircle(goalX, goalY, 4.0f, fill);
-    canvas.fillCircle(goalX, goalY, 1.5f, casing);
+    canvas.fillCircle(goalX, goalY, metrics::px(6.0f), casing);
+    canvas.fillCircle(goalX, goalY, metrics::px(4.0f), fill);
+    canvas.fillCircle(goalX, goalY, metrics::px(1.5f), casing);
 }
 
 } // namespace maps

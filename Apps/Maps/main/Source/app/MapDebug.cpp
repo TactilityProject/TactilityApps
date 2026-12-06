@@ -144,9 +144,6 @@ void MapView::runDebugStep(const DebugScript::Step& step, uint32_t now) {
             cursorY = std::clamp(static_cast<int>(step.values[1]), 0, height - 1);
             cursorShown = true;
             cursorMovedAt = nowMs();
-            if (mainMenuOpen()) {
-                menuGrid.hover(cursorX, cursorY);
-            }
             dirty = true;
             break;
         case DebugScript::Action::FollowGpx: {
@@ -202,10 +199,10 @@ void MapView::runDebugStep(const DebugScript::Step& step, uint32_t now) {
             break;
         }
         case DebugScript::Action::TouchOnly:
-            input.setTouchOnly(true);
+            input->setTouchOnly(true);
             cursorShown = false;
-            controls.setInputs({ input.hasKeyboard(), input.hasTouch(), input.hasPointer() });
-            metrics::setKeyboard(input.hasKeyboard());
+            controls.setInputs({ input->hasKeyboard(), input->hasTouch(), input->hasPointer() });
+            metrics::setKeyboard(input->hasKeyboard());
             if (downloadCard.isOpen()) {
                 fillDownloadCard();
             }

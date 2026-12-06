@@ -190,6 +190,11 @@ uint8_t preparedPartsNeeded(const PreparedHeader* header, const TileKey& tile, u
     if (header->version != PREPARED_FORMAT_VERSION && !keptOlder) {
         parts |= PART_GEOMETRY;
     }
+    // Made before the pools kept room for the drawn layers: a big tile may have lost them, and its labels and graph too
+    if (header->version >= PREPARED_SPLIT_VERSION && (header->flags & PREPARED_FLAG_RESERVED_POOLS) == 0 &&
+        sourceSize >= PREPARED_POOL_RISK_SIZE) {
+        return PART_GEOMETRY | PART_LABELS | graph;
+    }
     if (header->version < PREPARED_SPLIT_VERSION || header->labelVersion != PREPARED_LABEL_FORMAT_VERSION) {
         parts |= PART_LABELS;
     }
@@ -654,7 +659,7 @@ bool TileConverter::writeGeometry(const char* sourceVersion, uint32_t sourceSize
     out.putU16(withLabels ? PREPARED_SPLIT_VERSION - 1 : PREPARED_FORMAT_VERSION);
     // The companion versions this tile was made with (version 5 on)
     const auto graphVersion = static_cast<uint16_t>(withLabels || !tileHasGraph(tile.z) ? 0 : PREPARED_GRAPH_FORMAT_VERSION);
-    out.putU16(static_cast<uint16_t>((deflate ? PREPARED_FLAG_DEFLATED : 0) | (graphVersion << 8)));
+    out.putU16(static_cast<uint16_t>((deflate ? PREPARED_FLAG_DEFLATED : 0) | PREPARED_FLAG_RESERVED_POOLS | (graphVersion << 8)));
     out.put(static_cast<uint8_t>(tile.z));
     out.put(withLabels ? 0 : PREPARED_LABEL_FORMAT_VERSION);
     out.putU16(PREPARED_EXTENT);

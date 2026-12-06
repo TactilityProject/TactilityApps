@@ -291,9 +291,9 @@ void MapView::openSearch() {
         return;
     }
     searchSheet.open();
-    searchSheet.setTypingKeyboard(input.hasKeyboard());
+    searchSheet.setTypingKeyboard(input->hasKeyboard());
     // "Roll" only where there is a trackball to roll (a keyboard-only board moves with Tab)
-    searchSheet.setTrackball(input.hasTrackball());
+    searchSheet.setTrackball(input->hasTrackball());
     int count = 0;
     const SearchCategory* categories = SearchEngine::categories(&count);
     const char* names[SearchSheet::MAX_CATEGORIES];
@@ -495,7 +495,7 @@ void MapView::openSearchResult(const char* name, const char* type, int32_t x, in
     if (box != nullptr) {
         // A street: zoomed so its box fits the screen
         const double metres = std::max(box[2] - box[0], box[3] - box[1]) * routeMetresPerUnit(y);
-        const double metresPerPixel = metres / (std::min(width, height) * 0.8);
+        const double metresPerPixel = metres / (std::min(width, height) * 0.8 / magnify);
         targetZoom = static_cast<int>(std::floor(std::log(156543.03 * std::cos(lat * 3.14159265358979 / 180.0) / std::max(0.3, metresPerPixel)) / std::log(2.0)));
         targetZoom = std::clamp(targetZoom, 12, 18);
     }
