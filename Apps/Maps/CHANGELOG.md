@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.11.0 (in work)
+## 0.11.1 (in work)
+
+- Maps: fixes that weren't pushed after a round of feedback in the previous pull request
+
+## 0.11.0
 
 **Downloaded maps**
 - Maps with the same name (for example several areas named "Slovakia") are one row of the list, with their size
