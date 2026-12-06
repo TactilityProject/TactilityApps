@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MapView.h"
+#include "../ui/Metrics.h"
 #include "MapViewInternal.h"
 
 #include "../platform/Platform.h"
@@ -110,19 +111,19 @@ void MapView::zoomBy(int steps, int anchorX, int anchorY) {
 }
 
 void MapView::screenToWorldOffset(double sx, double sy, double& wx, double& wy) const {
-    wx = bearingCos * sx - bearingSin * sy;
-    wy = bearingSin * sx + bearingCos * sy;
+    wx = (bearingCos * sx - bearingSin * sy) / magnify;
+    wy = (bearingSin * sx + bearingCos * sy) / magnify;
 }
 
 void MapView::worldToScreenOffset(double wx, double wy, double& sx, double& sy) const {
-    sx = bearingCos * wx + bearingSin * wy;
-    sy = -bearingSin * wx + bearingCos * wy;
+    sx = (bearingCos * wx + bearingSin * wy) * magnify;
+    sy = (-bearingSin * wx + bearingCos * wy) * magnify;
 }
 
 void MapView::viewBounds(double& left, double& top, double& right, double& bottom) const {
     // The world box around the four turned screen corners
-    const double halfWidth = width / 2.0;
-    const double halfHeight = height / 2.0;
+    const double halfWidth = width / 2.0 / magnify;
+    const double halfHeight = height / 2.0 / magnify;
     const double spanX = std::fabs(bearingCos) * halfWidth + std::fabs(bearingSin) * halfHeight;
     const double spanY = std::fabs(bearingSin) * halfWidth + std::fabs(bearingCos) * halfHeight;
     left = centerX - spanX;
@@ -151,7 +152,7 @@ void MapView::applyBearing(float degrees, bool want) {
 }
 
 Rect MapView::compassRect() const {
-    return { width - 6 - 30, 6, 30, 30 };
+    return { width - metrics::px(6) - metrics::px(30), metrics::px(6), metrics::px(30), metrics::px(30) };
 }
 
 void MapView::drawCompass() {
@@ -168,11 +169,11 @@ void MapView::drawCompass() {
     // North on screen is the world's up turned back by the bearing
     const float northX = -std::sin(radians);
     const float northY = -std::cos(radians);
-    canvas.fillCircle(cx, cy, 14.0f, theme.panel);
-    canvas.ring(cx, cy, 14.0f, 1.5f, theme.text);
-    canvas.line(cx, cy, cx + northX * 10.0f, cy + northY * 10.0f, 3.0f, monochrome ? theme.text : static_cast<uint16_t>(0xD8A3));
-    canvas.line(cx, cy, cx - northX * 10.0f, cy - northY * 10.0f, 3.0f, monochrome ? theme.panel : theme.text);
-    canvas.fillCircle(cx, cy, 2.0f, theme.text);
+    canvas.fillCircle(cx, cy, metrics::px(14.0f), theme.panel);
+    canvas.ring(cx, cy, metrics::px(14.0f), metrics::px(1.5f), theme.text);
+    canvas.line(cx, cy, cx + northX * metrics::px(10.0f), cy + northY * metrics::px(10.0f), metrics::px(3.0f), monochrome ? theme.text : static_cast<uint16_t>(0xD8A3));
+    canvas.line(cx, cy, cx - northX * metrics::px(10.0f), cy - northY * metrics::px(10.0f), metrics::px(3.0f), monochrome ? theme.panel : theme.text);
+    canvas.fillCircle(cx, cy, metrics::px(2.0f), theme.text);
 }
 
 void MapView::setBearing(float degrees, bool animate) {
@@ -229,7 +230,7 @@ bool MapView::isSmoothView() const {
 }
 
 void MapView::updateSmooth(uint32_t now) {
-    if (!isRotated() || isSmoothView() || animation.active || turn.active || pinching || isFullScreen() || now - lastInputAt < 250 ||
+    if ((!isRotated() && magnify == std::floor(magnify)) || isSmoothView() || animation.active || turn.active || pinching || isFullScreen() || now - lastInputAt < 250 ||
         !isViewComplete()) {
         return;
     }

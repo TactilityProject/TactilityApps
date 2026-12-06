@@ -17,6 +17,32 @@ namespace {
 const uint8_t* poiIcons[256] {};
 bool poiMonochrome = false;
 uint16_t poiMonochromeColor = 0;
+/** The masks at the screen's size (POI_ICON_SIZE magnified), all icons one after the other; null at 1x. */
+uint8_t* scaledMasks = nullptr;
+int poiIconSize = POI_ICON_SIZE;
+
+/** Resamples a POI_ICON_SIZE mask to size x size, bilinear, pixel centre onto pixel centre. */
+void resampleMask(const uint8_t* source, uint8_t* target, int size) {
+    const float step = static_cast<float>(POI_ICON_SIZE) / size;
+    auto at = [&](int x, int y) -> float {
+        x = std::clamp(x, 0, POI_ICON_SIZE - 1);
+        y = std::clamp(y, 0, POI_ICON_SIZE - 1);
+        return source[y * POI_ICON_SIZE + x];
+    };
+    for (int y = 0; y < size; y++) {
+        const float sy = (y + 0.5f) * step - 0.5f;
+        const int y0 = static_cast<int>(std::floor(sy));
+        const float fy = sy - y0;
+        for (int x = 0; x < size; x++) {
+            const float sx = (x + 0.5f) * step - 0.5f;
+            const int x0 = static_cast<int>(std::floor(sx));
+            const float fx = sx - x0;
+            const float top = at(x0, y0) * (1.0f - fx) + at(x0 + 1, y0) * fx;
+            const float bottom = at(x0, y0 + 1) * (1.0f - fx) + at(x0 + 1, y0 + 1) * fx;
+            target[y * size + x] = static_cast<uint8_t>(std::clamp(top * (1.0f - fy) + bottom * fy + 0.5f, 0.0f, 255.0f));
+        }
+    }
+}
 
 const uint8_t* iconMask(const char* name) {
     int low = 0;
@@ -53,12 +79,40 @@ uint16_t groupColor(PoiGroup group) {
     }
 }
 
-void preparePoiIcons(bool monochrome, uint16_t monochromeColor) {
+void releasePoiIcons() {
+    largeFree(scaledMasks);
+    scaledMasks = nullptr;
+    poiIconSize = POI_ICON_SIZE;
+}
+
+void preparePoiIcons(bool monochrome, uint16_t monochromeColor, float magnify) {
     poiMonochrome = monochrome;
     poiMonochromeColor = monochromeColor;
-    const uint8_t* fallback = iconMask("marker");
+    // On a dense screen the icons grow with the map, resampled once (about 900 bytes an icon at 2x)
+    const int size = std::min(255, static_cast<int>(POI_ICON_SIZE * magnify + 0.5f));
+    if (size != poiIconSize || (size != POI_ICON_SIZE && scaledMasks == nullptr)) {
+        releasePoiIcons();
+        if (size != POI_ICON_SIZE) {
+            const size_t bytes = static_cast<size_t>(size) * size;
+            scaledMasks = static_cast<uint8_t*>(largeAlloc(bytes * POI_ICON_COUNT));
+            if (scaledMasks != nullptr) {
+                for (int i = 0; i < POI_ICON_COUNT; i++) {
+                    resampleMask(POI_ICON_MASKS[i].alpha, scaledMasks + bytes * i, size);
+                }
+                poiIconSize = size;
+            }
+        }
+    }
+    auto shown = [](const uint8_t* mask) -> const uint8_t* {
+        if (mask == nullptr || scaledMasks == nullptr) {
+            return mask;
+        }
+        const auto index = static_cast<size_t>((mask - POI_ICON_MASKS[0].alpha) / static_cast<ptrdiff_t>(sizeof(PoiIconMask)));
+        return scaledMasks + index * poiIconSize * poiIconSize;
+    };
+    const uint8_t* fallback = shown(iconMask("marker"));
     for (int id = 1; id <= poiTypeCount() && id < 256; id++) {
-        const uint8_t* mask = iconMask(poiIconName(poiType(static_cast<uint8_t>(id)).icon));
+        const uint8_t* mask = shown(iconMask(poiIconName(poiType(static_cast<uint8_t>(id)).icon)));
         poiIcons[id] = mask != nullptr ? mask : fallback;
     }
 }
@@ -68,11 +122,15 @@ bool lookupPoi(uint8_t id, PoiAppearance& out) {
         return false;
     }
     const PoiType& type = poiType(id);
-    out = { poiIcons[id], POI_ICON_SIZE, poiMonochrome ? poiMonochromeColor : groupColor(type.group), type.minZoom };
+    out = { poiIcons[id], poiIconSize, poiMonochrome ? poiMonochromeColor : groupColor(type.group), type.minZoom };
     return true;
 }
 
 } // namespace
+
+void MapView::releaseLabelIcons() {
+    releasePoiIcons();
+}
 
 void MapView::applyLabelFonts() {
     LabelFont* small = labelFonts[0].isOpen() ? &labelFonts[0] : (smallFont.isOpen() ? &smallFont : &normalFont);
@@ -91,6 +149,32 @@ void MapView::applyLabelFonts() {
     logInfo("Label glyphs ready in %u ms", static_cast<unsigned>(nowMs() - start));
 }
 
+bool MapView::openFrameFonts(const char* root) {
+    if (!output->isScaledUp()) {
+        return false;
+    }
+    BinFontText* fonts[LabelFontMaker::COUNT] = { &smallFont, &normalFont, &largeFont };
+    for (int i = 0; i < LabelFontMaker::COUNT; i++) {
+        char path[200];
+        LabelFontMaker::cachePath(root, i, magnify, path, sizeof(path));
+        if (!fileExists(path)) {
+            return false;
+        }
+    }
+    for (int i = 0; i < LabelFontMaker::COUNT; i++) {
+        char path[200];
+        LabelFontMaker::cachePath(root, i, magnify, path, sizeof(path));
+        fonts[i]->close();
+        if (!fonts[i]->openFile(path)) {
+            logError("Frame font %s does not open", path);
+            return false;
+        }
+    }
+    logInfo("Frame fonts: the label fonts (%d, %d, %d px), the frame is scaled up", LabelFontMaker::emSize(0, magnify), LabelFontMaker::emSize(1, magnify),
+        LabelFontMaker::emSize(2, magnify));
+    return true;
+}
+
 void MapView::pollLabelFonts() {
     // Only the map loop touches the label layout: the maker's task just reports, and the files are opened here
     if (labelFontsApplied || !fontMaker.isFinished()) {
@@ -102,7 +186,7 @@ void MapView::pollLabelFonts() {
     auto openWritten = [&] {
         for (int i = 0; i < LabelFontMaker::COUNT; i++) {
             char fontPath[200];
-            LabelFontMaker::cachePath(rootPath, i, fontPath, sizeof(fontPath));
+            LabelFontMaker::cachePath(rootPath, i, magnify, fontPath, sizeof(fontPath));
             if ((written & (1u << i)) != 0 && !labelFonts[i].openFile(fontPath)) {
                 logError("Label font %s does not open, the map keeps the system font", fontPath);
             }
@@ -110,13 +194,22 @@ void MapView::pollLabelFonts() {
         return true;
     };
     runOnCard(io, openWritten);
+    if (output->isScaledUp() && written == (1u << LabelFontMaker::COUNT) - 1) {
+        // The first run of a scaled frame: its text gets the new fonts too, the panels are laid out again
+        auto openFonts = [&] { return openFrameFonts(rootPath); };
+        runOnCard(io, openFonts);
+        overlay.setFonts(&normalFont, &smallFont);
+        layoutControls();
+        dirty = true;
+    }
     applyLabelFonts();
     labelZoom = -1;
 }
 
 void MapView::applyLabelSettings() {
     labels.setDensity(static_cast<LabelDensity>(std::clamp(settings.labels, 0, 2)));
-    preparePoiIcons(monochrome, palette->text);
+    preparePoiIcons(monochrome, palette->text, magnify);
+    labels.setScale(magnify);
     labels.setPoiLookup(lookupPoi);
     labels.setPreferLatin(settings.latinNames);
     const bool binary = palette->binary;
@@ -167,7 +260,7 @@ void MapView::placeLabels() {
                 double screenX;
                 double screenY;
                 worldToScreenOffset(cornerX, cornerY, screenX, screenY);
-                const auto scale = static_cast<float>(size / PREPARED_EXTENT);
+                const auto scale = static_cast<float>(size / PREPARED_EXTENT) * magnify;
                 const LabelTransform transform { scale * bearingCos, scale * bearingSin, -scale * bearingSin, scale * bearingCos,
                     static_cast<float>(width / 2.0 + screenX), static_cast<float>(height / 2.0 + screenY) };
                 const bool found = labelStore.with(source, [&](const uint8_t* bytes, size_t size, int count, const LabelCells* cells) {

@@ -13,23 +13,36 @@ namespace maps {
  */
 namespace metrics {
 
+/**
+ * Screen pixels per T-Deck pixel (MapView::magnify, from the display's density). The sizes below are the T-Deck's;
+ * setScale() multiplies them once at the start, so a dense screen gets the same physical sizes.
+ */
+inline float& scaleValue() {
+    static float value = 1.0f;
+    return value;
+}
+inline float scale() { return scaleValue(); }
+/** A T-Deck size in pixels on this screen. */
+inline float px(float pixels) { return pixels * scaleValue(); }
+inline int px(int pixels) { return static_cast<int>(pixels * scaleValue() + 0.5f); }
+
 /** Space between a panel's edge and its content, and between neighbouring buttons. */
-constexpr int PADDING = 8;
+inline int PADDING = 8;
 /** Extra height of a list row on top of the font's line height. */
-constexpr int ROW_PADDING = 10;
+inline int ROW_PADDING = 10;
 /** Corner radius of panels (sheets, cards, dialogs, popups). */
-constexpr int PANEL_RADIUS = 8;
+inline int PANEL_RADIUS = 8;
 /** Corner radius of buttons; their border takes 1 px. */
-constexpr int BUTTON_RADIUS = 6;
+inline int BUTTON_RADIUS = 6;
 /** Corner radius of text fields, outer edge; the inside is one less. */
-constexpr int FIELD_RADIUS = 4;
+inline int FIELD_RADIUS = 4;
 /** How much the map is dimmed behind a popup, dialog, card or search sheet. */
 constexpr uint8_t SCRIM_ALPHA = 100;
 
 /** Minimum sizes on boards without a typing keyboard, where a finger is the main input. */
-constexpr int TOUCH_ROW_HEIGHT = 36;
-constexpr int TOUCH_BUTTON_HEIGHT = 36;
-constexpr int TOUCH_BACK_WIDTH = 40;
+inline int TOUCH_ROW_HEIGHT = 36;
+inline int TOUCH_BUTTON_HEIGHT = 36;
+inline int TOUCH_BACK_WIDTH = 40;
 
 /**
  * Whether the board has a typing keyboard. Without one a finger is the main input: rows, buttons and the back area get
@@ -73,7 +86,21 @@ inline int cardWidth(int screenWidth, int screenHeight, int margin, int base, in
 }
 
 /** The height of a header bar: the font's line height plus 10, at least TOUCH_HEADER_HEIGHT on touch boards (screens 240 px high or more). */
-constexpr int TOUCH_HEADER_HEIGHT = 40;
+inline int TOUCH_HEADER_HEIGHT = 40;
+
+/** Sets the scale and sizes the metrics for it; call once, before any widget is laid out. */
+inline void setScale(float value) {
+    scaleValue() = value;
+    PADDING = px(8);
+    ROW_PADDING = px(10);
+    PANEL_RADIUS = px(8);
+    BUTTON_RADIUS = px(6);
+    FIELD_RADIUS = px(4);
+    TOUCH_ROW_HEIGHT = px(36);
+    TOUCH_BUTTON_HEIGHT = px(36);
+    TOUCH_BACK_WIDTH = px(40);
+    TOUCH_HEADER_HEIGHT = px(40);
+}
 inline int headerHeight(int lineHeight, int extra = 10, int screenHeight = 1000) {
     // Not on a low screen, where the finger-sized header would take a third of it
     return touchTargets() && screenHeight >= 240 ? std::max(lineHeight + extra, TOUCH_HEADER_HEIGHT) : lineHeight + extra;
@@ -86,6 +113,8 @@ inline int backWidth(int natural) {
 
 /** The < of a back button, drawn from lines so it needs no glyph in the font. cx, cy: the centre. */
 inline void drawBackChevron(Canvas& canvas, float cx, float cy, uint16_t color, float reach = 6.0f, float width = 2.0f) {
+    reach = px(reach);
+    width = px(width);
     canvas.line(cx + reach / 2.0f, cy - reach, cx - reach / 2.0f, cy, width, color);
     canvas.line(cx - reach / 2.0f, cy, cx + reach / 2.0f, cy + reach, width, color);
 }
@@ -98,9 +127,9 @@ inline void drawScrollbar(Canvas& canvas, int right, int trackTop, int trackHeig
     if (totalRows <= visibleRows || visibleRows <= 0) {
         return;
     }
-    const int barHeight = std::max(8, trackHeight * visibleRows / totalRows);
+    const int barHeight = std::max(px(8), trackHeight * visibleRows / totalRows);
     const int barTop = trackTop + (trackHeight - barHeight) * firstRow / std::max(1, totalRows - visibleRows);
-    canvas.fillRect(right - 3, barTop, 2, barHeight, color);
+    canvas.fillRect(right - px(3), barTop, px(2), barHeight, color);
 }
 
 } // namespace metrics

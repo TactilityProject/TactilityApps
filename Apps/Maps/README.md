@@ -9,7 +9,7 @@ Version 0.5.0, tested on a LilyGO T-Deck (ESP32-S3, 8 MB PSRAM); it also runs on
 
 ## Install
 
-Needs Tactility 0.8.0 or newer on an ESP32-S3 or ESP32-P4 board with 8 MB PSRAM, a FAT-formatted SD card, and Wi-Fi
+Needs Tactility 0.8.0 or newer on an ESP32-S3, ESP32-P4 or ESP32-S31 board with 8 MB PSRAM, a FAT-formatted SD card, and Wi-Fi
 for downloading maps. Tested on Tactility 0.8.0-dev (main, November 2026) on a LilyGO T-Deck.
 
 1. Install "Maps" from Tactility's App Hub. Or copy the `.app` file to the SD card, open it in the Files app and
@@ -20,7 +20,8 @@ for downloading maps. Tested on Tactility 0.8.0-dev (main, November 2026) on a L
 ## How it works
 
 - Vector tiles (OpenMapTiles schema) are stored one file per tile in `maps/<region>/<z>/<x>/<y>.pbf` on the SD card.
-- The map stops LVGL and draws with Tactility's `pixel_buffer` API, like the built-in Terminal app.
+- The map draws its frames into an LVGL image below the statusbar, with LVGL running. The menu and its pages are
+  LVGL widgets over it.
 - Tiles are inflated and decoded as a stream, never held whole in memory, and drawn with an exact-area
   anti-aliasing rasteriser. Two render tasks (one per core) fill a PSRAM cache. Rendered tiles can also be
   cached on the SD card (a setting, off by default).
@@ -267,6 +268,17 @@ GPX files lists them; Enter or tap shows or hides one. Tracks are drawn blue, ro
 as small dots. A file is read once and a compact copy (`.gpc`) is kept next to it, so it shows quickly
 next time. Files that are not GPX show an error and are skipped. Large tracks were tested on the PC (50,000 points
 read in about 40 ms there), not yet on the device.
+
+### Opening a place from another app
+
+Another app can start Maps (`tactility.maps`) with arguments to open the map at a place, marked with a pin:
+
+```
+--lat 52.3731 --lon 4.8922 --zoom 16
+```
+
+Latitude and longitude in decimal degrees, both or neither. `--zoom` (0-19) is optional and also works alone. Without
+arguments the map opens where it was left.
 
 ## OpenFreeMap's rules
 

@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+#include "Input.h"
+#include "LvglOutput.h"
 #include "MapView.h"
+
+#include "../ui/Settings.h"
 
 #include "../platform/Platform.h"
 
 #include <app/paths.h>
+#include <app/scheduler.h>
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
 #include <tactility/module.h>
@@ -17,7 +22,9 @@
 #include <dirent.h>
 #include <unistd.h>
 
+#include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <new>
 
@@ -61,24 +68,106 @@ void logSession(const char* root, uint32_t startPsram, uint32_t startInternal) {
 }
 
 
-void runFullscreen(Device* display, const char* root, const char* dataPath) {
-    const bool lvglActive = module_is_started(&lvgl_module);
-    if (lvglActive) {
-        const uint32_t start = nowMs();
-        module_stop(&lvgl_module);
-        logInfo("LVGL stopped in %u ms", nowMs() - start);
-    }
+/** Runs the map until it exits. The view is large: it lives in external RAM where the device has it. */
+/** Where the command line asks the map to open (--lat, --lon, --zoom). */
+struct StartView {
+    bool hasPosition = false;
+    double lat = 0.0;
+    double lon = 0.0;
+    int zoom = -1;
+};
 
+bool parseNumber(const char* text, double& out) {
+    if (text == nullptr || *text == '\0') {
+        return false;
+    }
+    char* end = nullptr;
+    out = strtod(text, &end);
+    return end != text && *end == '\0' && std::isfinite(out);
+}
+
+/**
+ * Reads --lat <degrees> --lon <degrees> [--zoom <0-19>] (also as --lat=52.37). Both coordinates or neither; --zoom
+ * also works alone. Anything else is reported and ignored: the map then opens where it was.
+ */
+StartView parseStartView(int argc, char* argv[]) {
+    StartView view;
+    double lat = 0.0;
+    double lon = 0.0;
+    bool hasLat = false;
+    bool hasLon = false;
+    // Apps started from the shell get their name in argv[0], apps started by app_start_context_set_arguments() don't
+    const int first = argc > 0 && argv[0] != nullptr && strncmp(argv[0], "--", 2) != 0 ? 1 : 0;
+    for (int i = first; i < argc; i++) {
+        const char* arg = argv[i];
+        const char* value = nullptr;
+        const char* name = arg;
+        char key[16];
+        if (const char* equals = strchr(arg, '='); equals != nullptr && static_cast<size_t>(equals - arg) < sizeof(key)) {
+            memcpy(key, arg, equals - arg);
+            key[equals - arg] = '\0';
+            name = key;
+            value = equals + 1;
+        } else if (i + 1 < argc) {
+            value = argv[i + 1];
+        }
+        const bool separate = name == arg;
+        double number = 0.0;
+        if (strcmp(name, "--lat") == 0 || strcmp(name, "--lon") == 0 || strcmp(name, "--zoom") == 0) {
+            if (!parseNumber(value, number)) {
+                logError("Command line: %s needs a number", name);
+                return {};
+            }
+            if (separate) {
+                i++;
+            }
+            if (strcmp(name, "--lat") == 0) {
+                if (number < -90.0 || number > 90.0) {
+                    logError("Command line: latitude %f is not between -90 and 90", number);
+                    return {};
+                }
+                lat = number;
+                hasLat = true;
+            } else if (strcmp(name, "--lon") == 0) {
+                if (number < -180.0 || number > 180.0) {
+                    logError("Command line: longitude %f is not between -180 and 180", number);
+                    return {};
+                }
+                lon = number;
+                hasLon = true;
+            } else {
+                if (number < 0.0 || number > MAX_VIEW_ZOOM) {
+                    logError("Command line: zoom %f is not between 0 and %d", number, MAX_VIEW_ZOOM);
+                    return {};
+                }
+                view.zoom = static_cast<int>(number + 0.5);
+            }
+        } else {
+            logError("Command line: unknown argument %s (use --lat, --lon and --zoom)", arg);
+            return {};
+        }
+    }
+    if (hasLat != hasLon) {
+        logError("Command line: --lat and --lon go together");
+        return {};
+    }
+    view.hasPosition = hasLat;
+    view.lat = lat;
+    view.lon = lon;
+    return view;
+}
+
+void runView(FrameOutput& output, Input& input, const char* root, const char* dataPath, const StartView& start) {
     // Above the render lanes and the I/O task (4): the loop sleeps between frames, so it only takes the CPU to
     // answer input and draw. At the same priority frames took 150-270 ms while tiles were loading.
     const UBaseType_t appPriority = uxTaskPriorityGet(nullptr);
     vTaskPrioritySet(nullptr, appPriority + 1);
-
-    // The view is large, it lives in external RAM where the device has it
     void* memory = largeAlloc(sizeof(MapView));
     if (memory != nullptr) {
         auto* view = new (memory) MapView();
-        if (view->begin(display, root, dataPath)) {
+        logInfo("Display output: %s", output.name());
+        view->setStartView(start.hasPosition, start.lat, start.lon, start.zoom);
+        if (view->begin(output, input, root, dataPath)) {
             view->run();
         }
         view->end();
@@ -88,13 +177,28 @@ void runFullscreen(Device* display, const char* root, const char* dataPath) {
         logError("Out of memory");
     }
     vTaskPrioritySet(nullptr, appPriority);
+}
 
-    // LVGL comes back on every exit path, also after errors
-    if (lvglActive && !module_is_started(&lvgl_module)) {
-        const uint32_t start = nowMs();
-        module_start(&lvgl_module);
-        logInfo("LVGL started in %u ms", nowMs() - start);
+/** The render scale settings.txt asks for, read before the view starts (which reads the settings again). */
+int renderPercent(const char* root) {
+    char path[PATH_MAX_LENGTH];
+    snprintf(path, sizeof(path), "%s/settings.txt", root);
+    Settings settings;
+    readSettings(path, settings);
+    return settings.renderScale;
+}
+
+/** Draws into an LVGL window, with LVGL running. */
+void runLvgl(Device* display, const char* root, const char* dataPath, const StartView& start) {
+    LvglOutput output;
+    LvglInput input(output);
+    if (output.begin(display, app_scheduler_current_app_id(), renderPercent(root))) {
+        runView(output, input, root, dataPath, start);
+    } else {
+        logError("LVGL output failed");
     }
+    input.end();
+    output.end();
 }
 
 bool pathExists(const char* path) {
@@ -169,8 +273,7 @@ void migrateLegacyData(const char* dataPath, const char* root) {
 } // namespace maps
 
 extern "C" int main(int argc, char* argv[]) {
-    (void)argc;
-    (void)argv;
+    const maps::StartView start = maps::parseStartView(argc, argv);
     maps::logMemory("start");
     char root[maps::PATH_MAX_LENGTH];
     if (app_paths_get_user_data_directory(maps::APP_ID, root, sizeof(root)) != ERROR_NONE) {
@@ -192,7 +295,11 @@ extern "C" int main(int argc, char* argv[]) {
     }
     const auto startPsram = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
     const auto startInternal = static_cast<uint32_t>(heap_caps_get_free_size(MALLOC_CAP_INTERNAL));
-    maps::runFullscreen(display, root, dataPath);
+    if (module_is_started(&lvgl_module)) {
+        maps::runLvgl(display, root, dataPath, start);
+    } else {
+        maps::logError("LVGL is not running");
+    }
     device_put(display);
     maps::logMemory("exit");
     maps::logSession(root, startPsram, startInternal);

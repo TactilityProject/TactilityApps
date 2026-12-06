@@ -9,13 +9,14 @@
 #include "../tiles/RegionMeta.h"
 #include "../tiles/TileStore.h"
 
-#include <esp_http_client.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 
 #include <atomic>
 #include <cstdint>
+
+struct HttpClient;
 
 namespace maps {
 
@@ -138,7 +139,7 @@ public:
         memoryRelief = relief;
         memoryReliefContext = context;
     }
-    void cancel() { cancelRequested = true; }
+    void cancel();
 
     Status status();
     bool isBusy() const { return busy.load(); }
@@ -210,11 +211,6 @@ private:
         uint32_t connectMs = 0;
         /** The largest answer taken (0: MAX_TILE_BYTES). */
         size_t maxBytes = 0;
-        /**
-         * Once connected, reads wait at most this long (0: the client's timeout): perform() then returns
-         * ESP_ERR_HTTP_EAGAIN and goes on where it stopped when called again, so a long wait can give way.
-         */
-        int shortReadMs = 0;
         /** Whether the client has an open connection the next request can reuse. */
         bool connected = false;
         /** Whether this connection holds the handshake lock. */
@@ -242,11 +238,33 @@ private:
         uint32_t sinceMs;
     };
 
-    static esp_err_t onHttpEvent(esp_http_client_event_t* event);
-    /** A keep-alive HTTPS client for OpenFreeMap whose events go to connection. */
-    static void* createClient(Connection* connection);
-    /** Runs the request set up on connection's client, and logs the TLS connection if it had to open one. */
-    esp_err_t perform(Connection& connection);
+    /** How a request went. */
+    enum class HttpResult : uint8_t {
+        Ok,
+        /** No connection: name lookup, TCP or TLS failed. */
+        NoConnection,
+        Failed,
+        /** Cancelled from another task (cancelWaitingQuery). */
+        Cancelled
+    };
+    static const char* resultName(HttpResult result);
+    /** An HTTPS client that trusts certificates (PEM, one or more), with the app's user agent and gzip accepted. */
+    static HttpClient* createClient(const char* certificates, uint32_t timeoutMs);
+    /**
+     * Sends a request on connection's client and receives the answer into connection.body, up to connection.maxBytes.
+     * status: the HTTP status, 0 without an answer.
+     */
+    HttpResult perform(Connection& connection, const char* method, const char* url, int& status, const void* body = nullptr, size_t bodySize = 0);
+    /**
+     * The parts of perform(), for an answer read as it comes (trails): sends the request and reads the status, then
+     * the answer is read from the client (HttpBodyInput), then closeRequest() ends it. closeRequest() is always called,
+     * also when openRequest() failed. transferLocked tells closeRequest() to let go of the transfer lock.
+     */
+    HttpResult openRequest(Connection& connection, const char* method, const char* url, int& status, bool& transferLocked,
+        const void* body = nullptr, size_t bodySize = 0);
+    void closeRequest(Connection& connection, const char* method, HttpResult result, bool transferLocked);
+    /** Cancels the trails query that is waiting for its answer, when there is one; onlyQuiet: an idle-time one only. */
+    void cancelWaitingQuery(bool onlyQuiet);
     void beginHandshake(Connection& connection);
     void endHandshake(Connection& connection);
     /** Gives connection an open pooled client, or a new one. */
@@ -444,6 +462,13 @@ private:
     int idleCount = 0;
     SemaphoreHandle_t handshakeLock = nullptr;
     static std::atomic<int> handshakes;
+    /** The trails query waiting for its answer (under mutex), so that browsing and cancelling can break it off. */
+    HttpClient* waitingQuery = nullptr;
+    bool waitingQueryQuiet = false;
+    /** The clients with a request running (openRequest to closeRequest), cancelled by stop(). Under mutex. */
+    static constexpr int MAX_ACTIVE = 8;
+    HttpClient* activeClients[MAX_ACTIVE] {};
+    void setActive(HttpClient* client, bool active);
     std::atomic<bool> updatesAllowed = false;
     BoundingBox viewBox {};
     bool viewKnown = false;

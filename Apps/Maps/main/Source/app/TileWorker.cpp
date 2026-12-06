@@ -6,6 +6,7 @@
 #include "../render/TileCodec.h"
 
 #include <esp_heap_caps.h>
+#include <freertos/idf_additions.h>
 #include <sys/stat.h>
 
 #include <algorithm>
@@ -20,11 +21,25 @@ namespace {
 /** Rendering, and conversions, where ROM tdefl alone needs about 3-4 KB of stack. */
 /** tdefl, which deflates prepared tiles, keeps about 6 KB of Huffman tables on the stack: 8 KB left 600 bytes. */
 constexpr uint32_t TASK_STACK = 10240;
-/** Cache slots kept free of wanted tiles, for the ancestors magnified while a tile renders. */
-constexpr int CACHE_SPARE_SLOTS = 6;
 /** Lanes keep a file buffer this large between tiles, larger ones (dense z14 or low-zoom tiles) are freed after use. */
 constexpr size_t KEEP_FILE_BUFFER = 256 * 1024;
 constexpr UBaseType_t TASK_PRIORITY = 4;
+
+/** Deletes a lane task that stopped, once it suspended itself (taskMain). */
+void deleteLaneTask(TaskHandle_t task) {
+    if (task == nullptr) {
+        return;
+    }
+    TaskStatus_t status {};
+    for (int i = 0; i < 100; i++) {
+        vTaskGetInfo(task, &status, pdFALSE, eInvalid);
+        if (status.eCurrentState == eSuspended) {
+            break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(5));
+    }
+    vTaskDeleteWithCaps(task);
+}
 constexpr uint32_t IDLE_WAIT_MS = 30;
 /** A conversion starts only with a PSRAM block this large free (the compressor needs 320 KB in one block), and this
  * much PSRAM free in all for the original, the features and the labels. */
@@ -931,15 +946,18 @@ bool TileWorker::start(TileStore* tileStore, IoTask* ioTask, const Palette* tile
                 static_cast<LabelStore*>(context)->put(source, section, size, count);
             }, labelStore);
         }
-        lane.writeBuffer = static_cast<uint16_t*>(largeAlloc(TileCache::TILE_BYTES));
-        lane.encodeBuffer = static_cast<uint16_t*>(largeAlloc(ENCODE_CAPACITY * sizeof(uint16_t) + CACHE_HEADER_BYTES));
-        if (lane.writeBuffer == nullptr || lane.encodeBuffer == nullptr || !lane.renderer.init()) {
+        // The SD cache's write and encode buffers come with the first write (writeOne): without the cache, none
+        lane.writeBuffer = nullptr;
+        lane.encodeBuffer = nullptr;
+        if (!lane.renderer.init()) {
             logError("Tile worker: no memory for render lane %d", i);
             break;
         }
         char name[16];
         snprintf(name, sizeof(name), "maps-render%d", i);
-        if (xTaskCreatePinnedToCore(taskMain, name, TASK_STACK, &lane, TASK_PRIORITY, &lane.task, i) != pdPASS) {
+        // The stack in PSRAM: 10 KB twice was the largest share of the app's internal RAM
+        if (xTaskCreatePinnedToCoreWithCaps(taskMain, name, TASK_STACK, &lane, TASK_PRIORITY, &lane.task, i, MALLOC_CAP_SPIRAM) != pdPASS) {
+            lane.task = nullptr;
             logError("Tile worker: task %d not started", i);
             break;
         }
@@ -953,6 +971,10 @@ void TileWorker::stop() {
     stopRequested = true;
     for (int i = 0; i < laneCount; i++) {
         xSemaphoreTake(stopped, portMAX_DELAY);
+    }
+    for (int i = 0; i < laneCount; i++) {
+        deleteLaneTask(lanes[i].task);
+        lanes[i].task = nullptr;
     }
     if (laneCount > 0) {
         saveCacheIndex();
@@ -979,7 +1001,8 @@ void TileWorker::taskMain(void* context) {
     TileWorker* worker = lane->worker;
     worker->loop(*lane);
     xSemaphoreGive(worker->stopped);
-    vTaskDelete(nullptr);
+    // A task with its stack in PSRAM cannot delete itself: stop() deletes it once it is suspended
+    vTaskSuspend(nullptr);
 }
 
 void TileWorker::want(const TileKey* tiles, int count, int visibleCount) {
@@ -1663,6 +1686,27 @@ bool TileWorker::claimNext(Lane& lane, bool visible, TileKey& tile, uint16_t*& p
 
 bool TileWorker::writeOne(Lane& lane) {
     if (!sdCache) {
+        // Turned off in Settings: the 256 KB of buffers go back
+        largeFree(lane.writeBuffer);
+        lane.writeBuffer = nullptr;
+        largeFree(lane.encodeBuffer);
+        lane.encodeBuffer = nullptr;
+        return false;
+    }
+    lock();
+    const bool any = pendingWriteCount > 0;
+    unlock();
+    if (!any) {
+        return false;
+    }
+    if (lane.writeBuffer == nullptr) {
+        lane.writeBuffer = static_cast<uint16_t*>(largeAlloc(TileCache::TILE_BYTES));
+    }
+    if (lane.encodeBuffer == nullptr) {
+        lane.encodeBuffer = static_cast<uint16_t*>(largeAlloc(ENCODE_CAPACITY * sizeof(uint16_t) + CACHE_HEADER_BYTES));
+    }
+    if (lane.writeBuffer == nullptr || lane.encodeBuffer == nullptr) {
+        // Short of memory: the tile stays pending, a later pass tries again
         return false;
     }
     lock();

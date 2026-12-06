@@ -51,7 +51,7 @@ AffineView scaledView(double worldX, double worldY, int zoom, float scale, float
 /** Working memory of composeAffine, about 6 KB: too much for a task stack, so the caller keeps one (in PSRAM). */
 struct AffineScratch {
     static constexpr int MAX_GRID = 12;
-    static constexpr int MAX_WIDTH = 1024;
+    static constexpr int MAX_WIDTH = 2048;
 
     /** How the pixels of one tile of the view are found: in the tile itself, in an ancestor, or in its four children. */
     struct Cell {

@@ -42,14 +42,20 @@ public:
     static constexpr int VALUE_POOL_SIZE = 8192;
     static constexpr int NAME_POOL_SIZE = 24576;
     /**
-     * The pools are this big when the poi and housenumber layers are scanned: every tag value of them counts. Those
-     * layers come last in OpenMapTiles tiles, so in the densest tiles only some of their strings miss the pools (those
-     * POIs lose their names), never a place or street name. 96 KB + 160 KB, given back after each conversion: a
-     * 384 KB name pool took the T-Deck's largest free PSRAM block and the label section could not grow (device test,
-     * 10 Nov 2026).
+     * The pools are this big when the poi and housenumber layers are scanned: every tag value of them counts. 128 KB +
+     * 160 KB, given back after each conversion: a 384 KB name pool took the T-Deck's largest free PSRAM block and the
+     * label section could not grow (device test, 10 Nov 2026).
      */
-    static constexpr int POI_VALUE_POOL_SIZE = 12288;
+    static constexpr int POI_VALUE_POOL_SIZE = 16384;
     static constexpr int POI_NAME_POOL_SIZE = 163840;
+    /**
+     * What the poi and housenumber layers leave of the pools for the other layers. Tiles may have their layers in
+     * alphabetical order, with housenumber and poi before transportation and water: in a dense city tile (Amsterdam
+     * centre, 14/8414/5384: 8143 house number and 5569 POI values) they filled the pool, and every road of the tile was
+     * dropped. The house numbers get at most half of what is left for the two.
+     */
+    static constexpr uint32_t VALUE_RESERVE = 2048;
+    static constexpr uint32_t NAME_RESERVE = 16384;
 
     MvtDecoder() = default;
     ~MvtDecoder();
@@ -135,6 +141,9 @@ private:
     char* namePool = nullptr;
     uint32_t namePoolUsed = 0;
     uint32_t namePoolCapacity = 0;
+    /** How far the layer being scanned may fill the pools. */
+    uint32_t valueLimit = 0;
+    uint32_t nameLimit = 0;
     TilePoint* chunk = nullptr;
     size_t totalSize = 0;
 };

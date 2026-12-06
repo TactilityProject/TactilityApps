@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Waypoints, track recording and GPX files on the map.
 #include "MapView.h"
+#include "../ui/Metrics.h"
 
 #include "../platform/SafeFile.h"
 
@@ -366,7 +367,8 @@ void MapView::selectNextPlace() {
 
 int MapView::waypointAt(int x, int y) const {
     int best = -1;
-    float bestDistance = static_cast<float>(PIN_HIT * PIN_HIT);
+    const float hit = metrics::px(static_cast<float>(PIN_HIT));
+    float bestDistance = hit * hit;
     for (int i = 0; i < waypoints.count(); i++) {
         float px;
         float py;
@@ -375,7 +377,7 @@ int MapView::waypointAt(int x, int y) const {
         }
         // The pin's head is above its point
         const float dx = px - static_cast<float>(x);
-        const float dy = py - PIN_HEAD_OFFSET - static_cast<float>(y);
+        const float dy = py - metrics::px(PIN_HEAD_OFFSET) - static_cast<float>(y);
         if (dx * dx + dy * dy < bestDistance) {
             bestDistance = dx * dx + dy * dy;
             best = i;
@@ -599,7 +601,7 @@ void MapView::drawPlaces() {
                 }
                 const bool visible = !((lastX < 0 && x < 0) || (lastY < 0 && y < 0) || (lastX > width && x > width) || (lastY > height && y > height));
                 if (visible) {
-                    canvas.line(lastX, lastY, x, y, 3.0f, color);
+                    canvas.line(lastX, lastY, x, y, metrics::px(3.0f), color);
                 }
                 lastX = x;
                 lastY = y;
@@ -610,8 +612,8 @@ void MapView::drawPlaces() {
             float y;
             project(layer->pin(p).x, layer->pin(p).y, x, y);
             if (x > -8 && y > -8 && x < width + 8 && y < height + 8) {
-                canvas.fillCircle(x, y, 4.0f, palette->halo);
-                canvas.fillCircle(x, y, 2.5f, pinColor);
+                canvas.fillCircle(x, y, metrics::px(4.0f), palette->halo);
+                canvas.fillCircle(x, y, metrics::px(2.5f), pinColor);
             }
         }
     }
@@ -632,7 +634,7 @@ void MapView::drawPlaces() {
                 continue;
             }
             if (!recorder.segmentStartsAt(i)) {
-                canvas.line(lastX, lastY, x, y, 3.0f, color);
+                canvas.line(lastX, lastY, x, y, metrics::px(3.0f), color);
             }
             lastX = x;
             lastY = y;
@@ -648,9 +650,13 @@ void MapView::drawPlaces() {
         }
         drawPin(canvas, x, y, style, sheet.isOpen() && i == selectedWaypoint);
     }
-    // The point a new waypoint is being made for
+    // The place the app was started for (--lat, --lon)
     float x;
     float y;
+    if (launchPinShown && worldToScreen(launchLat, launchLon, x, y)) {
+        drawPin(canvas, x, y, style, false);
+    }
+    // The point a new waypoint is being made for
     if (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::New && worldToScreen(sheetLat, sheetLon, x, y)) {
         drawPin(canvas, x, y, style, true);
     }
@@ -684,7 +690,7 @@ void MapView::drawRecording() {
     const int x = width - boxWidth - 4;
     const int y = 4;
     canvas.fillRoundRect(x, y, boxWidth, boxHeight, boxHeight / 2, theme.panel, theme.panelOpacity);
-    canvas.fillCircle(static_cast<float>(x + 10), static_cast<float>(y + boxHeight / 2), 4.0f, monochrome ? palette->text : 0xF800);
+    canvas.fillCircle(static_cast<float>(x + metrics::px(10)), static_cast<float>(y + boxHeight / 2), metrics::px(4.0f), monochrome ? palette->text : 0xF800);
     font.drawText(canvas, x + 18, y + 3, text, theme.text);
 }
 

@@ -40,7 +40,10 @@ namespace maps {
  */
 class TileWorker {
 public:
-    static constexpr int MAX_WANTED = 32;
+    /** Enough for the visible tiles and a ring around them of an 1024 x 600 screen turned any way (8 x 8). */
+    static constexpr int MAX_WANTED = 64;
+    /** Cache slots kept free of wanted tiles, for the ancestors magnified while a tile renders. */
+    static constexpr int CACHE_SPARE_SLOTS = 6;
     static constexpr int LANES = 2;
 
     bool start(TileStore* store, IoTask* io, const Palette* palette, int cacheSlots, const char* cacheRoot);

@@ -75,7 +75,7 @@ bool MapOverlay::hitsAttributionMark(const Canvas& canvas, int x, int y) const {
 }
 
 int MapOverlay::scaleBarTop(const Canvas& canvas) const {
-    return canvas.height - bottomInset - normal->lineHeight() - 8;
+    return canvas.height - bottomInset - normal->lineHeight() - metrics::px(8);
 }
 
 int MapOverlay::markSize() const {
@@ -107,14 +107,16 @@ Rect MapOverlay::drawScaleBar(Canvas& canvas, double metresPerPixel, const Palet
     const int boxWidth = (barPixels > labelWidth ? barPixels : labelWidth) + 2 * MARGIN;
     const int boxX = canvas.width - boxWidth - 1;
     const int boxY = scaleBarTop(canvas);
-    canvas.fillRect(boxX, boxY, boxWidth, height + 7, palette.halo, 190);
+    const int boxHeight = height + metrics::px(7);
+    canvas.fillRect(boxX, boxY, boxWidth, boxHeight, palette.halo, 190);
     normal->drawText(canvas, boxX + (boxWidth - labelWidth) / 2, boxY, label, palette.text);
     const int barX = boxX + (boxWidth - barPixels) / 2;
-    const int barY = boxY + height + 3;
-    canvas.fillRect(barX, barY, barPixels, 2, palette.text);
-    canvas.fillRect(barX, barY - 3, 1, 5, palette.text);
-    canvas.fillRect(barX + barPixels - 1, barY - 3, 1, 5, palette.text);
-    return { boxX, boxY, boxWidth, height + 7 };
+    const int barY = boxY + height + metrics::px(3);
+    const int thick = metrics::px(1);
+    canvas.fillRect(barX, barY, barPixels, 2 * thick, palette.text);
+    canvas.fillRect(barX, barY - 3 * thick, thick, 5 * thick, palette.text);
+    canvas.fillRect(barX + barPixels - thick, barY - 3 * thick, thick, 5 * thick, palette.text);
+    return { boxX, boxY, boxWidth, boxHeight };
 }
 
 Rect MapOverlay::drawPill(Canvas& canvas, const char* text, const Palette& palette, int top) {
@@ -130,7 +132,7 @@ Rect MapOverlay::drawPill(Canvas& canvas, const char* text, const Palette& palet
 }
 
 Rect MapOverlay::drawToast(Canvas& canvas, const char* text, const UiTheme& theme) {
-    constexpr int padding = metrics::PADDING;
+    const int padding = metrics::PADDING;
     char lines[2][80];
     const int maxWidth = canvas.width - 4 * padding;
     const int count = wrapText(*normal, text, maxWidth, &lines[0][0], sizeof(lines[0]), 2);
@@ -182,10 +184,10 @@ void MapOverlay::drawAccuracyCircle(Canvas& canvas, int x, int y, float radius, 
 void MapOverlay::drawApproximateMarker(Canvas& canvas, int x, int y, float accuracyMetres, const Palette& palette) {
     const float cx = static_cast<float>(x) + 0.5f;
     const float cy = static_cast<float>(y) + 0.5f;
-    canvas.fillCircle(cx, cy, 7.5f, palette.text, 70);
-    canvas.fillCircle(cx, cy, 6.5f, palette.halo);
-    canvas.fillCircle(cx, cy, 4.5f, palette.marker);
-    canvas.fillCircle(cx, cy, 2.5f, palette.halo);
+    canvas.fillCircle(cx, cy, metrics::px(7.5f), palette.text, 70);
+    canvas.fillCircle(cx, cy, metrics::px(6.5f), palette.halo);
+    canvas.fillCircle(cx, cy, metrics::px(4.5f), palette.marker);
+    canvas.fillCircle(cx, cy, metrics::px(2.5f), palette.halo);
     if (std::isnan(accuracyMetres) || accuracyMetres <= 0.0f) {
         return;
     }
@@ -198,9 +200,9 @@ void MapOverlay::drawApproximateMarker(Canvas& canvas, int x, int y, float accur
     // Right of the ring, or left of it near the right edge
     const int width = small->textWidth(label) + 2 * MARGIN;
     const int height = small->lineHeight();
-    int boxX = x + 10;
+    int boxX = x + metrics::px(10);
     if (boxX + width > canvas.width) {
-        boxX = x - 10 - width;
+        boxX = x - metrics::px(10) - width;
     }
     const int boxY = y - height / 2;
     canvas.fillRoundRect(boxX, boxY, width, height, 4, palette.halo, 190);
@@ -210,9 +212,9 @@ void MapOverlay::drawApproximateMarker(Canvas& canvas, int x, int y, float accur
 void MapOverlay::drawMarker(Canvas& canvas, int x, int y, bool hasCourse, float courseDegrees, const Palette& palette) {
     const float cx = static_cast<float>(x) + 0.5f;
     const float cy = static_cast<float>(y) + 0.5f;
-    canvas.fillCircle(cx, cy, 7.5f, palette.text, 70);
-    canvas.fillCircle(cx, cy, 6.5f, palette.halo);
-    canvas.fillCircle(cx, cy, 4.5f, palette.marker);
+    canvas.fillCircle(cx, cy, metrics::px(7.5f), palette.text, 70);
+    canvas.fillCircle(cx, cy, metrics::px(6.5f), palette.halo);
+    canvas.fillCircle(cx, cy, metrics::px(4.5f), palette.marker);
     if (!hasCourse) {
         return;
     }
@@ -220,12 +222,12 @@ void MapOverlay::drawMarker(Canvas& canvas, int x, int y, bool hasCourse, float 
     const float radians = courseDegrees * 3.14159265f / 180.0f;
     const float sx = std::sin(radians);
     const float sy = -std::cos(radians);
-    const float tipX = cx + sx * 14.0f;
-    const float tipY = cy + sy * 14.0f;
-    const float baseX = cx + sx * 8.0f;
-    const float baseY = cy + sy * 8.0f;
-    canvas.line(baseX - sy * 4.0f, baseY + sx * 4.0f, tipX, tipY, 2.5f, palette.marker);
-    canvas.line(baseX + sy * 4.0f, baseY - sx * 4.0f, tipX, tipY, 2.5f, palette.marker);
+    const float tipX = cx + sx * metrics::px(14.0f);
+    const float tipY = cy + sy * metrics::px(14.0f);
+    const float baseX = cx + sx * metrics::px(8.0f);
+    const float baseY = cy + sy * metrics::px(8.0f);
+    canvas.line(baseX - sy * metrics::px(4.0f), baseY + sx * metrics::px(4.0f), tipX, tipY, metrics::px(2.5f), palette.marker);
+    canvas.line(baseX + sy * metrics::px(4.0f), baseY - sx * metrics::px(4.0f), tipX, tipY, metrics::px(2.5f), palette.marker);
 }
 
 } // namespace maps

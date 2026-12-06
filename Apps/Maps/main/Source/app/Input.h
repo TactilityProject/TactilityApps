@@ -30,16 +30,18 @@ class Input {
 public:
     static constexpr int MAX_DEVICES = 4;
 
-    ~Input();
+    virtual ~Input();
 
-    void begin();
-    void end();
+    virtual void begin();
+    virtual void end();
 
     /** Returns the number of key events written to events. */
-    int readKeys(KeyEvent* events, int maxEvents);
+    virtual int readKeys(KeyEvent* events, int maxEvents);
     /** Sums the movement of all mice since the last call. Returns true while a mouse button is held. */
     bool readMouse(int32_t& dx, int32_t& dy);
-    bool readTouch(TouchState& state);
+    virtual bool readTouch(TouchState& state);
+    /** LVGL widgets over the map (a menu) take the keys and pointers while active, the map reads none. */
+    virtual void setUiActive(bool) {}
     bool hasTouch() const { return touch != nullptr; }
     /**
      * A keyboard that types text, so key hints make sense. Keys are read from every keyboard device, but buttons
@@ -55,9 +57,12 @@ public:
     /** True once after a keyboard or mouse came or went, so the overlay can adapt. */
     bool takeDevicesChanged();
 
+protected:
+    /** Takes the devices that came, lets go of the ones that stopped. Returns true when it rescanned. */
+    bool refreshIfDue();
+
 private:
     void rescan();
-    void refreshIfDue();
     /** Lets go of devices that stopped. Returns how many. */
     static int dropStopped(Device** devices, int& count);
 

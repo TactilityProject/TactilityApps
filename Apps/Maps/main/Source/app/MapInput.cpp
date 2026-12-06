@@ -89,9 +89,7 @@ void MapView::handleKey(uint32_t key) {
             return;
         }
         if (mainMenuOpen()) {
-            // The tile grid knows Enter and Esc, the board's yes and no keys are the same
-            const uint32_t gridKey = key == keys::YES ? keys::ENTER : (key == keys::NO ? keys::ESCAPE : key);
-            handleMainMenuEvent(menuGrid.handleKey(gridKey));
+            // The main menu is an LVGL widget, which reads its own keys
             return;
         }
         handleListAction(menu.handleKey(key));
@@ -340,7 +338,7 @@ void MapView::pointerClick() {
 
 void MapView::click(bool fromPointer) {
     dirty = true;
-    if (fromPointer && input.hasPointer()) {
+    if (fromPointer && input->hasPointer()) {
         pointerClick();
         return;
     }
@@ -419,7 +417,7 @@ void MapView::handleEnter(bool pressed, uint32_t now) {
 void MapView::handleMouse(uint32_t now) {
     int32_t rawX;
     int32_t rawY;
-    const bool pressed = input.readMouse(rawX, rawY);
+    const bool pressed = input->readMouse(rawX, rawY);
     if (pressed || rawX != 0 || rawY != 0) {
         markInput(now);
     }
@@ -449,9 +447,6 @@ void MapView::handleMouse(uint32_t now) {
         } else if (onMap && (overflowX != 0 || overflowY != 0)) {
             // Pushing against a screen edge moves the map that way
             pan(overflowX, overflowY);
-        } else if (mainMenuOpen() && !dialog.isOpen() && !prompt.isOpen()) {
-            // The tile under the pointer gets the focus
-            menuGrid.hover(cursorX, cursorY);
         } else if (list != nullptr && !dialog.isOpen() && !prompt.isOpen()) {
             // The row under the pointer is the highlighted one; pushing against the top or bottom scrolls the list
             const int row = list->rowAt(cursorX, cursorY);
@@ -567,7 +562,7 @@ void MapView::handleTouch(uint32_t now) {
     if (syntheticTouchActive) {
         syntheticTouchState(now, state);
     } else {
-        input.readTouch(state);
+        input->readTouch(state);
     }
     if (state.count > 0) {
         markInput(now);
@@ -630,9 +625,7 @@ void MapView::handleTap(int x, int y) {
             gestures.consumeTap();
             return;
         case InputLayer::Menu:
-            if (mainMenuOpen()) {
-                handleMainMenuEvent(menuGrid.handleTap(x, y));
-            } else {
+            if (!mainMenuOpen()) {
                 handleListAction(menu.handleTap(x, y));
             }
             gestures.consumeTap();
@@ -800,17 +793,7 @@ void MapView::handleGesture(const Gesture& gesture) {
             } else if (onMap) {
                 pan(-gesture.dx, -gesture.dy);
             } else if (mainMenuOpen()) {
-                // A horizontal drag turns the pages of the tile grid, which has one page as long as the menu is this size
-                if (!dialog.isOpen() && !prompt.isOpen() && std::abs(gesture.dx) > std::abs(gesture.dy)) {
-                    dragRowAccumulator -= gesture.dx;
-                    const int pageWidth = std::max(1, width / 3);
-                    while (std::abs(dragRowAccumulator) >= pageWidth) {
-                        if (menuGrid.swipe(dragRowAccumulator > 0 ? 1 : -1)) {
-                            dirty = true;
-                        }
-                        dragRowAccumulator -= (dragRowAccumulator > 0 ? 1 : -1) * pageWidth;
-                    }
-                }
+                // The main menu is an LVGL widget: it scrolls itself
             } else if (!dialog.isOpen() && !prompt.isOpen() && std::abs(gesture.dy) >= std::abs(gesture.dx)) {
                 // Lists follow the finger pixel by pixel, the About page a line at a time; the highlight stays where it is
                 ListView* list = menuOpen ? &menu : activeList();

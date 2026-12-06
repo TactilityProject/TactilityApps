@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "MapView.h"
 #include "MapViewInternal.h"
+#include "LvglMenu.h"
 
 #include "../ui/Metrics.h"
 
@@ -31,11 +32,30 @@ namespace maps {
 
 namespace {
 
+/** The tile cache takes at most this share of the PSRAM that is free when the map starts. */
+constexpr size_t TILE_CACHE_MAX_SHARE_PERCENT = 40;
+
+/** The density the map's pixel sizes were made for: the T-Deck's display. */
+constexpr float REFERENCE_DPI = 143.0f;
+
 /**
- * 2.5 MB of rendered tiles in PSRAM, enough for a screen and its neighbours at two zoom levels. With 28 a download of
- * low-zoom tiles (up to 1.2 MB each) started with only 0.5 MB of PSRAM free and failed.
+ * Rendered tiles (128 KB each) for this screen: every tile that a view turned any way can show (the box around the
+ * screen's diagonal, tiles not aligned with it), the spare slots for the magnified ancestors while tiles render, and a
+ * few of the ring around the screen, for panning. 17 on the T-Deck (was a fixed 20: 2.5 MB), 35 on 800 x 480, 47 on 1024 x 600.
+ * Limited by the PSRAM that is free, but never below what the screen shows, or tiles are drawn again and again.
  */
-constexpr int TILE_CACHE_SLOTS = 20;
+int tileCacheSlots(int width, int height, size_t freePsram) {
+    const double diagonal = std::sqrt(static_cast<double>(width) * width + static_cast<double>(height) * height);
+    const int span = static_cast<int>(std::ceil(diagonal / TILE_SIZE)) + 1;
+    const int visible = span * span;
+    const int wanted = std::max(TileWorker::MIN_CACHE_SLOTS, visible + TileWorker::CACHE_SPARE_SLOTS + span - 1);
+    const int affordable = static_cast<int>(freePsram / 100 * TILE_CACHE_MAX_SHARE_PERCENT / TileCache::TILE_BYTES);
+    const int floor = std::max(TileWorker::MIN_CACHE_SLOTS, visible + TileWorker::CACHE_SPARE_SLOTS);
+    if (affordable < floor) {
+        logError("Tile cache: %d slots wanted for %dx%d, PSRAM allows %d", floor, width, height, affordable);
+    }
+    return std::max(floor, std::min(wanted, affordable));
+}
 constexpr uint32_t LOOP_INTERVAL_MS = 15;
 constexpr uint32_t POINTER_HIDE_MS = 3000;
 /** Idle-time updates start after this long without input, on Wi-Fi, charging or above UPDATE_MIN_BATTERY percent. */
@@ -61,11 +81,21 @@ constexpr int MIN_LINE_HEIGHT = 15;
 
 } // namespace
 
-bool MapView::begin(Device* display, const char* root, const char* dataPath) {
+void MapView::setStartView(bool hasPosition, double lat, double lon, int zoomLevel) {
+    hasStartPosition = hasPosition;
+    launchLat = std::clamp(lat, -MAX_LATITUDE, MAX_LATITUDE);
+    launchLon = std::clamp(lon, -180.0, 180.0);
+    startZoom = zoomLevel < 0 ? -1 : std::min(zoomLevel, MAX_VIEW_ZOOM);
+}
+
+bool MapView::begin(FrameOutput& frameOutput, Input& inputSource, const char* root, const char* dataPath) {
     // Idle time is counted from the start, not from boot
     lastInputAt = nowMs();
     snprintf(rootPath, sizeof(rootPath), "%s", root);
-    if (!openDisplay(display)) {
+    output = &frameOutput;
+    input = &inputSource;
+    lvglMenu = output->lvglMenu();
+    if (!openDisplay()) {
         return false;
     }
     // From here on only the I/O task touches the SD card
@@ -88,15 +118,30 @@ bool MapView::begin(Device* display, const char* root, const char* dataPath) {
     // Marked trails are drawn in the outdoor style only (decided 23 Nov 2026)
     worker.setTrails(palette->outdoor);
     startLabels(root);
-    if (!worker.start(&store, &io, palette, TILE_CACHE_SLOTS, root)) {
+    // The cache holds the tiles of the screen in map pixels
+    const int mapWidth = static_cast<int>(std::ceil(width / magnify));
+    const int mapHeight = static_cast<int>(std::ceil(height / magnify));
+    if (!worker.start(&store, &io, palette, tileCacheSlots(mapWidth, mapHeight, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), root)) {
         return false;
     }
     startServices(root);
 
-    if (hasSavedView) {
-        centerOn(savedView.lat, savedView.lon, savedView.zoom);
-    } else {
-        centerOn(DEFAULT_LAT, DEFAULT_LON, DEFAULT_ZOOM);
+    {
+        double lat = hasSavedView ? savedView.lat : DEFAULT_LAT;
+        double lon = hasSavedView ? savedView.lon : DEFAULT_LON;
+        int viewZoom = hasSavedView ? savedView.zoom : DEFAULT_ZOOM;
+        if (hasStartPosition) {
+            lat = launchLat;
+            lon = launchLon;
+            launchPinShown = true;
+        }
+        if (startZoom >= 0) {
+            viewZoom = startZoom;
+        }
+        if (hasStartPosition || startZoom >= 0) {
+            logInfo("Opening at %.6f, %.6f, zoom %d (command line)", lat, lon, viewZoom);
+        }
+        centerOn(lat, lon, viewZoom);
     }
     viewReady = true;
 
@@ -110,17 +155,20 @@ bool MapView::begin(Device* display, const char* root, const char* dataPath) {
     return true;
 }
 
-bool MapView::openDisplay(Device* display) {
-    if (!output.begin(display)) {
-        logError("Display output failed");
-        return false;
+bool MapView::openDisplay() {
+    width = output->width();
+    height = output->height();
+    // The T-Deck's 143 dpi is the map's own size; denser screens magnify it in quarter steps, up to three times
+    if (output->dpi() > 0) {
+        const float steps = std::floor(output->dpi() / REFERENCE_DPI * 4.0f + 0.5f);
+        magnify = std::clamp(steps / 4.0f, 1.0f, 3.0f);
     }
-    width = output.width();
-    height = output.height();
-    monochrome = output.isMonochrome();
+    logInfo("Magnify %.2f (%d dpi)", static_cast<double>(magnify), output->dpi());
+    metrics::setScale(magnify);
+    monochrome = output->isMonochrome();
     palette = monochrome ? &monochromePalette() : &colorPalette();
     theme = uiTheme(*palette, monochrome);
-    frame = static_cast<uint16_t*>(largeAlloc(static_cast<size_t>(width) * height * sizeof(uint16_t)));
+    frame = output->drawBuffer();
     preview = static_cast<uint16_t*>(largeAlloc(TileCache::TILE_BYTES));
     scratch = static_cast<AffineScratch*>(largeAlloc(sizeof(AffineScratch)));
     if (frame == nullptr || preview == nullptr || scratch == nullptr) {
@@ -153,17 +201,21 @@ void MapView::loadSavedState(const char* root, const char* dataPath) {
         regionsFound = store.scanRegions();
         char folder[160];
         snprintf(folder, sizeof(folder), "%s/cache/fonts", dataPath);
-        if (!normalFont.borrow(FONT_SIZE_DEFAULT) && !normalFont.open(folder, NORMAL_FONTS, 3)) {
-            logError("No font from the system or in %s, the map shows no text", folder);
+        // A frame the PPA scales up would show the system's fonts (sized for the screen) too large: it takes the
+        // label fonts made for its own density instead, once they exist
+        if (!openFrameFonts(root)) {
+            if (!normalFont.borrow(FONT_SIZE_DEFAULT) && !normalFont.open(folder, NORMAL_FONTS, 3)) {
+                logError("No font from the system or in %s, the map shows no text", folder);
+            }
+            if (!smallFont.borrow(FONT_SIZE_SMALL)) {
+                smallFont.open(folder, SMALL_FONTS, 1);
+            }
+            largeFont.borrow(FONT_SIZE_LARGE);
         }
-        if (!smallFont.borrow(FONT_SIZE_SMALL)) {
-            smallFont.open(folder, SMALL_FONTS, 1);
-        }
-        largeFont.borrow(FONT_SIZE_LARGE);
         // The label fonts made on an earlier run; the ones missing are made in the background after the labels start
         for (int i = 0; i < LabelFontMaker::COUNT; i++) {
             char fontPath[200];
-            LabelFontMaker::cachePath(root, i, fontPath, sizeof(fontPath));
+            LabelFontMaker::cachePath(root, i, magnify, fontPath, sizeof(fontPath));
             if (!fileExists(fontPath) || !labelFonts[i].openFile(fontPath)) {
                 missingLabelFonts |= 1u << i;
             }
@@ -201,21 +253,21 @@ void MapView::startLabels(const char* root) {
     if (labelsReady && missingLabelFonts != 0) {
         char ttfPath[260];
         app_paths_get_assets_path(APP_ID, "fonts/LabelSans.ttf", ttfPath, sizeof(ttfPath));
-        fontMaker.configure(io, root, ttfPath);
+        fontMaker.configure(io, root, ttfPath, magnify);
         fontMaker.start(missingLabelFonts);
     }
 }
 
 void MapView::startServices(const char* root) {
-    input.begin();
+    input->begin();
     haptic.begin();
     pointerAcceleration.setSpeed(settings.pointerSpeed);
     cursorX = width / 2;
     cursorY = height / 2;
     // The overlay adapts to the inputs the board has: key hints with a keyboard, focus without touch or pointer
     controls.setStyleButton(!monochrome);
-    controls.setInputs({ input.hasKeyboard(), input.hasTouch(), input.hasPointer() });
-    metrics::setKeyboard(input.hasKeyboard());
+    controls.setInputs({ input->hasKeyboard(), input->hasTouch(), input->hasPointer() });
+    metrics::setKeyboard(input->hasKeyboard());
     layoutControls();
     downloadView = downloadLayout(width, height, overlay.font().lineHeight());
     downloader.setTiming(settings.devProbe);
@@ -245,8 +297,21 @@ void MapView::startServices(const char* root) {
 }
 
 void MapView::end() {
+    // Closing can take long (a request that waits for the server): the log says which part, when it does
+    uint32_t stepStart = nowMs();
+    const uint32_t endStart = stepStart;
+    char slowSteps[160] = "";
+    auto step = [&](const char* name) {
+        const uint32_t now = nowMs();
+        if (now - stepStart >= 200) {
+            const size_t used = strlen(slowSteps);
+            snprintf(slowSteps + used, sizeof(slowSteps) - used, "%s%s %u ms", used > 0 ? ", " : "", name, static_cast<unsigned>(now - stepStart));
+        }
+        stepStart = now;
+    };
     // The index build stops first (its scratch files are removed), while the I/O task still runs
     searchIndexJob.stop();
+    step("search index");
     searchIndexJob.acknowledge();
     releaseSearch();
     if (searchEngine != nullptr) {
@@ -260,12 +325,14 @@ void MapView::end() {
         recentSearches = nullptr;
     }
     searchTask.stop();
+    step("search");
     if (viewReady) {
         saveView();
         viewReady = false;
     }
     // The track file gets its end tags; recording only runs while the app is open
     recorder.stop(io, nowMs());
+    step("track");
     for (int wait = 0; gpxImport.state() == GpxImport::State::Busy && wait < 500; wait++) {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
@@ -278,16 +345,21 @@ void MapView::end() {
         }
     }
     fontMaker.stop();
+    step("fonts");
     // The probe first: it reads the state of the download, browse, I/O and render tasks, which are deleted below
     probe.stop();
     browsedCounter.stop();
+    step("browsed counter");
     downloader.stop();
+    step("downloader");
     if (navigatorStarted) {
         navigator.stop();
         navigatorStarted = false;
     }
     worker.stop();
+    step("render lanes");
     io.stop();
+    step("I/O");
     location.unsubscribe();
     if (subscribed) {
         app_event_unsubscribe(&appEvents);
@@ -297,9 +369,13 @@ void MapView::end() {
         task_event_group_destruct(&eventGroup);
         eventGroupReady = false;
     }
-    input.end();
+    if (nowMs() - endStart >= 1000) {
+        logInfo("Closing took %u ms: %s", static_cast<unsigned>(nowMs() - endStart), slowSteps);
+    }
+    input->end();
     haptic.end();
     labels.end();
+    releaseLabelIcons();
     labelStore.end();
     normalFont.close();
     smallFont.close();
@@ -307,8 +383,6 @@ void MapView::end() {
     for (BinFontText& font : labelFonts) {
         font.close();
     }
-    output.end();
-    largeFree(frame);
     frame = nullptr;
     largeFree(preview);
     preview = nullptr;
@@ -363,21 +437,29 @@ void MapView::updateWanted() {
     const int firstY = static_cast<int>(std::floor(top / TILE_SIZE)) - 1;
     const int lastX = static_cast<int>(std::floor((right - 1) / TILE_SIZE)) + 1;
     const int lastY = static_cast<int>(std::floor((bottom - 1) / TILE_SIZE)) + 1;
-    TileKey tiles[TileWorker::MAX_WANTED];
-    double distances[TileWorker::MAX_WANTED];
+    // Not on the stack (1 KB): the app task's is tight
+    static TileKey tiles[TileWorker::MAX_WANTED];
+    static double distances[TileWorker::MAX_WANTED];
     int count = 0;
     const int tileCount = 1 << zoom;
     for (int y = firstY; y <= lastY; y++) {
         if (y < 0 || y >= tileCount) {
             continue;
         }
-        for (int x = firstX; x <= lastX && count < TileWorker::MAX_WANTED; x++) {
+        for (int x = firstX; x <= lastX; x++) {
             const double tileCenterX = (x + 0.5) * TILE_SIZE;
             const double tileCenterY = (y + 0.5) * TILE_SIZE;
             const bool visible = x > firstX && x < lastX && y > firstY && y < lastY;
             double distance = std::sqrt((tileCenterX - centerX) * (tileCenterX - centerX) + (tileCenterY - centerY) * (tileCenterY - centerY));
             if (!visible) {
                 distance += 1e6;
+            }
+            if (count == TileWorker::MAX_WANTED) {
+                // Full (a very large screen): the farthest goes, so no visible tile of a later row is left out
+                if (distance >= distances[count - 1]) {
+                    continue;
+                }
+                count--;
             }
             int slot = count;
             while (slot > 0 && distances[slot - 1] > distance) {
@@ -589,11 +671,11 @@ void MapView::drawMap() {
     worker.lock();
     const uint32_t locked = nowMs();
     probe.phase("compose");
-    if (isRotated()) {
-        // Turned: every pixel through the transform, tiles not ready stood in for by cached ancestors or children;
-        // nearest pixel while it moves, bilinear once it settled
+    if (isRotated() || magnify != 1.0f) {
+        // Turned or magnified: every pixel through the transform, tiles not ready stood in for by cached ancestors or
+        // children; nearest pixel while it moves, bilinear once it settled
         const bool bilinear = isSmoothView();
-        composeAffine(frame, width, height, scaledView(centerX, centerY, zoom, 1.0f, width / 2.0f, height / 2.0f, width, height, bearingCos, bearingSin),
+        composeAffine(frame, width, height, scaledView(centerX, centerY, zoom, magnify, width / 2.0f, height / 2.0f, width, height, bearingCos, bearingSin),
             lookupCached, this, palette->placeholder, *scratch, bilinear);
         if (bilinear && !smooth.logged) {
             smooth.logged = true;
@@ -624,7 +706,7 @@ void MapView::drawMap() {
         if (position.state() == PositionState::Approximate) {
             overlay.drawApproximateMarker(canvas, markerX, markerY, position.fix().accuracy, *palette);
         } else {
-            const float radius = position.accuracyRadius(metresPerPixel(position.fix().latitude, zoom));
+            const float radius = position.accuracyRadius(metresPerPixel(position.fix().latitude, zoom) / magnify);
             overlay.drawAccuracyCircle(canvas, markerX, markerY, radius, *palette);
             overlay.drawMarker(canvas, markerX, markerY, position.showsArrow(), position.fix().course - bearing, *palette);
         }
@@ -705,7 +787,7 @@ void MapView::drawWorkDot() {
 }
 
 bool MapView::wantsTouchKeyboard() const {
-    if (input.hasKeyboard() || !input.hasTouch()) {
+    if (input->hasKeyboard() || !input->hasTouch()) {
         return false;
     }
     return prompt.isOpen() || searchSheet.isOpen() || (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::New && sheet.isEditable());
@@ -752,13 +834,13 @@ void MapView::drawScaledMap() {
         worldY = pinchWorldY * factor;
         anchorX = static_cast<float>(pinchX);
         anchorY = static_cast<float>(pinchY);
-        view = scaledView(worldX, worldY, base, scale, anchorX, anchorY, width, height, bearingCos, bearingSin);
+        view = scaledView(worldX, worldY, base, scale * magnify, anchorX, anchorY, width, height, bearingCos, bearingSin);
     } else if (turn.active) {
         // Turning around the screen centre at the current zoom
         const float t = std::min(1.0f, static_cast<float>(start - turn.startMs) / TURN_ANIMATION_MS);
         const float eased = 1.0f - (1.0f - t) * (1.0f - t);
         const float radians = (turn.from + (turn.to - turn.from) * eased) * 0.017453292f;
-        view = scaledView(centerX, centerY, zoom, 1.0f, width / 2.0f, height / 2.0f, width, height, std::cos(radians), std::sin(radians));
+        view = scaledView(centerX, centerY, zoom, magnify, width / 2.0f, height / 2.0f, width, height, std::cos(radians), std::sin(radians));
     } else {
         const float t = std::min(1.0f, static_cast<float>(start - animation.startMs) / ZOOM_ANIMATION_MS);
         const float eased = 1.0f - (1.0f - t) * (1.0f - t);
@@ -767,7 +849,7 @@ void MapView::drawScaledMap() {
         worldY = animation.worldY;
         anchorX = animation.anchorX;
         anchorY = animation.anchorY;
-        view = scaledView(worldX, worldY, zoom, scale, anchorX, anchorY, width, height, bearingCos, bearingSin);
+        view = scaledView(worldX, worldY, zoom, scale * magnify, anchorX, anchorY, width, height, bearingCos, bearingSin);
     }
     worker.lock();
     const uint32_t locked = nowMs();
@@ -817,7 +899,7 @@ void MapView::render() {
         overlay.setBottomInset(screen == Screen::Download ? downloadView.bar.height : 0);
         if (screen == Screen::Map) {
             const double lat = worldYToLat(centerY, zoom);
-            overlay.drawScaleBar(canvas, metresPerPixel(lat, zoom), *palette);
+            overlay.drawScaleBar(canvas, metresPerPixel(lat, zoom) / magnify, *palette);
         }
         // The full attribution shows for a few seconds, then collapses into a mark that opens it again
         if (screen == Screen::Download) {
@@ -846,7 +928,7 @@ void MapView::render() {
     drawOverlays();
     const uint32_t presentStart = nowMs();
     probe.phase("display");
-    output.present(frame, 0, height);
+    presentFrame();
     probe.phase("after display");
     dirty = false;
     const uint32_t frameEnd = nowMs();
@@ -857,6 +939,13 @@ void MapView::render() {
     frameLockMs = 0;
     frameComposeMs = 0;
     noteViewComplete(start);
+}
+
+void MapView::presentFrame() {
+    output->present();
+    // The output can hand out another buffer for the next frame
+    frame = output->drawBuffer();
+    canvas.pixels = frame;
 }
 
 void MapView::endAnimations(uint32_t start) {
@@ -889,7 +978,7 @@ void MapView::drawAnimationFrame(uint32_t start) {
         overlay.setBottomInset(0);
     }
     overlay.drawAttributionMark(canvas, *palette);
-    output.present(frame, 0, height);
+    presentFrame();
     if (animation.active || turn.active) {
         if (animation.active && nowMs() - start > animation.slowestFrameMs) {
             animation.slowestFrameMs = nowMs() - start;
@@ -912,10 +1001,10 @@ void MapView::drawMapUi() {
         // The crosshair Enter picks places from: dark with a light rim, like the pointer
         const auto x = static_cast<float>(width / 2);
         const auto y = static_cast<float>(height / 2);
-        canvas.line(x - 7.0f, y, x + 7.0f, y, 3.0f, theme.panel);
-        canvas.line(x, y - 7.0f, x, y + 7.0f, 3.0f, theme.panel);
-        canvas.line(x - 6.0f, y, x + 6.0f, y, 1.5f, theme.text);
-        canvas.line(x, y - 6.0f, x, y + 6.0f, 1.5f, theme.text);
+        canvas.line(x - metrics::px(7.0f), y, x + metrics::px(7.0f), y, metrics::px(3.0f), theme.panel);
+        canvas.line(x, y - metrics::px(7.0f), x, y + metrics::px(7.0f), metrics::px(3.0f), theme.panel);
+        canvas.line(x - metrics::px(6.0f), y, x + metrics::px(6.0f), y, metrics::px(1.5f), theme.text);
+        canvas.line(x, y - metrics::px(6.0f), x, y + metrics::px(6.0f), metrics::px(1.5f), theme.text);
     }
     if (sheet.isOpen() && searchPinShown) {
         // The place of the chosen search result
@@ -924,8 +1013,8 @@ void MapView::drawMapUi() {
         worldToScreenOffset(lonToWorldX(searchPinLon, zoom) - centerX, latToWorldY(searchPinLat, zoom) - centerY, sx, sy);
         const auto px = static_cast<float>(sx + width / 2.0);
         const auto py = static_cast<float>(sy + height / 2.0);
-        canvas.fillCircle(px, py, 7.0f, theme.panel);
-        canvas.fillCircle(px, py, 5.0f, theme.danger);
+        canvas.fillCircle(px, py, metrics::px(7.0f), theme.panel);
+        canvas.fillCircle(px, py, metrics::px(5.0f), theme.danger);
     }
     if (sheet.isOpen()) {
         sheet.draw(canvas, sheetFont(), theme);
@@ -942,13 +1031,6 @@ void MapView::drawMapUi() {
 }
 
 void MapView::drawOverlays() {
-    if (menuOpen) {
-        if (mainMenuOpen()) {
-            menuGrid.draw(canvas, overlay.font(), theme);
-        } else {
-            menu.draw(canvas, overlay.font(), theme);
-        }
-    }
     if (dialog.isOpen()) {
         dialog.draw(canvas, overlay.font(), theme);
     }
@@ -970,14 +1052,14 @@ void MapView::drawOverlays() {
     if (static_cast<int32_t>(nowMs() - toastUntil) < 0) {
         overlay.drawToast(canvas, toastText, theme);
     }
-    if (cursorShown && input.hasPointer()) {
+    if (cursorShown && input->hasPointer()) {
         // An arrow pointer, dark with a light rim so it shows on any map and screen
         const auto x = static_cast<float>(cursorX);
         const auto y = static_cast<float>(cursorY);
-        canvas.line(x, y, x, y + 13.0f, 4.0f, theme.panel);
-        canvas.line(x, y, x + 9.0f, y + 9.0f, 4.0f, theme.panel);
-        canvas.line(x, y, x, y + 13.0f, 2.0f, theme.text);
-        canvas.line(x, y, x + 9.0f, y + 9.0f, 2.0f, theme.text);
+        canvas.line(x, y, x, y + metrics::px(13.0f), metrics::px(4.0f), theme.panel);
+        canvas.line(x, y, x + metrics::px(9.0f), y + metrics::px(9.0f), metrics::px(4.0f), theme.panel);
+        canvas.line(x, y, x, y + metrics::px(13.0f), metrics::px(2.0f), theme.text);
+        canvas.line(x, y, x + metrics::px(9.0f), y + metrics::px(9.0f), metrics::px(2.0f), theme.text);
     }
 }
 
@@ -1077,7 +1159,8 @@ void MapView::saveView() {
 void MapView::saveShot(const char* name) {
     char path[PATH_MAX_LENGTH];
     snprintf(path, sizeof(path), "%s/%s.bmp", rootPath, name);
-    auto save = [&] { return saveBmp(path, frame, width, height); };
+    const uint16_t* shown = output->shownBuffer();
+    auto save = [&] { return saveBmp(path, shown, width, height); };
     logInfo("Screenshot %s: %s", path, runOnCard(io, save) ? "saved" : "failed");
 }
 
@@ -1086,7 +1169,7 @@ void MapView::saveShot(const char* name) {
 
 void MapView::pollKeys(uint32_t now) {
     KeyEvent events[8];
-    const int count = input.readKeys(events, 8);
+    const int count = input->readKeys(events, 8);
     bool enterThisPoll = false;
     if (count > 0) {
         markInput(now);
@@ -1106,10 +1189,10 @@ void MapView::pollKeys(uint32_t now) {
         enterLong = true;
         longClick();
     }
-    if (input.takeDevicesChanged()) {
+    if (input->takeDevicesChanged()) {
         // The trackball was switched between keyboard and mouse mode
-        controls.setInputs({ input.hasKeyboard(), input.hasTouch(), input.hasPointer() });
-        metrics::setKeyboard(input.hasKeyboard());
+        controls.setInputs({ input->hasKeyboard(), input->hasTouch(), input->hasPointer() });
+        metrics::setKeyboard(input->hasKeyboard());
         cursorShown = false;
         pointerAcceleration.reset();
         // The download card's key hint comes or goes: laid out again so it does not overlap the buttons
@@ -1223,11 +1306,20 @@ void MapView::run() {
         const uint32_t now = nowMs();
         probe.heartbeat(now);
         probe.phase("keys");
-        pollKeys(now);
+        syncLvgl();
+        const bool lvglMenuInput = lvglMenu->isShown();
+        input->setUiActive(lvglMenuInput);
+        if (lvglMenuInput) {
+            pollLvglMenu();
+        } else {
+            pollKeys(now);
+        }
         const uint32_t afterKeys = nowMs();
         probe.phase("pointer");
-        handleMouse(now);
-        handleTouch(now);
+        if (!lvglMenuInput) {
+            handleMouse(now);
+            handleTouch(now);
+        }
         const uint32_t afterInput = nowMs();
         updateIdle(now);
         const uint32_t afterLocation = nowMs();

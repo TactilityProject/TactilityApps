@@ -4,7 +4,7 @@
 #include "../platform/Version.h"
 #include "BinFontText.h"
 #include "Debug.h"
-#include "DisplayOutput.h"
+#include "FrameOutput.h"
 #include "Downloader.h"
 #include "Haptic.h"
 #include "ElevationJob.h"
@@ -49,7 +49,6 @@
 #include "../ui/Settings.h"
 #include "../ui/GpxLayer.h"
 #include "../ui/Waypoints.h"
-#include "../ui/TileGrid.h"
 #include "../ui/Widgets.h"
 
 #include <app/event.h>
@@ -59,6 +58,8 @@
 #include <cstring>
 
 namespace maps {
+
+class LvglMenu;
 
 struct AffineScratch;
 
@@ -110,12 +111,20 @@ enum class MenuAction : uint16_t {
     DownloadDetails,
     RouteShow,
     RouteStop,
-    RouteClear
+    RouteClear,
+    /** The LVGL menu's Route button: a popup with the route's actions. */
+    RouteMenu
 };
 
 class MapView {
 public:
-    bool begin(Device* display, const char* root, const char* dataPath);
+    /** The output and the input are the caller's, and outlive the view. */
+    bool begin(FrameOutput& frameOutput, Input& inputSource, const char* root, const char* dataPath);
+    /**
+     * Where the map opens instead of the view it showed last: set before begin() (the command line's --lat, --lon,
+     * --zoom), marked with a pin. Without a position only the zoom changes; a negative zoom keeps the last one.
+     */
+    void setStartView(bool hasPosition, double lat, double lon, int startZoom);
     void run();
     void end();
 
@@ -134,7 +143,7 @@ private:
 
     /** What the main menu shows apart from the fixed labels, to tell whether it has to be built again. */
     struct MainMenuState {
-        char download[TileGrid::STATUS_LENGTH];
+        char download[28];
         /** 0: no route, 1: Show route, 2: Stop. */
         uint8_t route;
         bool locationOn;
@@ -145,6 +154,9 @@ private:
         }
     };
 
+    /** What the LVGL menu shows (LVGL output only). */
+    enum class LvglView : uint8_t { None, MainMenu, Popup, Page, About };
+
     enum class Popup : uint8_t {
         Main,
         DownloadChoice,
@@ -154,7 +166,9 @@ private:
         /** A GPX file: show or hide it, follow it. */
         GpxActions,
         /** Where a route starts when there is no GPS fix (M5c). */
-        RouteStart
+        RouteStart,
+        /** The route's actions (LVGL menu): show it, stop following it, clear it. */
+        RouteActions
     };
 
 
@@ -238,7 +252,7 @@ private:
     void drawCompass();
     void render();
     /** The steps of begin(). */
-    bool openDisplay(Device* display);
+    bool openDisplay();
     /** Settings, saved view, regions, fonts and the debug script, read on the I/O task. */
     void loadSavedState(const char* root, const char* dataPath);
     /** gpx/ at the top of the data volume (the SD card), where users drop their files. */
@@ -262,6 +276,8 @@ private:
     InputLayer inputLayer() const;
     /** The parts of a frame (render). */
     void endAnimations(uint32_t start);
+    /** Shows the frame, and takes the buffer for the next one. */
+    void presentFrame();
     /** While pinching, zooming or turning: the cached tiles scaled live, with the frame of the download screen. */
     void drawAnimationFrame(uint32_t start);
     /** On the map screen: compass, buttons, crosshair, search pin, sheet, route card, navigation bar, start picking. */
@@ -295,6 +311,13 @@ private:
     /** Gives the labels the fonts of the app where they opened, else the system's. */
     void applyLabelFonts();
     void applyLabelSettings();
+    /** Frees the POI icons resampled for the screen. */
+    void releaseLabelIcons();
+    /** Opens the label fonts as the UI's fonts when the frame is scaled up (see FrameOutput::isScaledUp); false otherwise. */
+    bool openFrameFonts(const char* root);
+    /** Whether the map can be drawn smaller and scaled up (Settings::renderScale). */
+    bool renderScaleAvailable() const { return output != nullptr && output->canScale(); }
+    int defaultRenderPercent() const { return output != nullptr ? output->defaultRenderPercent() : 100; }
     void drawStatus();
     /** Opens the details of the running download, from a tap on the progress pill or Menu, Download. */
     void openDownloadCard();
@@ -355,10 +378,12 @@ private:
     bool mainMenuOpen() const { return menuOpen && popup == Popup::Main; }
     /** Fills the grid from the current state (tiles, details, status strip), keeping the focus. */
     void buildMainMenu();
+    /** The main menu as LVGL tiles, from menuShown. */
+    void showLvglMainMenu();
+    void openRouteActions();
     /** While the grid is open: builds it again when what it shows has changed. */
     void refreshMainMenu();
     void readMainMenuState(MainMenuState& state);
-    void handleMainMenuEvent(const GridEvent& event);
     void chooseMenuAction(MenuAction action);
     /** Adds a waypoint at the map centre, from the first row of the waypoint list. */
     void addWaypointHere();
@@ -370,6 +395,16 @@ private:
     /** Opens a popup of kind with a title; rows are added to menu by the caller before layoutPopup(). */
     void beginPopup(Popup kind, const char* title);
     void layoutPopup();
+    /** The LVGL menu follows menuOpen, and while it is shown it has the input: its events come here. */
+    void pollLvglMenu();
+    /**
+     * Makes the LVGL menu show what the map's state says, one view at a time: the main menu or a popup while menuOpen,
+     * otherwise a list page or About. Nothing while a dialog, prompt or card is open: the map draws those.
+     */
+    void syncLvgl();
+    LvglView wantedLvglView();
+    void showLvglPage(ListView& list);
+    void showLvglAbout();
     /** Back one level from a list, the popup or About: Swipe right, < or Esc. */
     void goBack();
     void openRegions();
@@ -508,9 +543,17 @@ private:
     /** Sets a list's hint for the inputs this board has. */
     void setListHint(ListView& list, const char* keyHint, const char* touchHint);
 
-    DisplayOutput output;
+    FrameOutput* output = nullptr;
     IoTask io;
-    Input input;
+    Input* input = nullptr;
+    /** The menus as LVGL widgets (LVGL output only); null when the map draws them. */
+    LvglMenu* lvglMenu = nullptr;
+    /** What the LVGL menu shows, as syncLvgl() last made it. */
+    LvglView lvglView = LvglView::None;
+    /** The menu or popup was filled again: syncLvgl() shows it again. */
+    bool lvglDirty = false;
+    /** The shown page's content, to see when it was filled again. */
+    uint32_t lvglSignature = 0;
     /** The vibration motor, on boards that have one: a pulse before each turn, two when off the route or arrived. */
     Haptic haptic;
     /** The step whose turn was felt already (-2: none). */
@@ -614,9 +657,8 @@ private:
     /** The popup over the screen: the menu, its sub-menus, or the actions of a row in a list. */
     ListView menu;
     /** The main menu: open when menuOpen and popup is Main. */
-    TileGrid menuGrid;
     /** The action focused when the main menu was left, so it opens there again. */
-    uint16_t lastMenuFocus = TileGrid::NO_ACTION;
+    uint16_t lastMenuFocus = 0xFFFF;
     MainMenuState menuShown {};
     bool menuOpen = false;
     Popup popup = Popup::Main;
@@ -781,6 +823,12 @@ private:
     StallProbe probe;
     SavedView savedView;
     bool hasSavedView = false;
+    bool hasStartPosition = false;
+    double launchLat = 0.0;
+    double launchLon = 0.0;
+    int startZoom = -1;
+    /** The command line's position, marked with a pin for the whole session. */
+    bool launchPinShown = false;
     bool viewReady = false;
     LocationSource location;
     PositionTracker position;
@@ -795,6 +843,15 @@ private:
     float bearing = 0.0f;
     float bearingCos = 1.0f;
     float bearingSin = 0.0f;
+    /**
+     * Screen pixels per map pixel, from the display's density: tiles are drawn at 256 pixels as on the T-Deck (143 dpi)
+     * and shown magnified, so a dense screen shows the same map, as large, instead of more of it smaller. Text, icons
+     * and lines drawn over the map are sized by it too (ui()).
+     */
+    float magnify = 1.0f;
+    /** A size in pixels as on the T-Deck, for this screen. */
+    float ui(float pixels) const { return pixels * magnify; }
+    int ui(int pixels) const { return static_cast<int>(pixels * magnify + 0.5f); }
     /** Turning to a new bearing over TURN_ANIMATION_MS, drawn from cached tiles like the zoom animation. */
     struct TurnAnimation {
         bool active;
@@ -820,7 +877,7 @@ private:
     SmoothView smooth {};
     bool isSmoothView() const;
     /** Text can be typed: on a keyboard, or on the on-screen keyboard of a touch screen. */
-    bool canType() const { return input.hasKeyboard() || input.hasTouch(); }
+    bool canType() const { return input->hasKeyboard() || input->hasTouch(); }
     /** The on-screen keyboard shows while a text field is open on a board with a touch screen and no keyboard. */
     bool wantsTouchKeyboard() const;
     void syncTouchKeyboard();

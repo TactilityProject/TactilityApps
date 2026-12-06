@@ -5,14 +5,15 @@
 #include "../platform/Platform.h"
 #include "../render/TerrainOverlay.h"
 #include "../render/Trails.h"
+#include "../mvt/ByteInput.h"
 #include "../mvt/PlaceFinder.h"
 #include "../tiles/BrowsedMove.h"
 #include "../tiles/RegionCatalog.h"
 #include "../tiles/TileJson.h"
 
 #include <esp_heap_caps.h>
-#include <esp_http_client.h>
 #include <esp_timer.h>
+#include <http/client.h>
 #include <freertos/idf_additions.h>
 #include <tactility/device.h>
 #include <tactility/drivers/wifi.h>
@@ -55,13 +56,6 @@ constexpr TickType_t TERRAIN_POLL_TICKS = pdMS_TO_TICKS(500);
 constexpr uint32_t TRAILS_AFTER_BROWSE_MS = 4000;
 constexpr uint32_t TRAILS_RETRY_MS = 5 * 60 * 1000;
 constexpr uint32_t TRAILS_BLOCK_RETRY_MS = 60 * 1000;
-/**
- * A quiet trails query waits for its answer in steps of this length, looking for browsing in between. It is the
- * client's timeout from the start: esp-tls makes it the socket's receive timeout, the only one mbedTLS obeys (with
- * TLS 1.3 the server's session tickets make the socket readable, and mbedTLS then blocked in its read until the answer
- * came, 30-40 s, 23 Nov). The handshake goes on across such timeouts.
- */
-constexpr int TRAILS_STEP_MS = 1000;
 constexpr uint32_t TRAILS_GAP_MS = 10000;
 /** Browsed trails are asked for in blocks of this zoom level: 4 z12 tiles, about 20 km across in Central Europe. */
 constexpr int TRAIL_BLOCK_ZOOM = 11;
@@ -69,6 +63,12 @@ constexpr int TRAIL_BLOCK_ZOOM = 11;
 constexpr uint32_t BROWSE_FAILED_MS = 30000;
 /** PSRAM block the trail parsing wants free before it starts (else the map's tile cache gives some). */
 constexpr size_t TRAILS_PARSE_BLOCK = 512 * 1024;
+/** Parsing a trails answer pauses for a tick this often, so the core's idle task runs (task watchdog). */
+constexpr uint32_t TRAILS_PARSE_SLICE_MS = 100;
+/** While a trails answer is parsed, every this many bytes of it the largest free PSRAM block is checked... */
+constexpr size_t TRAILS_MEMORY_CHECK_BYTES = 64 * 1024;
+/** ...and the map's tile cache makes room when it is smaller than this (the lines double their arrays as they grow). */
+constexpr size_t TRAILS_PARSE_HEADROOM = 256 * 1024;
 /** The largest Overpass answer taken: a region's trails with their geometry, compressed. */
 constexpr size_t MAX_TRAILS_BYTES = 6 * 1024 * 1024;
 
@@ -80,6 +80,84 @@ constexpr size_t MAX_TRAILS_BYTES = 6 * 1024 * 1024;
 bool startNetworkTask(TaskFunction_t function, const char* name, uint32_t stack, void* context, TaskHandle_t* task) {
     return xTaskCreatePinnedToCoreWithCaps(function, name, stack, context, TASK_PRIORITY, task, Downloader::NETWORK_CORE, MALLOC_CAP_SPIRAM) == pdPASS;
 }
+
+/**
+ * The answer of an open request, read as it comes: the trails parser reads it straight from the connection, so the
+ * answer (up to MAX_TRAILS_BYTES) is never held whole. The first bytes are read ahead, so gzip can be told from JSON.
+ */
+class HttpBodyInput final : public ByteInput {
+public:
+    HttpBodyInput(HttpClient* client, size_t maxBytes) : client(client), maxBytes(maxBytes) {}
+
+    /** Reads the first bytes: whether the answer is gzip. False also for an empty or broken answer (failed() tells). */
+    bool startsWithGzip() {
+        fill();
+        return aheadSize >= 2 && ahead[0] == 0x1F && ahead[1] == 0x8B;
+    }
+
+    int read(uint8_t* buffer, size_t size) override {
+        if (aheadPosition < aheadSize) {
+            const size_t count = std::min(size, aheadSize - aheadPosition);
+            memcpy(buffer, ahead + aheadPosition, count);
+            aheadPosition += count;
+            return static_cast<int>(count);
+        }
+        if (error || ended) {
+            return error ? -1 : 0;
+        }
+        const int got = http_client_read(client, buffer, size);
+        return account(got);
+    }
+
+    /** Back to the first byte while only the bytes read ahead were taken (InflateReader rewinds before it starts). */
+    bool rewind() override {
+        if (total > aheadSize) {
+            return false;
+        }
+        aheadPosition = 0;
+        return true;
+    }
+
+    bool failed() const { return error; }
+    bool cancelled() const { return wasCancelled; }
+    bool tooLarge() const { return overflow; }
+    size_t received() const { return total; }
+
+private:
+    void fill() {
+        if (aheadSize == 0 && !error && !ended) {
+            aheadSize = static_cast<size_t>(std::max(0, account(http_client_read(client, ahead, sizeof(ahead)))));
+        }
+    }
+
+    int account(int got) {
+        if (got == 0) {
+            ended = true;
+        } else if (got < 0) {
+            error = true;
+            wasCancelled = http_client_get_failure(client) == HTTP_CLIENT_FAILURE_CANCELLED;
+        } else {
+            total += static_cast<size_t>(got);
+            if (total > maxBytes) {
+                error = true;
+                overflow = true;
+                return -1;
+            }
+        }
+        return got;
+    }
+
+    HttpClient* client;
+    size_t maxBytes;
+    size_t total = 0;
+    uint8_t ahead[64] {};
+    size_t aheadSize = 0;
+    size_t aheadPosition = 0;
+    bool ended = false;
+    bool error = false;
+    bool wasCancelled = false;
+    bool overflow = false;
+};
 
 void endNetworkTask(TaskHandle_t task) {
     // It signalled before suspending itself, wait until it got there
@@ -113,80 +191,45 @@ bool wifiConnected() {
 /** Larger responses are refused, no real tile comes close. */
 constexpr size_t MAX_TILE_BYTES = 4 * 1024 * 1024;
 
-/**
- * When the last connection was established (TCP and TLS done), in ms since boot, for the timing log. 32 bits:
- * 64-bit atomics are not exported to apps on the ESP32-S3.
- */
-std::atomic<uint32_t> connectedAtMs = 0;
-
 uint32_t msSince(int64_t startUs, int64_t endUs) {
     return static_cast<uint32_t>((endUs - startUs) / 1000);
 }
 
-/** TLS connections opened in this app session and the time they took, for the log. */
-std::atomic<uint32_t> handshakeCount = 0;
-std::atomic<uint32_t> handshakeTotalMs = 0;
+/** Requests sent in this app session and the time until their answers began, for the log. */
+std::atomic<uint32_t> requestCount = 0;
+std::atomic<uint32_t> requestTotalMs = 0;
+
+/** Read from the client into the body in pieces of this size, on the stack of the task that downloads. */
+constexpr size_t READ_PIECE_BYTES = 1024;
 
 } // namespace
 
 std::atomic<int> Downloader::handshakes = 0;
 
-esp_err_t Downloader::onHttpEvent(esp_http_client_event_t* event) {
-    auto* connection = static_cast<Connection*>(event->user_data);
-    if (event->event_id == HTTP_EVENT_ON_CONNECTED) {
-        connectedAtMs = static_cast<uint32_t>(esp_timer_get_time() / 1000);
-        if (connection != nullptr) {
-            connection->connectMs = connectedAtMs - connection->requestStartMs;
-            connection->connected = true;
-            if (connection->owner != nullptr) {
-                connection->owner->endHandshake(*connection);
-            }
-            if (connection->shortReadMs > 0) {
-                esp_http_client_set_timeout_ms(event->client, connection->shortReadMs);
-            }
-        }
+const char* Downloader::resultName(HttpResult result) {
+    switch (result) {
+        case HttpResult::Ok:
+            return "ok";
+        case HttpResult::NoConnection:
+            return "no connection";
+        case HttpResult::Cancelled:
+            return "cancelled";
+        case HttpResult::Failed:
+            break;
     }
-    if (event->event_id == HTTP_EVENT_DISCONNECTED && connection != nullptr) {
-        connection->connected = false;
-    }
-    ChunkedBody* body = connection != nullptr ? connection->body : nullptr;
-    // Low-zoom tiles are up to about 1.2 MB, kept in 64 KB pieces: late in a session PSRAM has the room, but not in
-    // one block
-    if (event->event_id == HTTP_EVENT_ON_DATA && body != nullptr) {
-        const size_t total = body->size() + static_cast<size_t>(event->data_len);
-        if (total > (connection->maxBytes != 0 ? connection->maxBytes : MAX_TILE_BYTES)) {
-            body->fail();
-        } else {
-            Downloader* owner = connection->owner;
-            if (!body->failed() && !body->ensure(total) && owner != nullptr && owner->memoryRelief != nullptr) {
-                // No room even for a piece: the map gives some of its tile cache for it
-                owner->memoryRelief(owner->memoryReliefContext, ChunkedBody::CHUNK_BYTES);
-            }
-            body->putBytes(event->data, static_cast<size_t>(event->data_len));
-        }
-    }
-    return ESP_OK;
+    return "failed";
 }
 
-void* Downloader::createClient(Connection* connection) {
-    esp_http_client_config_t config = {};
-    config.url = TILEJSON_URL;
-    config.user_agent = USER_AGENT;
-    config.timeout_ms = HTTP_TIMEOUT_MS;
-    config.keep_alive_enable = true;
-    config.cert_pem = ROOT_CERTIFICATES;
-    config.cert_len = sizeof(ROOT_CERTIFICATES);
-    config.event_handler = onHttpEvent;
-    config.user_data = connection;
-    config.buffer_size = 4096;
-    esp_http_client_handle_t client = esp_http_client_init(&config);
-    if (client != nullptr) {
-        // Tiles are stored as the server compressed them
-        esp_http_client_set_header(client, "Accept-Encoding", "gzip");
+HttpClient* Downloader::createClient(const char* certificates, uint32_t timeoutMs) {
+    HttpClient* client = http_client_alloc();
+    if (client == nullptr) {
+        return nullptr;
     }
-    if (connection != nullptr) {
-        connection->connected = false;
-    }
+    http_client_set_certificate(client, certificates);
+    http_client_set_timeout(client, timeoutMs);
+    http_client_set_header(client, "User-Agent", USER_AGENT);
+    // Tiles are stored as the server compressed them
+    http_client_set_header(client, "Accept-Encoding", "gzip");
     return client;
 }
 
@@ -210,29 +253,105 @@ void Downloader::endHandshake(Connection& connection) {
     }
 }
 
-esp_err_t Downloader::perform(Connection& connection) {
-    auto* client = static_cast<esp_http_client_handle_t>(connection.client);
+Downloader::HttpResult Downloader::openRequest(Connection& connection, const char* method, const char* url, int& status, bool& transferLocked,
+    const void* body, size_t bodySize) {
+    auto* client = static_cast<HttpClient*>(connection.client);
+    status = 0;
     // One HTTPS transfer at a time (tiles, browsing, heights): two at once found no internal RAM for the AES buffers
     // on the T-Deck and both broke off ("esp-aes: Failed to allocate memory"). Not taken in time: go on without it.
-    const bool transferLocked = xSemaphoreTake(transferLock, pdMS_TO_TICKS(HTTP_TIMEOUT_MS)) == pdTRUE;
-    const bool wasConnected = connection.connected;
-    if (!wasConnected) {
-        beginHandshake(connection);
+    transferLocked = xSemaphoreTake(transferLock, pdMS_TO_TICKS(HTTP_TIMEOUT_MS)) == pdTRUE;
+    setActive(client, true);
+    if (stopRequested) {
+        // The app is closing: no new request (one that started is cancelled by stop())
+        http_client_cancel(client);
     }
-    connection.requestStartMs = static_cast<uint32_t>(esp_timer_get_time() / 1000);
-    connection.connectMs = 0;
-    const esp_err_t result = esp_http_client_perform(client);
+    // Every request opens its own connection (the client sends "Connection: close")
+    beginHandshake(connection);
+    connection.requestStartMs = nowMs();
+    const error_t sent = http_client_send(client, method, url, body, bodySize);
+    connection.connectMs = nowMs() - connection.requestStartMs;
     endHandshake(connection);
+    if (sent != ERROR_NONE) {
+        const HttpClientFailure failure = http_client_get_failure(client);
+        return failure == HTTP_CLIENT_FAILURE_CANCELLED                                                     ? HttpResult::Cancelled :
+               failure == HTTP_CLIENT_FAILURE_CONNECT || failure == HTTP_CLIENT_FAILURE_CERTIFICATE ? HttpResult::NoConnection :
+                                                                                                      HttpResult::Failed;
+    }
+    status = http_client_get_status_code(client);
+    return HttpResult::Ok;
+}
+
+void Downloader::setActive(HttpClient* client, bool active) {
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    for (HttpClient*& slot : activeClients) {
+        if (active ? slot == nullptr : slot == client) {
+            slot = active ? client : nullptr;
+            break;
+        }
+    }
+    xSemaphoreGive(mutex);
+}
+
+void Downloader::closeRequest(Connection& connection, const char* method, HttpResult result, bool transferLocked) {
+    setActive(static_cast<HttpClient*>(connection.client), false);
+    http_client_close(static_cast<HttpClient*>(connection.client));
+    connection.connected = false;
     if (transferLocked) {
         xSemaphoreGive(transferLock);
     }
-    if (connection.connectMs > 0) {
-        const uint32_t count = ++handshakeCount;
-        const uint32_t total = handshakeTotalMs += connection.connectMs;
-        logInfo("TLS: [%d] new connection in %u ms (session: %u connections, %u ms)", connection.index,
-            static_cast<unsigned>(connection.connectMs), static_cast<unsigned>(count), static_cast<unsigned>(total));
+    const uint32_t count = ++requestCount;
+    const uint32_t total = requestTotalMs += connection.connectMs;
+    if (timing || result != HttpResult::Ok) {
+        logInfo("HTTP: [%d] %s answer began after %u ms (%s; session: %u requests, %u ms)", connection.index, method,
+            static_cast<unsigned>(connection.connectMs), resultName(result), static_cast<unsigned>(count), static_cast<unsigned>(total));
     }
+}
+
+Downloader::HttpResult Downloader::perform(Connection& connection, const char* method, const char* url, int& status, const void* body,
+    size_t bodySize) {
+    auto* client = static_cast<HttpClient*>(connection.client);
+    bool transferLocked = false;
+    HttpResult result = openRequest(connection, method, url, status, transferLocked, body, bodySize);
+    if (result == HttpResult::Ok) {
+        ChunkedBody* answer = connection.body;
+        const size_t maxBytes = connection.maxBytes != 0 ? connection.maxBytes : MAX_TILE_BYTES;
+        uint8_t piece[READ_PIECE_BYTES];
+        while (true) {
+            const int read = http_client_read(client, piece, sizeof(piece));
+            if (read == 0) {
+                break;
+            }
+            if (read < 0) {
+                result = http_client_get_failure(client) == HTTP_CLIENT_FAILURE_CANCELLED ? HttpResult::Cancelled : HttpResult::Failed;
+                break;
+            }
+            if (answer == nullptr) {
+                continue;
+            }
+            // Low-zoom tiles are up to about 1.2 MB, kept in 64 KB pieces: late in a session PSRAM has the room, but
+            // not in one block
+            const size_t total = answer->size() + static_cast<size_t>(read);
+            if (total > maxBytes) {
+                answer->fail();
+                break;
+            }
+            if (!answer->failed() && !answer->ensure(total) && memoryRelief != nullptr) {
+                // No room even for a piece: the map gives some of its tile cache for it
+                memoryRelief(memoryReliefContext, ChunkedBody::CHUNK_BYTES);
+            }
+            answer->putBytes(piece, static_cast<size_t>(read));
+        }
+    }
+    closeRequest(connection, method, result, transferLocked);
     return result;
+}
+
+void Downloader::cancelWaitingQuery(bool onlyQuiet) {
+    xSemaphoreTake(mutex, portMAX_DELAY);
+    if (waitingQuery != nullptr && (waitingQueryQuiet || !onlyQuiet)) {
+        http_client_cancel(waitingQuery);
+    }
+    xSemaphoreGive(mutex);
 }
 
 void Downloader::takeClient(Connection& connection) {
@@ -247,16 +366,15 @@ void Downloader::takeClient(Connection& connection) {
         connection.connected = true;
     }
     xSemaphoreGive(mutex);
-    if (connection.client != nullptr) {
-        esp_http_client_set_user_data(static_cast<esp_http_client_handle_t>(connection.client), &connection);
-    } else {
-        connection.client = createClient(&connection);
+    if (connection.client == nullptr) {
+        connection.client = createClient(ROOT_CERTIFICATES, HTTP_TIMEOUT_MS);
+        connection.connected = false;
     }
 }
 
 void Downloader::dropClient(Connection& connection) {
     if (connection.client != nullptr) {
-        esp_http_client_cleanup(static_cast<esp_http_client_handle_t>(connection.client));
+        http_client_free(static_cast<HttpClient*>(connection.client));
         connection.client = nullptr;
     }
     connection.connected = false;
@@ -270,7 +388,6 @@ void Downloader::giveClient(Connection& connection) {
         dropClient(connection);
         return;
     }
-    esp_http_client_set_user_data(static_cast<esp_http_client_handle_t>(connection.client), nullptr);
     xSemaphoreTake(mutex, portMAX_DELAY);
     void* surplus = nullptr;
     if (idleCount < IDLE_CLIENTS) {
@@ -280,7 +397,7 @@ void Downloader::giveClient(Connection& connection) {
     }
     xSemaphoreGive(mutex);
     if (surplus != nullptr) {
-        esp_http_client_cleanup(static_cast<esp_http_client_handle_t>(surplus));
+        http_client_free(static_cast<HttpClient*>(surplus));
     }
     connection.client = nullptr;
     connection.connected = false;
@@ -302,7 +419,7 @@ void Downloader::closeIdleClients(uint32_t maxIdleMs) {
     idleCount = kept;
     xSemaphoreGive(mutex);
     for (int i = 0; i < closingCount; i++) {
-        esp_http_client_cleanup(static_cast<esp_http_client_handle_t>(closing[i]));
+        http_client_free(static_cast<HttpClient*>(closing[i]));
     }
     if (closingCount > 0) {
         logInfo("TLS: closed %d idle connection(s)", closingCount);
@@ -559,9 +676,23 @@ bool Downloader::start(const char* root, TileStore* tileStore, IoTask* ioTask) {
 }
 
 void Downloader::stop() {
+    if (mutex != nullptr) {
+        // Every running request fails at its next step (the HTTP client cannot break off a read that waits for the
+        // server: that one returns when data comes or its timeout passes)
+        stopRequested = true;
+        cancelRequested = true;
+        xSemaphoreTake(mutex, portMAX_DELAY);
+        for (HttpClient* client : activeClients) {
+            if (client != nullptr) {
+                http_client_cancel(client);
+            }
+        }
+        xSemaphoreGive(mutex);
+    }
     if (controlTask != nullptr) {
         stopRequested = true;
         cancelRequested = true;
+        cancelWaitingQuery(false);
         xSemaphoreGive(wake);
         xSemaphoreTake(stopped, portMAX_DELAY);
         endNetworkTask(controlTask);
@@ -586,6 +717,13 @@ void Downloader::stop() {
     }
 }
 
+void Downloader::cancel() {
+    cancelRequested = true;
+    if (mutex != nullptr) {
+        cancelWaitingQuery(false);
+    }
+}
+
 bool Downloader::queue(Job next, const char* region) {
     xSemaphoreTake(mutex, portMAX_DELAY);
     job = next;
@@ -594,6 +732,7 @@ bool Downloader::queue(Job next, const char* region) {
     // A running download is paused, it continues from its meta.json later
     if (busy) {
         cancelRequested = true;
+        cancelWaitingQuery(false);
     }
     busy = true;
     xSemaphoreGive(wake);
@@ -890,49 +1029,40 @@ void Downloader::controlLoop() {
 bool Downloader::fetchTileJson(Connection& connection) {
     if (timing) {
         // Plain HTTP first: name lookup and TCP without TLS. The HTTPS request after it then finds the name cached.
-        esp_http_client_config_t config = {};
-        config.url = "http://tiles.openfreemap.org/planet";
-        config.user_agent = USER_AGENT;
-        config.timeout_ms = HTTP_TIMEOUT_MS;
-        config.event_handler = onHttpEvent;
-        esp_http_client_handle_t plain = esp_http_client_init(&config);
+        HttpClient* plain = http_client_alloc();
         if (plain != nullptr) {
+            http_client_set_timeout(plain, HTTP_TIMEOUT_MS);
+            http_client_set_header(plain, "User-Agent", USER_AGENT);
             const int64_t startUs = esp_timer_get_time();
-            connectedAtMs = 0;
-            const esp_err_t opened = esp_http_client_open(plain, 0);
-            const int64_t openedUs = esp_timer_get_time();
-            const int64_t headers = opened == ESP_OK ? esp_http_client_fetch_headers(plain) : -1;
+            const error_t opened = http_client_open(plain, "http://tiles.openfreemap.org/planet");
             const int64_t headersUs = esp_timer_get_time();
-            logInfo("Timing http: start t=%u ms, connected +%u ms (DNS and TCP), open +%u, headers +%u (%d, HTTP %d)",
-                static_cast<unsigned>(startUs / 1000), connectedAtMs > 0 ? connectedAtMs - static_cast<uint32_t>(startUs / 1000) : 0, msSince(startUs, openedUs),
-                msSince(startUs, headersUs), static_cast<int>(headers), esp_http_client_get_status_code(plain));
-            esp_http_client_close(plain);
-            esp_http_client_cleanup(plain);
+            logInfo("Timing http: start t=%u ms, headers +%u ms (DNS, TCP and the answer; %s, HTTP %d)", static_cast<unsigned>(startUs / 1000),
+                msSince(startUs, headersUs), opened == ERROR_NONE ? "ok" : "failed", http_client_get_status_code(plain));
+            http_client_free(plain);
         }
     }
     // Through a pooled keep-alive connection, which the tile requests after it then reuse
     takeClient(connection);
-    auto* client = static_cast<esp_http_client_handle_t>(connection.client);
+    auto* client = static_cast<HttpClient*>(connection.client);
     if (client == nullptr || connection.body == nullptr) {
         return false;
     }
     // The TileJSON is read as plain text
-    esp_http_client_delete_header(client, "Accept-Encoding");
-    esp_http_client_set_url(client, TILEJSON_URL);
+    http_client_set_header(client, "Accept-Encoding", "identity");
     connection.body->clear();
     const int64_t startUs = esp_timer_get_time();
-    const esp_err_t result = perform(connection);
+    int status = 0;
+    const HttpResult result = perform(connection, "GET", TILEJSON_URL, status);
     const int64_t doneUs = esp_timer_get_time();
-    esp_http_client_set_header(client, "Accept-Encoding", "gzip");
-    const int status = esp_http_client_get_status_code(client);
+    http_client_set_header(client, "Accept-Encoding", "gzip");
     ChunkedBody& text = *connection.body;
     bool ok = false;
-    if (result != ESP_OK || status != 200 || text.failed()) {
-        logError("TileJSON request failed: %s, HTTP %d", esp_err_to_name(result), status);
+    if (result != HttpResult::Ok || status != 200 || text.failed()) {
+        logError("TileJSON request failed: %s, HTTP %d", resultName(result), status);
         dropClient(connection);
     } else {
         if (timing) {
-            logInfo("Timing https: start t=%u ms, connect %u ms (DNS, TCP, TLS), whole request %u ms (%u bytes)",
+            logInfo("Timing https: start t=%u ms, answer began after %u ms (DNS, TCP, TLS), whole request %u ms (%u bytes)",
                 static_cast<unsigned>(startUs / 1000), static_cast<unsigned>(connection.connectMs), msSince(startUs, doneUs),
                 static_cast<unsigned>(text.size()));
         }
@@ -1033,16 +1163,13 @@ bool Downloader::downloadTile(Connection& connection, const char* region, const 
         return false;
     }
     connection.body->clear();
-    auto* client = static_cast<esp_http_client_handle_t>(connection.client);
-    esp_http_client_set_url(client, url);
-    const esp_err_t result = perform(connection);
-    status = esp_http_client_get_status_code(client);
+    const HttpResult result = perform(connection, "GET", url, status);
     const size_t size = connection.body->size();
-    if (result != ESP_OK || connection.body->failed() || size > MAX_TILE_BYTES || (status != 200 && status != 204 && status != 404)) {
+    if (result != HttpResult::Ok || connection.body->failed() || size > MAX_TILE_BYTES || (status != 200 && status != 204 && status != 404)) {
         if (connection.body->failed()) {
             logError("Tile %d/%d/%d: no memory for %u bytes", tile.z, tile.x, tile.y, static_cast<unsigned>(size));
         } else if (!waitForIdle) {
-            logError("Tile %d/%d/%d: %s after %u bytes", tile.z, tile.x, tile.y, esp_err_to_name(result), static_cast<unsigned>(size));
+            logError("Tile %d/%d/%d: %s after %u bytes", tile.z, tile.x, tile.y, resultName(result), static_cast<unsigned>(size));
         }
         connection.body->trim();
         return false;
@@ -1249,7 +1376,6 @@ void Downloader::runDownload() {
     connections[0].owner = this;
     connections[0].index = 0;
     connections[0].body = &bodies[0];
-    connections[0].shortReadMs = 0;
     const bool tileJson = ensureTileJson(connections[0]);
     giveClient(connections[0]);
     bodies[0].release();
@@ -1578,88 +1704,12 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
     logMemory("trails start");
     const uint32_t start = nowMs();
     Connection& connection = connections[0];
-    connection = { this, 0, nullptr, &bodies[0], 0, nullptr, "" };
-    connection.maxBytes = MAX_TRAILS_BYTES;
-    // The server takes 30-40 s to answer even a small box (23 Nov), all that time one HTTPS transfer: a quiet query
-    // reads in short steps (TRAILS_STEP_MS) and gives the connection to browsing the moment a tile is wanted
-    connection.shortReadMs = quiet ? TRAILS_STEP_MS : 0;
-    esp_http_client_config_t config = {};
-    config.url = OVERPASS_URL;
-    config.user_agent = USER_AGENT;
-    config.timeout_ms = quiet ? TRAILS_STEP_MS : OVERPASS_TIMEOUT_MS;
-    config.method = HTTP_METHOD_POST;
-    config.cert_pem = ROOT_CERTIFICATES;
-    config.cert_len = sizeof(ROOT_CERTIFICATES);
-    config.event_handler = onHttpEvent;
-    config.user_data = &connection;
-    config.buffer_size = 4096;
-    connection.client = esp_http_client_init(&config);
-    bool fetched = false;
-    bool noTls = false;
-    int status = 0;
-    if (connection.client != nullptr) {
-        auto* client = static_cast<esp_http_client_handle_t>(connection.client);
-        esp_http_client_set_header(client, "Content-Type", "application/x-www-form-urlencoded");
-        esp_http_client_set_header(client, "Accept-Encoding", "gzip");
-        esp_http_client_set_post_field(client, post, static_cast<int>(strlen(post)));
-        // One query at a time; when the server is busy (429, 504) it is asked again after 30 s, twice at most. Quiet
-        // runs ask once: the next idle-time try comes TRAILS_RETRY_MS later.
-        const int attempts = quiet ? 1 : 3;
-        for (int attempt = 1; attempt <= attempts && !fetched && !cancelRequested && !stopRequested; attempt++) {
-            connection.body->clear();
-            const uint32_t asked = nowMs();
-            esp_err_t result = ESP_FAIL;
-            int steps = 0;
-            while ((result = perform(connection)) == ESP_ERR_HTTP_EAGAIN) {
-                steps++;
-                if (quiet && (browsing || browseCount > 0)) {
-                    trailsYielded = true;
-                    break;
-                }
-                if (cancelRequested || stopRequested || nowMs() - asked >= static_cast<uint32_t>(OVERPASS_TIMEOUT_MS)) {
-                    break;
-                }
-            }
-            if (quiet) {
-                logInfo("Trails for %s: %d waiting steps, %s", regionName, steps, esp_err_to_name(result));
-            }
-            if (trailsYielded) {
-                logInfo("Trails for %s: gave way to browsing after %u ms", regionName, static_cast<unsigned>(nowMs() - asked));
-                break;
-            }
-            status = esp_http_client_get_status_code(client);
-            fetched = result == ESP_OK && status == 200 && !connection.body->failed();
-            if (!fetched && result == ESP_ERR_HTTP_CONNECT && !connection.connected) {
-                // No secure connection at all (the firmware's TLS): trying again would only fail again
-                noTls = true;
-                logError("Trails: no TLS connection to %s (it needs TLS 1.3)", OVERPASS_URL);
-                break;
-            }
-            if (!fetched) {
-                logError("Trails for %s: HTTP %d (%s), attempt %d%s", regionName, status, esp_err_to_name(result), attempt,
-                    connection.body->failed() ? ", answer too large" : "");
-                const uint32_t waitMs = overpassBusy(status) ? OVERPASS_BUSY_WAIT_MS : 5000;
-                for (uint32_t waited = 0; attempt < attempts && waited < waitMs && !cancelRequested && !stopRequested; waited += 100) {
-                    vTaskDelay(pdMS_TO_TICKS(100));
-                }
-            }
-        }
-    }
-    trailsStatus = status;
-    if (noTls) {
-        trailsNoTls = true;
-    }
-    largeFree(post);
-    dropClient(connection);
-    trailsQueryMs = nowMs();
-    // The short read steps are this query's only: downloads and updates use connections[0] next
-    connection.shortReadMs = 0;
-    const size_t received = connection.body->size();
-    logInfo("Trails for %s: %u bytes in %u ms (HTTP %d)", regionName, static_cast<unsigned>(received), static_cast<unsigned>(nowMs() - start), status);
-    // The answer, gzip or plain JSON, read in pieces into the parser; the lines collected per z12 tile. The tiler grows
-    // to a few hundred KB (two of them at once while an array doubles): the map's tile cache makes room first when
-    // PSRAM has no such block (a browsed block failed on 23 Nov with 250 KB the largest)
-    if (fetched && memoryRelief != nullptr && heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < TRAILS_PARSE_BLOCK) {
+    // No body: the answer goes into the parser as it comes (HttpBodyInput), it is never held whole
+    connection = { this, 0, nullptr, nullptr, 0, nullptr, "" };
+    // The parser and the tiler first: the tiler grows to a few hundred KB (two of them at once while an array doubles),
+    // the map's tile cache makes room when PSRAM has no such block (a browsed block failed on 23 Nov with 250 KB the
+    // largest)
+    if (memoryRelief != nullptr && heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < TRAILS_PARSE_BLOCK) {
         memoryRelief(memoryReliefContext, TRAILS_PARSE_BLOCK);
     }
     void* tilerPlace = largeAlloc(sizeof(TrailTiler));
@@ -1669,8 +1719,131 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
     TrailTiler* tiler = tilerPlace != nullptr ? new (tilerPlace) TrailTiler() : nullptr;
     TrailParser* parser = parserPlace != nullptr ? new (parserPlace) TrailParser() : nullptr;
     InflateReader* inflater = inflaterPlace != nullptr ? new (inflaterPlace) InflateReader() : nullptr;
-    bool ok = fetched && tiler != nullptr && parser != nullptr && inflater != nullptr && piece != nullptr && tiler->begin(box) &&
-        parser->begin(tiler);
+    const bool ready = tiler != nullptr && parser != nullptr && inflater != nullptr && piece != nullptr && inflater->init();
+    // The server takes 30-40 s to answer even a small box (23 Nov), all that time one HTTPS transfer: a new browsed tile
+    // cancels a quiet query (cancelWaitingQuery), so the connection goes to browsing at once
+    connection.client = ready ? createClient(ROOT_CERTIFICATES, OVERPASS_TIMEOUT_MS) : nullptr;
+    bool fetched = false;
+    bool parsed = false;
+    bool noTls = false;
+    bool tooLarge = false;
+    int status = 0;
+    size_t received = 0;
+    if (connection.client != nullptr) {
+        auto* client = static_cast<HttpClient*>(connection.client);
+        http_client_set_header(client, "Content-Type", "application/x-www-form-urlencoded");
+        xSemaphoreTake(mutex, portMAX_DELAY);
+        waitingQuery = client;
+        waitingQueryQuiet = quiet;
+        xSemaphoreGive(mutex);
+        // One query at a time; when the server is busy (429, 504) it is asked again after 30 s, twice at most. Quiet
+        // runs ask once: the next idle-time try comes TRAILS_RETRY_MS later.
+        const int attempts = quiet ? 1 : 3;
+        for (int attempt = 1; attempt <= attempts && !fetched && !cancelRequested && !stopRequested; attempt++) {
+            const uint32_t asked = nowMs();
+            bool transferLocked = false;
+            HttpResult result = openRequest(connection, "POST", OVERPASS_URL, status, transferLocked, post, strlen(post));
+            bool cancelled = result == HttpResult::Cancelled;
+            if (result == HttpResult::Ok && status == 200) {
+                // Read and parsed as it comes, gzip or plain JSON; the lines collected per z12 tile
+                if (!quiet) {
+                    setStatus(State::Downloading, "Receiving the trails");
+                }
+                HttpBodyInput input(client, MAX_TRAILS_BYTES);
+                bool ok = tiler->begin(box) && parser->begin(tiler);
+                const bool gzip = ok && input.startsWithGzip();
+                if (gzip) {
+                    ok = inflater->begin(&input);
+                }
+                uint32_t lastPause = nowMs();
+                size_t sinceCheck = 0;
+                while (ok) {
+                    const int got = gzip ? static_cast<int>(inflater->read(piece, 4096)) : input.read(piece, 4096);
+                    if (got <= 0) {
+                        break;
+                    }
+                    ok = parser->feed(piece, static_cast<size_t>(got)) && !stopRequested && !cancelRequested;
+                    // A large answer arrives faster than it parses: inflating and parsing would hold this core for
+                    // seconds (the task watchdog saw IDLE1 starve, 5 Dec), so the core's other tasks get a tick
+                    if (nowMs() - lastPause >= TRAILS_PARSE_SLICE_MS) {
+                        vTaskDelay(1);
+                        lastPause = nowMs();
+                    }
+                    // The lines grow to several hundred KB in a dense area (531 KB for a browsed block, 5 Dec): the map
+                    // gives tile cache slots while there is room left, not only once before the answer
+                    sinceCheck += static_cast<size_t>(got);
+                    if (sinceCheck >= TRAILS_MEMORY_CHECK_BYTES && memoryRelief != nullptr) {
+                        sinceCheck = 0;
+                        if (heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < TRAILS_PARSE_HEADROOM) {
+                            memoryRelief(memoryReliefContext, TRAILS_PARSE_HEADROOM);
+                        }
+                    }
+                }
+                received = input.received();
+                cancelled = input.cancelled();
+                tooLarge = input.tooLarge();
+                fetched = ok && !input.failed();
+                const bool finished = fetched && parser->finish();
+                parsed = finished && !tiler->failed();
+                if (!input.failed() && !parsed) {
+                    // The answer came whole but did not parse, or there was no memory for its lines: asking again
+                    // would end the same way
+                    fetched = true;
+                }
+                logInfo("Trails for %s: %d routes, %d lines, %d points, %d tiles, %u KB held%s", regionName, parser->routeCount(),
+                    parser->lineCount(), parser->pointCount(), tiler->tileCount(), static_cast<unsigned>(tiler->memoryBytes() / 1024),
+                    parsed ? "" : (tiler->failed() ? " - no memory for the lines" : (input.failed() ? " - the answer broke off" : " - the answer did not parse")));
+                if (!parsed) {
+                    logMemory("trails parse failed");
+                }
+                if (input.failed()) {
+                    result = cancelled ? HttpResult::Cancelled : HttpResult::Failed;
+                }
+            }
+            closeRequest(connection, "POST", result, transferLocked);
+            if (cancelled && quiet && (browsing || browseCount > 0)) {
+                trailsYielded = true;
+                logInfo("Trails for %s: gave way to browsing after %u ms", regionName, static_cast<unsigned>(nowMs() - asked));
+                break;
+            }
+            if (result == HttpResult::NoConnection) {
+                // No secure connection at all (the firmware's TLS): trying again would only fail again
+                noTls = true;
+                logError("Trails: no TLS connection to %s (it needs TLS 1.3)", OVERPASS_URL);
+                break;
+            }
+            if (!fetched) {
+                // An answer with another status (502: the server is busy) is no transfer failure: only the status then
+                if (result == HttpResult::Ok) {
+                    logError("Trails for %s: HTTP %d, attempt %d%s", regionName, status, attempt, tooLarge ? ", answer too large" : "");
+                } else {
+                    logError("Trails for %s: HTTP %d (%s), attempt %d%s", regionName, status, resultName(result), attempt,
+                        tooLarge ? ", answer too large" : "");
+                }
+                if (tooLarge) {
+                    break;
+                }
+                const uint32_t waitMs = overpassBusy(status) ? OVERPASS_BUSY_WAIT_MS : 5000;
+                for (uint32_t waited = 0; attempt < attempts && waited < waitMs && !cancelRequested && !stopRequested; waited += 100) {
+                    vTaskDelay(pdMS_TO_TICKS(100));
+                }
+            }
+        }
+        xSemaphoreTake(mutex, portMAX_DELAY);
+        waitingQuery = nullptr;
+        xSemaphoreGive(mutex);
+    } else if (!ready) {
+        logError("Trails for %s: no memory for the parser", regionName);
+    }
+    trailsStatus = status;
+    if (noTls) {
+        trailsNoTls = true;
+    }
+    largeFree(post);
+    dropClient(connection);
+    trailsQueryMs = nowMs();
+    logInfo("Trails for %s: %u bytes in %u ms (HTTP %d)", regionName, static_cast<unsigned>(received), static_cast<unsigned>(nowMs() - start), status);
+    bool ok = fetched && parsed;
     int stored = 0;
     int withTrails = 0;
     if (ok) {
@@ -1681,36 +1854,6 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
         current.done = 1;
         current.bytes = received;
         xSemaphoreGive(mutex);
-        ChunkedInput input(*connection.body);
-        const bool gzip = received >= 2 && connection.body->chunk(0)[0] == 0x1F && connection.body->chunk(0)[1] == 0x8B;
-        if (gzip) {
-            ok = inflater->init() && inflater->begin(&input);
-            while (ok) {
-                const size_t got = inflater->read(piece, 4096);
-                if (got == 0) {
-                    break;
-                }
-                ok = parser->feed(piece, got);
-            }
-        } else {
-            while (ok) {
-                const int got = input.read(piece, 4096);
-                if (got <= 0) {
-                    break;
-                }
-                ok = parser->feed(piece, static_cast<size_t>(got));
-            }
-        }
-        const bool fed = ok;
-        const bool finished = fed && parser->finish();
-        ok = finished && !tiler->failed();
-        logInfo("Trails for %s: %d routes, %d lines, %d points, %d tiles, %u KB held%s", regionName, parser->routeCount(), parser->lineCount(),
-            parser->pointCount(), tiler->tileCount(), static_cast<unsigned>(tiler->memoryBytes() / 1024),
-            ok ? "" : (tiler->failed() ? " - no memory for the lines" : (!fed ? " - the answer did not read" : " - the answer ended early")));
-        if (!ok) {
-            logMemory("trails parse failed");
-        }
-        connection.body->trim();
         GrowArray<uint8_t> file;
         for (int i = 0; ok && i < tiler->tileCount() && !cancelRequested && !stopRequested; i++) {
             file.clear();
@@ -1869,17 +2012,7 @@ bool Downloader::runTerrainTiles(const char* regionName, TileKey* tiles, int lis
     // Its own client: the pooled ones belong to OpenFreeMap and trust other roots
     Connection& connection = connections[0];
     connection = { this, 0, nullptr, &bodies[0], 0, nullptr, "" };
-    esp_http_client_config_t config = {};
-    config.url = "https://s3.amazonaws.com/elevation-tiles-prod/";
-    config.user_agent = USER_AGENT;
-    config.timeout_ms = HTTP_TIMEOUT_MS;
-    config.keep_alive_enable = true;
-    config.cert_pem = TERRAIN_ROOT_CERTIFICATES;
-    config.cert_len = sizeof(TERRAIN_ROOT_CERTIFICATES);
-    config.event_handler = onHttpEvent;
-    config.user_data = &connection;
-    config.buffer_size = 4096;
-    connection.client = esp_http_client_init(&config);
+    connection.client = createClient(TERRAIN_ROOT_CERTIFICATES, HTTP_TIMEOUT_MS);
     auto* file = static_cast<uint8_t*>(largeAlloc(TERRAIN_FILE_BYTES));
     auto* rows = static_cast<uint8_t*>(largeAlloc(2048));
     void* inflaterPlace = largeAlloc(sizeof(InflateReader));
@@ -1928,21 +2061,19 @@ bool Downloader::runTerrainTiles(const char* regionName, TileKey* tiles, int lis
             }
             // In pieces (HTTP ranges): at 25 KB/s a whole file took 4-5 s, and tiles for the screen waited for it (one
             // transfer at a time). Between pieces a quiet run gives way to browsing, so they wait at most one piece.
-            auto* client = static_cast<esp_http_client_handle_t>(connection.client);
+            auto* client = static_cast<HttpClient*>(connection.client);
             connection.body->clear();
-            esp_http_client_set_url(client, url);
-            esp_err_t result = ESP_FAIL;
+            HttpResult result = HttpResult::Failed;
             bool pieceYielded = false;
             fetched = false;
             for (size_t from = 0;; from += TERRAIN_PIECE_BYTES) {
                 char range[48];
                 snprintf(range, sizeof(range), "bytes=%u-%u", static_cast<unsigned>(from), static_cast<unsigned>(from + TERRAIN_PIECE_BYTES - 1));
-                esp_http_client_set_header(client, "Range", range);
+                http_client_set_header(client, "Range", range);
                 const size_t before = connection.body->size();
-                result = perform(connection);
-                status = esp_http_client_get_status_code(client);
+                result = perform(connection, "GET", url, status);
                 const size_t got = connection.body->size() - before;
-                if (result != ESP_OK || connection.body->failed() || connection.body->size() > MAX_TERRAIN_BYTES) {
+                if (result != HttpResult::Ok || connection.body->failed() || connection.body->size() > MAX_TERRAIN_BYTES) {
                     break;
                 }
                 if (status == 200 || status == 404) {
@@ -1969,7 +2100,6 @@ bool Downloader::runTerrainTiles(const char* regionName, TileKey* tiles, int lis
                     break;
                 }
             }
-            esp_http_client_delete_header(client, "Range");
             if (pieceYielded) {
                 terrainYielded = true;
                 break;
@@ -2176,6 +2306,10 @@ void Downloader::browse(const TileKey* tiles, int count) {
         browseQueue[browseCount++] = tiles[i];
         browseTotal++;
         added = true;
+    }
+    if (added && waitingQuery != nullptr && waitingQueryQuiet) {
+        // An idle-time trails query gives the connection to browsing (cancelWaitingQuery, under the mutex already held)
+        http_client_cancel(waitingQuery);
     }
     xSemaphoreGive(mutex);
     if (added) {
@@ -2947,7 +3081,6 @@ void Downloader::runUpdate(bool manual) {
     connection.body = &bodies[0];
     connection.received = 0;
     connection.lastFolder[0] = '\0';
-    connection.shortReadMs = 0;
     if (!ensureTileJson(connection)) {
         giveClient(connection);
         setStatus(State::Failed, "OpenFreeMap is not reachable");
