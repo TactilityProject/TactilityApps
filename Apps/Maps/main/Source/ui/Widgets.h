@@ -88,6 +88,10 @@ public:
     /** A row's texts (for tests). */
     const char* label(int index) const { return items[index].label; }
     const char* detail(int index) const { return items[index].detail; }
+    /** A row's description (setDescriptions), null when it has none. */
+    const char* description(int index) const {
+        return descriptions != nullptr && index < descriptionCount ? descriptions[index] : nullptr;
+    }
     int selected() const { return selection; }
     const char* titleText() const { return title; }
     /** Moves the selection without showing the highlight. */

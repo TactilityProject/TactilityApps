@@ -60,6 +60,7 @@
 namespace maps {
 
 class LvglMenu;
+struct LvglMenuEvent;
 
 struct AffineScratch;
 
@@ -403,8 +404,11 @@ private:
      */
     void syncLvgl();
     LvglView wantedLvglView();
-    void showLvglPage(ListView& list);
-    void showLvglAbout();
+    /** newView: it replaces another view, not the same one filled again. Returns false when it couldn't be shown. */
+    bool showLvglPage(ListView& list, bool newView);
+    bool showLvglAbout(bool newView);
+    /** Acts on what the user did in the LVGL view that is shown; debug scripts use it too ("menu"). */
+    void dispatchLvglEvent(const LvglMenuEvent& event);
     /** Back one level from a list, the popup or About: Swipe right, < or Esc. */
     void goBack();
     void openRegions();

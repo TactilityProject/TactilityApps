@@ -54,7 +54,8 @@ public:
     static constexpr int MAX_TILES = 16;
     /** As many as a ListView holds (the region catalog is the longest). */
     static constexpr int MAX_ROWS = 72;
-    static constexpr int TEXT_LENGTH = 48;
+    /** As long as a ListView's texts (63 bytes and the terminator) */
+    static constexpr int TEXT_LENGTH = 64;
     static constexpr uint16_t NO_ACTION = 0xFFFF;
 
     ~LvglMenu();
@@ -69,10 +70,20 @@ public:
      * focusAction when it is a new menu. The buttons go in the toolbar, in this order.
      */
     void showGrid(const char* title, const LvglMenuTile* tiles, int count, uint16_t focusAction, const LvglMenuButton* buttons, int buttonCount);
-    /** Shows a list of rows, each a label and an optional detail, with the focus on focusRow. Replaces what is shown. */
-    void showList(const char* title, const char* const* labels, const char* const* details, int count, int focusRow);
-    /** Shows paragraphs of text under a toolbar; a paragraph that starts with '#' is a heading. Replaces what is shown. */
-    void showText(const char* title, const char* const* paragraphs, int count);
+    /**
+     * Shows a list of rows, each a label, an optional detail and an optional description under the label, with the
+     * focus on focusRow. Replaces what is shown. newView: it replaces another page or menu, whose queued events are
+     * dropped; otherwise the same page is filled again and its events stay.
+     * @return false when there was no memory for the rows: what was shown stays
+     */
+    bool showList(const char* title, const char* const* labels, const char* const* details, const char* const* descriptions, int count,
+        int focusRow, bool newView);
+    /**
+     * Shows paragraphs of text under a toolbar; a paragraph that starts with '#' is a heading. Replaces what is shown.
+     * newView as for showList().
+     * @return false when there was no memory for the text: what was shown stays
+     */
+    bool showText(const char* title, const char* const* paragraphs, int count, bool newView);
     void hide();
     bool isShown() const { return shown; }
     /** A short message over whatever is shown, until it is set to null or empty. */
@@ -95,6 +106,8 @@ private:
     uint16_t focusedTileLocked() const;
     static void onRowClicked(lv_event_t* event);
     static void onKey(lv_event_t* event);
+    /** The keys of the main menu's toolbar buttons: the back keys and M close the menu */
+    static void onGridToolbarKey(lv_event_t* event);
     static void onTextKey(lv_event_t* event);
     static void collectTiles(lv_obj_t* grid, void* userData);
     static void onTileClicked(lv_obj_t* grid, const LvglTileGridItem* item, void* userData);
@@ -117,10 +130,11 @@ private:
     int buttonCount = 0;
     lv_obj_t* buttonObjects[MAX_BUTTONS] {};
     lv_obj_t* toolbar = nullptr;
-    /** MAX_ROWS labels then MAX_ROWS details, in PSRAM: the output that owns the menu is on the app task's stack. */
+    /** MAX_ROWS labels, MAX_ROWS details, then MAX_ROWS descriptions, in PSRAM: the output that owns the menu is on the app task's stack. */
     char* rowText = nullptr;
     char* rowLabel(int row) { return rowText + static_cast<size_t>(row) * TEXT_LENGTH; }
     char* rowDetail(int row) { return rowText + static_cast<size_t>(MAX_ROWS + row) * TEXT_LENGTH; }
+    char* rowDescription(int row) { return rowText + static_cast<size_t>(2 * MAX_ROWS + row) * TEXT_LENGTH; }
     int rowCount = 0;
     int focusRow = 0;
     /** The text page: paragraphs one after the other, each ended by a NUL. */

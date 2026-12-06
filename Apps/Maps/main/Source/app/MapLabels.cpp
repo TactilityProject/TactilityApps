@@ -5,6 +5,8 @@
 #include "../render/PoiIconData.h"
 #include "../render/PoiTypes.h"
 
+#include <lvgl/fonts.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -167,6 +169,10 @@ bool MapView::openFrameFonts(const char* root) {
         fonts[i]->close();
         if (!fonts[i]->openFile(path)) {
             logError("Frame font %s does not open", path);
+            // None of them then, not a mix: the caller falls back to the system's fonts
+            for (BinFontText* font : fonts) {
+                font->close();
+            }
             return false;
         }
     }
@@ -194,11 +200,17 @@ void MapView::pollLabelFonts() {
         return true;
     };
     runOnCard(io, openWritten);
-    if (output->isScaledUp() && written == (1u << LabelFontMaker::COUNT) - 1) {
+    // Something new was made: with the ones made on an earlier run they can be all three (openFrameFonts checks)
+    if (output->isScaledUp() && written != 0) {
         // The first run of a scaled frame: its text gets the new fonts too, the panels are laid out again
         auto openFonts = [&] { return openFrameFonts(rootPath); };
-        runOnCard(io, openFonts);
-        overlay.setFonts(&normalFont, &smallFont);
+        if (!runOnCard(io, openFonts)) {
+            // A frame font didn't open, and openFrameFonts closed them: the system's again
+            normalFont.borrow(FONT_SIZE_DEFAULT);
+            smallFont.borrow(FONT_SIZE_SMALL);
+            largeFont.borrow(FONT_SIZE_LARGE);
+        }
+        overlay.setFonts(&normalFont, smallFont.isOpen() ? &smallFont : &normalFont);
         layoutControls();
         dirty = true;
     }

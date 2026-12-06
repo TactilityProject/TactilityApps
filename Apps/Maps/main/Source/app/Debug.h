@@ -66,7 +66,12 @@ public:
         /** "waittrails": waits until a trails query runs (at most 3 minutes). */
         WaitTrails,
         /** "followgpx <file>": follows the track of a GPX file in the app's folder. */
-        FollowGpx
+        FollowGpx,
+        /**
+         * "menu <n>" chooses tile or row n of the LVGL menu or page that is shown (a main menu tile: its MenuAction
+         * number), "menu back" goes back. LVGL reads keys and the pointer itself, so "key" and "pointer" don't reach it.
+         */
+        Menu
     };
 
     enum class TouchKind : uint8_t { Tap, Hold, Drag, Pinch, Twist };

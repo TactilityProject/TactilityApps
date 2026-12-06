@@ -5,6 +5,8 @@
 
 #include <lvgl/devices/pointer.h>
 #include <lvgl/lvgl.h>
+// For lv_indev_t::enabled: LVGL has no getter for it
+#include <src/indev/lv_indev_private.h>
 #include <lvgl/ppa.h>
 #include <lvgl_window_manager/window_manager.h>
 #include <tactility/drivers/display.h>
@@ -220,7 +222,10 @@ void LvglOutput::present() {
     }
     if (renderBuffer != nullptr) {
         // Into the image buffer LVGL is not showing, outside the LVGL lock: the PPA works while LVGL draws
-        scaleUp(buffers[1 - shown]);
+        if (!scaleUp(buffers[1 - shown])) {
+            // That buffer holds an old or no frame: the shown one stays
+            return;
+        }
     }
     lvgl_lock();
     // LVGL draws under this lock, so once the source changed it never reads the other buffer again
@@ -357,6 +362,19 @@ int LvglInput::readKeys(KeyEvent* events, int maxEvents) {
 
 void LvglInput::takeLvglDevices() {
     lastTakeMs = nowMs();
+    // Devices that are gone (a trackball that switched modes deletes its old one) are forgotten: their address can
+    // come back as another device, and their slot is free again
+    int kept = 0;
+    for (int i = 0; i < takenCount; i++) {
+        bool live = false;
+        for (lv_indev_t* indev = lv_indev_get_next(nullptr); indev != nullptr && !live; indev = lv_indev_get_next(indev)) {
+            live = indev == taken[i];
+        }
+        if (live) {
+            taken[kept++] = taken[i];
+        }
+    }
+    takenCount = kept;
     for (lv_indev_t* indev = lv_indev_get_next(nullptr); indev != nullptr; indev = lv_indev_get_next(indev)) {
         const lv_indev_type_t type = lv_indev_get_type(indev);
         // Touch slots stay: the map's touches come through them
@@ -364,11 +382,19 @@ void LvglInput::takeLvglDevices() {
         if (!mouse && type != LV_INDEV_TYPE_KEYPAD && type != LV_INDEV_TYPE_ENCODER) {
             continue;
         }
-        if (std::find(taken, taken + takenCount, indev) != taken + takenCount || takenCount >= MAX_TAKEN) {
+        // Disabled: taken already, or by someone else, whose choice stays. An enabled device in the list is a new
+        // device at an old one's address: it is disabled again.
+        if (!indev->enabled) {
+            continue;
+        }
+        const bool known = std::find(taken, taken + takenCount, indev) != taken + takenCount;
+        if (!known && takenCount >= MAX_TAKEN) {
             continue;
         }
         lv_indev_enable(indev, false);
-        taken[takenCount++] = indev;
+        if (!known) {
+            taken[takenCount++] = indev;
+        }
     }
 }
 

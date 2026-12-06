@@ -382,8 +382,9 @@ void MapView::fitRoute() {
     // The largest zoom at which the route's box fits between the mode bar and the card, north up
     const int cardTop = routeCard.isOpen() ? routeCard.bounds().y : height;
     const int barBottom = routeCard.isOpen() ? routeCard.modeBounds().y + routeCard.modeBounds().height : 0;
-    const double availableWidth = std::max(40, width - 32);
-    const double availableHeight = std::max(40, cardTop - barBottom - 24);
+    // In world pixels, which are magnify screen pixels wide
+    const double availableWidth = std::max(40, width - 32) / magnify;
+    const double availableHeight = std::max(40, cardTop - barBottom - 24) / magnify;
     int fit = 3;
     for (int z = 18; z >= 3; z--) {
         if (worldOfUnits(maxX - minX, z) <= availableWidth && worldOfUnits(maxY - minY, z) <= availableHeight) {
@@ -399,7 +400,7 @@ void MapView::fitRoute() {
     routePointTo({ (minX + maxX) / 2, (minY + maxY) / 2 }, lat, lon);
     centerOn(lat, lon, fit);
     // Moved so the route is in the middle of the space between the bar and the card
-    centerY += (height - cardTop - barBottom) / 2.0;
+    centerY += (height - cardTop - barBottom) / 2.0 / magnify;
     updateWanted();
     dirty = true;
 }

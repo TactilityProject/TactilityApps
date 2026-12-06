@@ -20,12 +20,31 @@ namespace maps {
 
 namespace {
 
+/** Copies text, cut at a character boundary when it doesn't fit, so the copy stays valid UTF-8 */
 void copyText(char* out, size_t size, const char* text) {
-    snprintf(out, size, "%s", text != nullptr ? text : "");
+    if (size == 0) {
+        return;
+    }
+    const char* source = text != nullptr ? text : "";
+    size_t length = strlen(source);
+    if (length >= size) {
+        length = size - 1;
+        // Back to the first byte of the character that was cut, which goes too
+        while (length > 0 && (static_cast<uint8_t>(source[length]) & 0xC0) == 0x80) {
+            length--;
+        }
+    }
+    memcpy(out, source, length);
+    out[length] = '\0';
 }
 
 bool isBackKey(uint32_t key) {
     return key == LV_KEY_ESC || key == LV_KEY_BACKSPACE;
+}
+
+/** M opens the main menu on the map, and closes it again */
+bool isMenuKey(uint32_t key) {
+    return key == 'm' || key == 'M';
 }
 
 /** The widgets are built for the app's focus group, as the window manager does for a window's own widgets. */
@@ -112,6 +131,10 @@ void LvglMenu::buildToastLocked() {
 void LvglMenu::showGrid(const char* text, const LvglMenuTile* items, int count, uint16_t focus, const LvglMenuButton* newButtons, int newButtonCount) {
     lvgl_lock();
     const bool update = shown && kind == Kind::Grid && grid != nullptr;
+    if (!update) {
+        // Events of the view this replaces mean nothing for the menu
+        queueCount = 0;
+    }
     newButtonCount = std::min(newButtonCount, MAX_BUTTONS);
     bool sameButtons = newButtonCount == buttonCount;
     for (int i = 0; sameButtons && i < newButtonCount; i++) {
@@ -149,20 +172,26 @@ uint16_t LvglMenu::focusedTileLocked() const {
     return item != nullptr ? static_cast<uint16_t>(reinterpret_cast<uintptr_t>(item->user_data)) : NO_ACTION;
 }
 
-void LvglMenu::showList(const char* titleText, const char* const* labels, const char* const* details, int count, int focus) {
+bool LvglMenu::showList(const char* titleText, const char* const* labels, const char* const* details, const char* const* descriptions,
+    int count, int focus, bool newView) {
     if (rowText == nullptr) {
-        rowText = static_cast<char*>(largeAlloc(static_cast<size_t>(2 * MAX_ROWS) * TEXT_LENGTH));
+        rowText = static_cast<char*>(largeAlloc(static_cast<size_t>(3 * MAX_ROWS) * TEXT_LENGTH));
         if (rowText == nullptr) {
             logError("LVGL menu: no memory for the rows");
-            return;
+            return false;
         }
     }
     lvgl_lock();
+    if (newView) {
+        // Events of the view this replaces would act on the wrong rows; the new rows' own come after this
+        queueCount = 0;
+    }
     copyText(title, sizeof(title), titleText);
     rowCount = std::min(count, MAX_ROWS);
     for (int i = 0; i < rowCount; i++) {
         copyText(rowLabel(i), TEXT_LENGTH, labels[i]);
         copyText(rowDetail(i), TEXT_LENGTH, details != nullptr ? details[i] : nullptr);
+        copyText(rowDescription(i), TEXT_LENGTH, descriptions != nullptr ? descriptions[i] : nullptr);
     }
     focusRow = focus;
     kind = Kind::List;
@@ -170,36 +199,42 @@ void LvglMenu::showList(const char* titleText, const char* const* labels, const 
     focusPending = true;
     buildLocked();
     lvgl_unlock();
+    return true;
 }
 
-void LvglMenu::showText(const char* titleText, const char* const* paragraphs, int count) {
+bool LvglMenu::showText(const char* titleText, const char* const* paragraphs, int count, bool newView) {
     size_t size = 0;
     for (int i = 0; i < count; i++) {
         size += strlen(paragraphs[i]) + 1;
     }
-    if (size > textSize) {
-        largeFree(text);
-        text = static_cast<char*>(largeAlloc(size));
-        textSize = text != nullptr ? size : 0;
-        if (text == nullptr) {
-            logError("LVGL menu: no memory for the text");
-            return;
-        }
+    // The new text is made first: the shown text stays valid for a rebuild (the window can come back any time)
+    char* replacement = static_cast<char*>(largeAlloc(size > 0 ? size : 1));
+    if (replacement == nullptr) {
+        logError("LVGL menu: no memory for the text");
+        return false;
     }
-    lvgl_lock();
-    copyText(title, sizeof(title), titleText);
-    char* at = text;
+    char* at = replacement;
     for (int i = 0; i < count; i++) {
         const size_t length = strlen(paragraphs[i]);
         memcpy(at, paragraphs[i], length + 1);
         at += length + 1;
     }
+    lvgl_lock();
+    if (newView) {
+        queueCount = 0;
+    }
+    char* old = text;
+    text = replacement;
+    textSize = size;
+    copyText(title, sizeof(title), titleText);
     paragraphCount = count;
     kind = Kind::Text;
     shown = true;
     focusPending = true;
     buildLocked();
     lvgl_unlock();
+    largeFree(old);
+    return true;
 }
 
 void LvglMenu::hide() {
@@ -281,7 +316,7 @@ void LvglMenu::buildLocked() {
                 lv_obj_set_style_text_font(glyph, lvgl_get_shared_icon_default_font(), LV_STATE_DEFAULT);
             }
             lv_obj_set_user_data(button, reinterpret_cast<void*>(static_cast<uintptr_t>(buttons[i].action)));
-            lv_obj_add_event_cb(button, onKey, LV_EVENT_KEY, this);
+            lv_obj_add_event_cb(button, onGridToolbarKey, LV_EVENT_KEY, this);
             buttonObjects[i] = button;
         }
     }
@@ -320,6 +355,19 @@ void LvglMenu::buildLocked() {
                 lv_obj_t* detail = lv_label_create(button);
                 lv_label_set_text(detail, rowDetail(i));
                 lv_obj_set_style_text_color(detail, lv_theme_get_color_secondary(detail), LV_STATE_DEFAULT);
+            }
+            if (rowDescription(i)[0] != '\0') {
+                // What the row does, on a line of its own under the label and the detail
+                lv_obj_set_flex_flow(button, LV_FLEX_FLOW_ROW_WRAP);
+                if (lv_obj_t* label = lv_obj_get_child(button, 0)) {
+                    lv_obj_set_flex_grow(label, 1);
+                }
+                lv_obj_t* description = lv_label_create(button);
+                lv_obj_set_width(description, LV_PCT(100));
+                lv_label_set_long_mode(description, LV_LABEL_LONG_MODE_WRAP);
+                lv_label_set_text(description, rowDescription(i));
+                lv_obj_set_style_text_font(description, lvgl_get_text_font(FONT_SIZE_SMALL), LV_STATE_DEFAULT);
+                lv_obj_set_style_text_color(description, lv_theme_get_color_secondary(description), LV_STATE_DEFAULT);
             }
             if (focused == nullptr || i == focusRow) {
                 focused = button;
@@ -405,8 +453,15 @@ void LvglMenu::onTileClicked(lv_obj_t*, const LvglTileGridItem* item, void* user
 }
 
 void LvglMenu::onTileKey(lv_obj_t*, const LvglTileGridItem*, uint32_t key, void* userData) {
-    if (isBackKey(key)) {
+    if (isBackKey(key) || isMenuKey(key)) {
         static_cast<LvglMenu*>(userData)->push(LvglMenuEvent::Kind::Back, 0);
+    }
+}
+
+void LvglMenu::onGridToolbarKey(lv_event_t* event) {
+    const uint32_t key = lv_event_get_key(event);
+    if (isBackKey(key) || isMenuKey(key)) {
+        static_cast<LvglMenu*>(lv_event_get_user_data(event))->push(LvglMenuEvent::Kind::Back, 0);
     }
 }
 
