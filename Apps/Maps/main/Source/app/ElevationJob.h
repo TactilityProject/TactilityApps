@@ -4,8 +4,9 @@
 #include "../render/ElevationProfile.h"
 #include "../route/RouteSearch.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 
@@ -37,12 +38,12 @@ public:
     void acknowledge();
 
 private:
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void run();
     void waitStopped();
 
     TileWorker* worker = nullptr;
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
     std::atomic<State> currentState = State::Idle;
     std::atomic<bool> stopRequested = false;
     std::atomic<bool> running = false;

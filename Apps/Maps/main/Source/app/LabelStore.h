@@ -4,8 +4,8 @@
 #include "../render/PreparedLabels.h"
 #include "../tiles/TileMath.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/semphr.h>
 
 #include <atomic>
 #include <cstddef>

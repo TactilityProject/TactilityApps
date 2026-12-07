@@ -2,8 +2,12 @@
 #include "StallProbe.h"
 
 #include "../platform/Platform.h"
+#include "EspCompat.h"
+#include "Threads.h"
 
-#include <esp_timer.h>
+#include <cstdio>
+
+#include <tactility/time.h>
 
 namespace maps {
 
@@ -18,7 +22,8 @@ constexpr uint32_t PROBE_STACK = 3072;
 bool StallProbe::startWatchdog() {
     stopRequested = false;
     watchdogOnly = true;
-    if (xTaskCreatePinnedToCore(probeMain, "maps-watchdog", PROBE_STACK, this, PROBE_PRIORITY, &tasks[0], tskNO_AFFINITY) != pdPASS) {
+    threads[0] = startThread("maps-watchdog", PROBE_STACK, probeMain, this, PROBE_PRIORITY, tskNO_AFFINITY, false);
+    if (threads[0] == nullptr) {
         return false;
     }
     running++;
@@ -29,8 +34,8 @@ bool StallProbe::start() {
     stopRequested = false;
     watchdogOnly = false;
     for (int core = 0; core < 2; core++) {
-        if (xTaskCreatePinnedToCore(probeMain, core == 0 ? "maps-probe0" : "maps-probe1", PROBE_STACK, this, PROBE_PRIORITY,
-                &tasks[core], core) != pdPASS) {
+        threads[core] = startThread(core == 0 ? "maps-probe0" : "maps-probe1", PROBE_STACK, probeMain, this, PROBE_PRIORITY, core, false);
+        if (threads[core] == nullptr) {
             stop();
             return false;
         }
@@ -45,6 +50,12 @@ void StallProbe::stop() {
     stopRequested = true;
     while (running > 0) {
         vTaskDelay(pdMS_TO_TICKS(10));
+    }
+    for (Thread*& thread : threads) {
+        if (thread != nullptr) {
+            joinThread(thread);
+            thread = nullptr;
+        }
     }
 }
 
@@ -69,16 +80,16 @@ void StallProbe::logTaskStates(uint32_t stalledMs) {
     logInfo("%s", line);
 }
 
-void StallProbe::probeMain(void* context) {
+int32_t StallProbe::probeMain(void* context) {
     auto* probe = static_cast<StallProbe*>(context);
     const int core = xPortGetCoreID();
     const int64_t tickUs = static_cast<int64_t>(portTICK_PERIOD_MS) * 1000;
-    int64_t last = esp_timer_get_time();
+    int64_t last = get_micros_since_boot();
     int64_t nextMemory = last;
     while (probe->watchdogOnly && !probe->stopRequested) {
         vTaskDelay(pdMS_TO_TICKS(250));
         const uint32_t beat = probe->lastBeat;
-        const auto nowMs = static_cast<uint32_t>(esp_timer_get_time() / 1000);
+        const auto nowMs = static_cast<uint32_t>(get_micros_since_boot() / 1000);
         if (beat != 0 && nowMs - beat > WATCHDOG_MS && probe->reportedBeat != beat) {
             probe->reportedBeat = beat;
             probe->logTaskStates(nowMs - beat);
@@ -87,7 +98,7 @@ void StallProbe::probeMain(void* context) {
     }
     while (!probe->watchdogOnly && !probe->stopRequested) {
         vTaskDelay(1);
-        const int64_t now = esp_timer_get_time();
+        const int64_t now = get_micros_since_boot();
         const int64_t lateUs = now - last - tickUs;
         if (lateUs > static_cast<int64_t>(GAP_MS) * 1000) {
             logInfo("Stall on core %d: %u ms, from t=%u ms", core, static_cast<unsigned>(lateUs / 1000), static_cast<unsigned>(last / 1000));
@@ -107,7 +118,7 @@ void StallProbe::probeMain(void* context) {
         }
     }
     probe->running--;
-    vTaskDelete(nullptr);
+    return 0;
 }
 
 } // namespace maps

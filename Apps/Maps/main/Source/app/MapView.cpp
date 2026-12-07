@@ -5,6 +5,7 @@
 
 #include "../ui/Metrics.h"
 
+#include <tactility/memory.h>
 #include <app/paths.h>
 
 #include "../platform/Platform.h"
@@ -17,11 +18,10 @@
 #include <tactility/drivers/power_supply.h>
 #include <tactility/paths.h>
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
-#include <esp_heap_caps.h>
-#include <esp_system.h>
-#include <esp_timer.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include "EspCompat.h"
+#include <tactility/time.h>
 
 #include <algorithm>
 #include <cmath>
@@ -121,7 +121,7 @@ bool MapView::begin(FrameOutput& frameOutput, Input& inputSource, const char* ro
     // The cache holds the tiles of the screen in map pixels
     const int mapWidth = static_cast<int>(std::ceil(width / magnify));
     const int mapHeight = static_cast<int>(std::ceil(height / magnify));
-    if (!worker.start(&store, &io, palette, tileCacheSlots(mapWidth, mapHeight, heap_caps_get_free_size(MALLOC_CAP_SPIRAM)), root)) {
+    if (!worker.start(&store, &io, palette, tileCacheSlots(mapWidth, mapHeight, externalFree()), root)) {
         return false;
     }
     startServices(root);
@@ -244,7 +244,7 @@ void MapView::startLabels(const char* root) {
     labelsReady = labelStore.begin() && labels.begin(largeAlloc, largeFree);
     if (labelsReady) {
         worker.setLabelStore(&labelStore);
-        labels.setClock([] { return static_cast<uint32_t>(esp_timer_get_time()); });
+        labels.setClock([] { return static_cast<uint32_t>(get_micros_since_boot()); });
         applyLabelFonts();
         applyLabelSettings();
     } else {
@@ -402,7 +402,7 @@ void MapView::squeezeMemory(size_t largest) {
     constexpr size_t BLOCK = 64 * 1024;
     int taken = 0;
     void* blocks[MAX_SQUEEZED * 2];
-    while (taken < MAX_SQUEEZED * 2 && heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) >= largest) {
+    while (taken < MAX_SQUEEZED * 2 && externalLargestBlock() >= largest) {
         void* block = largeAlloc(BLOCK);
         if (block == nullptr) {
             break;
@@ -417,8 +417,8 @@ void MapView::squeezeMemory(size_t largest) {
         }
     }
     logInfo("debug: squeeze: %d blocks of 64 KB held, PSRAM %u KB free, largest block %u KB", squeezedCount,
-        static_cast<unsigned>(heap_caps_get_free_size(MALLOC_CAP_SPIRAM) / 1024),
-        static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) / 1024));
+        static_cast<unsigned>(externalFree() / 1024),
+        static_cast<unsigned>(externalLargestBlock() / 1024));
 }
 
 void MapView::layoutControls() {

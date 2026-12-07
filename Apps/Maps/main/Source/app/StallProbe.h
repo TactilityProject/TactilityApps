@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstdint>
@@ -39,7 +40,7 @@ public:
     void heartbeat(uint32_t nowMs) { lastBeat = nowMs; }
 
 private:
-    static void probeMain(void* context);
+    static int32_t probeMain(void* context);
     void logTaskStates(uint32_t stalledMs);
 
     struct Watched {
@@ -53,7 +54,7 @@ private:
     std::atomic<const char*> currentPhase = "start";
     bool watchdogOnly = false;
 
-    TaskHandle_t tasks[2] {};
+    Thread* threads[2] {};
     std::atomic<bool> stopRequested = false;
     std::atomic<int> running = 0;
 };

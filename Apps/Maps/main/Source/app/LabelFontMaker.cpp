@@ -5,7 +5,8 @@
 #include "../platform/Platform.h"
 
 #include <binfont/generator.h>
-#include <freertos/idf_additions.h>
+#include "EspCompat.h"
+#include "Threads.h"
 #include <tactility/memory.h>
 
 #include <sys/stat.h>
@@ -94,8 +95,7 @@ bool LabelFontMaker::start(unsigned missingMask) {
     finished = false;
     stopRequested = false;
     written = 0;
-    if (xTaskCreatePinnedToCoreWithCaps(taskMain, "maps-fonts", TASK_STACK, this, TASK_PRIORITY, &task, tskNO_AFFINITY,
-            MALLOC_CAP_SPIRAM) != pdPASS) {
+    if ((task = startThread("maps-fonts", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, true)) == nullptr) {
         task = nullptr;
         logError("Label font task not started, the map keeps the system fonts");
         return false;
@@ -103,12 +103,12 @@ bool LabelFontMaker::start(unsigned missingMask) {
     return true;
 }
 
-void LabelFontMaker::taskMain(void* context) {
+int32_t LabelFontMaker::taskMain(void* context) {
     auto* maker = static_cast<LabelFontMaker*>(context);
     maker->run();
     maker->finished = true;
-    // Deleted by stop(), a task cannot free its own PSRAM stack
-    vTaskSuspend(nullptr);
+    // Joined by stop(), a thread cannot free its own PSRAM stack
+    return 0;
 }
 
 void LabelFontMaker::run() {
@@ -179,7 +179,7 @@ void LabelFontMaker::stop() {
         }
         vTaskDelay(pdMS_TO_TICKS(10));
     }
-    vTaskDeleteWithCaps(task);
+    joinThread(task);
     task = nullptr;
 }
 

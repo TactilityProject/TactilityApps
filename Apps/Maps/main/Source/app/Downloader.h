@@ -9,9 +9,10 @@
 #include "../tiles/RegionMeta.h"
 #include "../tiles/TileStore.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
+#include <tactility/concurrent/thread.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/semphr.h>
+#include <tactility/freertos/task.h>
 
 #include <atomic>
 #include <cstdint>
@@ -188,8 +189,8 @@ public:
         }
         viewComplete = value;
     }
-    TaskHandle_t browseTaskHandle() const { return browseTask; }
-    TaskHandle_t controlTaskHandle() const { return controlTask; }
+    TaskHandle_t browseTaskHandle() const { return browseTask != nullptr ? thread_get_task_handle(browseTask) : nullptr; }
+    TaskHandle_t controlTaskHandle() const { return controlTask != nullptr ? thread_get_task_handle(controlTask) : nullptr; }
     /** Logs the phases of the first TileJSON request (developer option). */
     void setTiming(bool value) { timing = value; }
 
@@ -209,7 +210,7 @@ private:
         HttpClient* client;
         ChunkedBody* body;
         uint64_t received;
-        TaskHandle_t task;
+        Thread* task;
         char lastFolder[PATH_MAX_LENGTH];
         /** When the request now running started, and how long its TCP and TLS connect took. */
         uint32_t requestStartMs = 0;
@@ -273,8 +274,8 @@ private:
     /** Frees connection's client. */
     static void dropClient(Connection& connection);
     bool queue(Job next, const char* region);
-    static void controlMain(void* context);
-    static void connectionMain(void* context);
+    static int32_t controlMain(void* context);
+    static int32_t connectionMain(void* context);
     void controlLoop();
     void runDownload();
     void runDelete();
@@ -327,7 +328,7 @@ private:
     bool downloadTile(Connection& connection, const char* region, const TileKey& tile, int& status, bool waitForIdle = true);
     bool tileOnCard(const char* region, const TileKey& tile, bool& inThisRegion);
     bool ensureTileJson(Connection& connection);
-    static void browseMain(void* context);
+    static int32_t browseMain(void* context);
     void browseLoop();
     bool fetchBrowseTile(const TileKey& tile);
     bool ensureBrowseRegion(const TileKey& tile);
@@ -352,7 +353,7 @@ private:
     SemaphoreHandle_t mutex = nullptr;
     SemaphoreHandle_t wake = nullptr;
     SemaphoreHandle_t stopped = nullptr;
-    TaskHandle_t controlTask = nullptr;
+    Thread* controlTask = nullptr;
     /** The last loadOutlineTiles() failed for memory, not for a missing catalog (for the status text). */
     bool outlineNoMemory = false;
     std::atomic<bool> stopRequested = false;
@@ -423,7 +424,7 @@ private:
     SemaphoreHandle_t transferLock = nullptr;
     SemaphoreHandle_t browseWake = nullptr;
     SemaphoreHandle_t browseStopped = nullptr;
-    TaskHandle_t browseTask = nullptr;
+    Thread* browseTask = nullptr;
     static constexpr int BROWSE_QUEUE = 16;
     static constexpr int BROWSE_EMPTY = 64;
     TileKey browseQueue[BROWSE_QUEUE] {};

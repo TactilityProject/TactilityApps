@@ -5,7 +5,8 @@
 
 #include "../platform/Platform.h"
 
-#include <esp_heap_caps.h>
+#include "EspCompat.h"
+#include "Threads.h"
 
 namespace maps {
 
@@ -28,7 +29,7 @@ void ElevationJob::waitStopped() {
         vTaskDelay(pdMS_TO_TICKS(10));
     }
     if (task != nullptr && !running.load()) {
-        vTaskDeleteWithCaps(task);
+        joinThread(task);
         task = nullptr;
     }
 }
@@ -76,18 +77,18 @@ void ElevationJob::start(TileWorker& tileWorker, const Route& route) {
     stopRequested = false;
     running = true;
     currentState = State::Busy;
-    if (xTaskCreatePinnedToCoreWithCaps(taskMain, "maps-elev", TASK_STACK, this, TASK_PRIORITY, &task, tskNO_AFFINITY, MALLOC_CAP_SPIRAM) != pdPASS) {
+    if ((task = startThread("maps-elev", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, true)) == nullptr) {
         running = false;
         task = nullptr;
         currentState = State::Idle;
     }
 }
 
-void ElevationJob::taskMain(void* context) {
+int32_t ElevationJob::taskMain(void* context) {
     auto* job = static_cast<ElevationJob*>(context);
     job->run();
     job->running = false;
-    vTaskSuspend(nullptr);
+    return 0;
 }
 
 void ElevationJob::run() {

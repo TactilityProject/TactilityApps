@@ -6,10 +6,12 @@
 #include "../search/TextFold.h"
 #include "../tiles/TilePaths.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
+#include <mutex>
 #include <cstdint>
 
 namespace maps {
@@ -63,16 +65,22 @@ public:
     bool keepGoing(int32_t done, int32_t total, uint8_t phase = 0);
     void report(const char* format, ...);
 
-    /** For the stack measurements of the debug script. */
-    TaskHandle_t taskHandle() const { return task; }
+    /**
+     * For the stack measurements of the debug script: the stack that the build task has left at its lowest, in bytes, or 0
+     * when it doesn't run. The task can end on its own, so it holds back its end while this reads from it.
+     */
+    uint32_t stackLeft() const;
 
 private:
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void run();
     bool buildRegion(const char* region);
 
     IoTask* io = nullptr;
-    TaskHandle_t task = nullptr;
+    Thread* task = nullptr;
+    /** Guards the end of the task against stackLeft(): taskLive is only cleared under it, just before the task returns */
+    mutable std::mutex taskLock;
+    bool taskLive = false;
     std::atomic<State> currentState = State::Idle;
     std::atomic<bool> paused = false;
     std::atomic<bool> stopping = false;

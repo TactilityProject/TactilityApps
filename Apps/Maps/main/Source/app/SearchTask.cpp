@@ -3,7 +3,8 @@
 
 #include "../platform/Platform.h"
 
-#include <esp_heap_caps.h>
+#include "EspCompat.h"
+#include "Threads.h"
 
 namespace maps {
 
@@ -25,8 +26,7 @@ bool SearchTask::start() {
         return false;
     }
     quit = false;
-    if (xTaskCreatePinnedToCoreWithCaps(taskMain, "maps-search", TASK_STACK, this, TASK_PRIORITY, &task, tskNO_AFFINITY, MALLOC_CAP_SPIRAM) !=
-        pdPASS) {
+    if ((task = startThread("maps-search", TASK_STACK, taskMain, this, TASK_PRIORITY, tskNO_AFFINITY, true)) == nullptr) {
         task = nullptr;
         stop();
         logError("Search: no task");
@@ -40,7 +40,7 @@ void SearchTask::stop() {
         quit = true;
         xSemaphoreGive(wake);
         xSemaphoreTake(done, portMAX_DELAY);
-        vTaskDeleteWithCaps(task);
+        joinThread(task);
         task = nullptr;
     }
     if (wake != nullptr) {
@@ -64,7 +64,7 @@ bool SearchTask::run(Job job, void* context) {
     return true;
 }
 
-void SearchTask::taskMain(void* context) {
+int32_t SearchTask::taskMain(void* context) {
     auto* self = static_cast<SearchTask*>(context);
     while (true) {
         xSemaphoreTake(self->wake, portMAX_DELAY);
@@ -75,7 +75,7 @@ void SearchTask::taskMain(void* context) {
         xSemaphoreGive(self->done);
     }
     xSemaphoreGive(self->done);
-    vTaskSuspend(nullptr);
+    return 0;
 }
 
 } // namespace maps

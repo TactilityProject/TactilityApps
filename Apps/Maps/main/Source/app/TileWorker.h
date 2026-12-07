@@ -15,9 +15,10 @@
 #include "../render/TileRenderer.h"
 #include "../tiles/TileStore.h"
 
-#include <freertos/FreeRTOS.h>
-#include <freertos/semphr.h>
-#include <freertos/task.h>
+#include <tactility/freertos/freertos.h>
+#include <tactility/freertos/semphr.h>
+#include <tactility/freertos/task.h>
+#include <tactility/concurrent/thread.h>
 
 #include <atomic>
 #include <cstdint>
@@ -125,10 +126,10 @@ public:
      * waiting, and of those the older tiles with labels inside that are split into their new files.
      */
     void preparation(int& done, int& waiting, int& splitting);
-    TaskHandle_t laneTask(int lane) const { return lane < laneCount ? lanes[lane].task : nullptr; }
+    TaskHandle_t laneTask(int lane) const { return lane < laneCount && lanes[lane].task != nullptr ? thread_get_task_handle(lanes[lane].task) : nullptr; }
     /** The fewest bytes of stack a render lane had left so far. */
     uint32_t stackLeft(int lane) const {
-        return lane < laneCount && lanes[lane].task != nullptr ? static_cast<uint32_t>(uxTaskGetStackHighWaterMark(lanes[lane].task)) : 0;
+        return lane < laneCount && lanes[lane].task != nullptr ? thread_get_stack_space(lanes[lane].task) : 0;
     }
     /** Whether a tile is cached or known to have no data. Call between lock() and unlock(). */
     bool isSettled(const TileKey& tile) const;
@@ -204,7 +205,7 @@ private:
         bool heldStale;
         bool heldSplit;
         uint32_t heldGeneration;
-        TaskHandle_t task;
+        Thread* task = nullptr;
         TileKey current;
         bool active;
         uint16_t* writeBuffer;
@@ -303,7 +304,7 @@ private:
     /** Runs loadJob on the I/O task; a job that did not start (a prefetch the view left behind) counts as giving way. */
     void runLoad(IoPriority priority, LoadJob& job);
 
-    static void taskMain(void* context);
+    static int32_t taskMain(void* context);
     void loop(Lane& lane);
     /** Claims the next wanted tile that is on screen, or around the screen when visible is false. */
     bool claimNext(Lane& lane, bool visible, TileKey& tile, uint16_t*& pixels);

@@ -11,10 +11,12 @@
 #include "../tiles/RegionCatalog.h"
 #include "../tiles/TileJson.h"
 
-#include <esp_heap_caps.h>
-#include <esp_timer.h>
+#include "EspCompat.h"
+#include "Threads.h"
+#include <unistd.h>
+#include <tactility/memory.h>
+#include <tactility/time.h>
 #include <http/client.h>
-#include <freertos/idf_additions.h>
 #include <tactility/device.h>
 #include <tactility/drivers/wifi.h>
 
@@ -72,11 +74,12 @@ constexpr size_t MAX_TRAILS_BYTES = 6 * 1024 * 1024;
 
 /**
  * Starts a network task with its stack in PSRAM, which keeps about 28 KB of internal RAM free for Wi-Fi, TLS and
- * the display. These tasks never touch flash or the SD card themselves. The task ends by suspending itself after
- * signalling its owner, who then deletes it with endNetworkTask().
+ * the display. These tasks never touch flash or the SD card themselves. The task returns after signalling
+ * its owner, who then joins it with endNetworkTask().
  */
-bool startNetworkTask(TaskFunction_t function, const char* name, uint32_t stack, void* context, TaskHandle_t* task) {
-    return xTaskCreatePinnedToCoreWithCaps(function, name, stack, context, TASK_PRIORITY, task, Downloader::NETWORK_CORE, MALLOC_CAP_SPIRAM) == pdPASS;
+bool startNetworkTask(ThreadMain function, const char* name, uint32_t stack, void* context, Thread** thread) {
+    *thread = startThread(name, stack, function, context, TASK_PRIORITY, Downloader::NETWORK_CORE, true);
+    return *thread != nullptr;
 }
 
 /**
@@ -161,17 +164,8 @@ private:
     bool overflow = false;
 };
 
-void endNetworkTask(TaskHandle_t task) {
-    // It signalled before suspending itself, wait until it got there
-    TaskStatus_t status {};
-    for (int i = 0; i < 100; i++) {
-        vTaskGetInfo(task, &status, pdFALSE, eInvalid);
-        if (status.eCurrentState == eSuspended) {
-            break;
-        }
-        vTaskDelay(pdMS_TO_TICKS(5));
-    }
-    vTaskDeleteWithCaps(task);
+void endNetworkTask(Thread* thread) {
+    joinThread(thread);
 }
 constexpr int HTTP_TIMEOUT_MS = 15000;
 constexpr int SAVE_EVERY_TILES = 20;
@@ -745,7 +739,7 @@ bool Downloader::loadOutlineTiles(const RegionMeta& region) {
         outlineNoMemory = fileSize(catalogPath, bytes);
         if (outlineNoMemory) {
             logError("Region catalog %s: no memory for its %u bytes (largest free block %u)", catalogPath, static_cast<unsigned>(bytes),
-                static_cast<unsigned>(heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)));
+                static_cast<unsigned>(externalLargestBlock()));
         } else {
             logError("Region catalog %s not readable", catalogPath);
         }
@@ -874,11 +868,11 @@ void Downloader::setStatus(State state, const char* message, bool paused) {
     }
 }
 
-void Downloader::controlMain(void* context) {
+int32_t Downloader::controlMain(void* context) {
     auto* downloader = static_cast<Downloader*>(context);
     downloader->controlLoop();
     xSemaphoreGive(downloader->stopped);
-    vTaskSuspend(nullptr);
+    return 0;
 }
 
 void Downloader::controlLoop() {
@@ -977,9 +971,9 @@ bool Downloader::fetchTileJson(Connection& connection) {
         if (plain != nullptr) {
             http_client_set_timeout(plain, HTTP_TIMEOUT_MS);
             http_client_set_header(plain, "User-Agent", USER_AGENT);
-            const int64_t startUs = esp_timer_get_time();
+            const int64_t startUs = get_micros_since_boot();
             const error_t opened = http_client_open(plain, "http://tiles.openfreemap.org/planet");
-            const int64_t headersUs = esp_timer_get_time();
+            const int64_t headersUs = get_micros_since_boot();
             logInfo("Timing http: start t=%u ms, headers +%u ms (DNS, TCP and the answer; %s, HTTP %d)", static_cast<unsigned>(startUs / 1000),
                 msSince(startUs, headersUs), opened == ERROR_NONE ? "ok" : "failed", http_client_get_status_code(plain));
             http_client_free(plain);
@@ -994,10 +988,10 @@ bool Downloader::fetchTileJson(Connection& connection) {
     // The TileJSON is read as plain text
     http_client_set_header(client, "Accept-Encoding", "identity");
     connection.body->clear();
-    const int64_t startUs = esp_timer_get_time();
+    const int64_t startUs = get_micros_since_boot();
     int status = 0;
     const HttpResult result = perform(connection, "GET", TILEJSON_URL, status);
-    const int64_t doneUs = esp_timer_get_time();
+    const int64_t doneUs = get_micros_since_boot();
     http_client_set_header(client, "Accept-Encoding", "gzip");
     ChunkedBody& text = *connection.body;
     bool ok = false;
@@ -1221,11 +1215,11 @@ void Downloader::saveProgress() {
     writeMeta(copy);
 }
 
-void Downloader::connectionMain(void* context) {
+int32_t Downloader::connectionMain(void* context) {
     auto* connection = static_cast<Connection*>(context);
     connection->owner->connectionLoop(*connection);
     xSemaphoreGive(connection->owner->connectionsDone);
-    vTaskSuspend(nullptr);
+    return 0;
 }
 
 void Downloader::connectionLoop(Connection& connection) {
@@ -1653,7 +1647,7 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
     // The parser and the tiler first: the tiler grows to a few hundred KB (two of them at once while an array doubles),
     // the map's tile cache makes room when PSRAM has no such block (a browsed block failed on 23 Nov with 250 KB the
     // largest)
-    if (memoryRelief != nullptr && heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < TRAILS_PARSE_BLOCK) {
+    if (memoryRelief != nullptr && externalLargestBlock() < TRAILS_PARSE_BLOCK) {
         memoryRelief(memoryReliefContext, TRAILS_PARSE_BLOCK);
     }
     void* tilerPlace = largeAlloc(sizeof(TrailTiler));
@@ -1726,7 +1720,7 @@ bool Downloader::runTrailsArea(const char* regionName, const BoundingBox& box, b
                     sinceCheck += static_cast<size_t>(got);
                     if (sinceCheck >= TRAILS_MEMORY_CHECK_BYTES && memoryRelief != nullptr) {
                         sinceCheck = 0;
-                        if (heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) < TRAILS_PARSE_HEADROOM) {
+                        if (externalLargestBlock() < TRAILS_PARSE_HEADROOM) {
                             memoryRelief(memoryReliefContext, TRAILS_PARSE_HEADROOM);
                         }
                     }
@@ -2291,11 +2285,11 @@ void Downloader::prepareBrowsing() {
     }
 }
 
-void Downloader::browseMain(void* context) {
+int32_t Downloader::browseMain(void* context) {
     auto* downloader = static_cast<Downloader*>(context);
     downloader->browseLoop();
     xSemaphoreGive(downloader->browseStopped);
-    vTaskSuspend(nullptr);
+    return 0;
 }
 
 bool Downloader::ensureBrowseRegion(const TileKey& tile) {
@@ -2656,7 +2650,7 @@ void Downloader::runPendingTerrain() {
     if (!browsedWaiting && !(terrainSweep && updatesAllowed)) {
         return;
     }
-    if (heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) < TERRAIN_INTERNAL_BLOCK) {
+    if (internalLargestBlock() < TERRAIN_INTERNAL_BLOCK) {
         return;
     }
     // Heights of browsed areas: a few z12 tiles, fetched whenever they are wanted
@@ -2828,7 +2822,7 @@ void Downloader::runPendingTrails() {
     if (!found && !sweepDue) {
         return;
     }
-    const bool roomy = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) >= TERRAIN_INTERNAL_BLOCK;
+    const bool roomy = internalLargestBlock() >= TERRAIN_INTERNAL_BLOCK;
     if (found) {
         if (!roomy || !claimIdle()) {
             why(!roomy ? "internal RAM" : "a download or update runs");
