@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "RouteSplice.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
