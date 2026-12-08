@@ -23,6 +23,9 @@ public:
     /** The menu asked to close the app. main() polls this after update(). */
     bool quitRequested() const { return quitRequested_; }
 
+    /** False when a required runtime asset (currently the sprite atlas) could not be built. */
+    bool valid() const { return valid_; }
+
     /** Persists a score reached during a run that was exited before game over. */
     void saveOnExit();
 
@@ -231,6 +234,7 @@ private:
     int height_ = 0;
 
     Screen screen_ = Screen::Title;
+    bool valid_ = true;
     float time_ = 0;
     float screenAge_ = 1.0f;
     Screen lastScreen_ = Screen::Title;
@@ -403,6 +407,7 @@ private:
     void cycleAudioMode(int direction);
     void applyAudioMode();
     const char* audioModeName() const;
+    const char* settingsValue(int row) const;
     void updateFps();
     const char* difficultyName() const;
     float difficultyHealthScale() const;

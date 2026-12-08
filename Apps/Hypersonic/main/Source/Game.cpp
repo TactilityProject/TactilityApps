@@ -20,6 +20,7 @@ Game::Game(gfx::Target& target, Audio& audio) : target_(target), audio_(audio) {
 
     if (!sprites_.build()) {
         LOG_E(TAG, "Could not build the sprite atlas");
+        valid_ = false;
     }
 
     char backgroundPath[256];
@@ -94,6 +95,19 @@ void Game::update(float dt, const GameInput& input) {
         hitFlash_ -= dt;
     }
     updateFloatingTexts(dt);
+
+    // Pause is an edge input, so consume it before hit-stop can swallow the frame.
+    if (screen_ == Screen::Playing) {
+        const Rect pauseButton { width_ - 42, 0, 42, 26 };
+        if (input.pause || (input.tap && pauseButton.contains(input.tapX, input.tapY))) {
+            screen_ = Screen::Paused;
+            pauseRow_ = 0;
+            captureFrozenWorld();
+            audio_.play(Audio::Sfx::MenuSelect);
+            return;
+        }
+    }
+
     if (hitStop_ > 0) {
         hitStop_ -= dt;
         if (screen_ == Screen::Playing) {
@@ -197,6 +211,7 @@ void Game::saveOnExit() {
 // ---------------------------------------------------------------------------
 
 void Game::startGame(int startSector) {
+    saveOnExit();
     applyShipStats(selectedShip_);
     frozenWorld_.reset();
     score_ = 0;

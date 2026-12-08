@@ -49,15 +49,6 @@ void Game::updatePlaying(float dt, const GameInput& input) {
     updatePlayer(dt, input);
     if (screen_ != Screen::Playing) return;
 
-    const Rect pauseButton { width_ - 42, 0, 42, 26 };
-    if (input.pause || (input.tap && pauseButton.contains(input.tapX, input.tapY))) {
-        screen_ = Screen::Paused;
-        pauseRow_ = 0;
-        captureFrozenWorld();
-        audio_.play(Audio::Sfx::MenuSelect);
-        return;
-    }
-
     // The loadout bar owns the bottom strip. Check it before the bomb button so the top edge of the
     // STEALTH slot can never be mistaken for the bomb key.
     const int barY = height_ - 22;
@@ -65,10 +56,13 @@ void Game::updatePlaying(float dt, const GameInput& input) {
         const int slotW = (width_ - 8) / LOADOUT_SLOTS;
         const int totalW = slotW * LOADOUT_SLOTS;
         const int startX = (width_ - totalW) / 2;
-        const int slot = (static_cast<int>(input.tapX) - startX) / slotW;
-        if (slot >= 0 && slot < LOADOUT_SLOTS) {
-            spendToken(slot);
-            return;
+        const int tapX = static_cast<int>(input.tapX);
+        if (tapX >= startX && tapX < startX + totalW) {
+            const int slot = (tapX - startX) / slotW;
+            if (slot >= 0 && slot < LOADOUT_SLOTS) {
+                spendToken(slot);
+                return;
+            }
         }
     }
 
@@ -90,7 +84,7 @@ void Game::updatePlaying(float dt, const GameInput& input) {
 
     updateBullets(dt);
     updateEnemies(dt);
-    if (screen_ != Screen::Playing) return;
+    if (screen_ != Screen::Playing || respawnTimer_ > 0) return;
     updatePowerUps(dt);
 
     switch (flow_) {
@@ -557,7 +551,9 @@ void Game::updateEnemies(float dt) {
                 enemy.y = enemy.anchorY + sinApprox(angle * 2.0f) * enemy.radius * 0.55f;
             }
         }
-        enemy.y = clampf(enemy.y, PLAY_TOP, height_ - PLAY_BOTTOM_MARGIN);
+        if (!(enemy.hazard && enemy.motion == EnemyMotion::Dive)) {
+            enemy.y = clampf(enemy.y, PLAY_TOP, height_ - PLAY_BOTTOM_MARGIN);
+        }
 
         if (enemy.hitFlash > 0) {
             enemy.hitFlash -= dt;
@@ -1203,7 +1199,7 @@ void Game::updateHazard(float dt) {
         } else {
             if (invulnerable_ <= 0 && absf(playerY_ - hazardBeamY_) < 6.0f) {
                 hitPlayer();
-                if (screen_ != Screen::Playing) {
+                if (screen_ != Screen::Playing || respawnTimer_ > 0) {
                     return;
                 }
             }
@@ -1229,7 +1225,7 @@ void Game::updateHazard(float dt) {
         } else {
             if (invulnerable_ <= 0 && absf(playerX_ - hazardPlumeX_) < 6.0f) {
                 hitPlayer();
-                if (screen_ != Screen::Playing) {
+                if (screen_ != Screen::Playing || respawnTimer_ > 0) {
                     return;
                 }
             }
@@ -1268,7 +1264,7 @@ void Game::updateHazard(float dt) {
         } else {
             if (invulnerable_ <= 0 && absf(playerX_ - hazardBoltX_) < 8.0f) {
                 hitPlayer();
-                if (screen_ != Screen::Playing) {
+                if (screen_ != Screen::Playing || respawnTimer_ > 0) {
                     return;
                 }
             }
@@ -1295,7 +1291,7 @@ void Game::updateHazard(float dt) {
         } else {
             if (invulnerable_ <= 0 && absf(playerX_ - hazardBoltX_) < 8.0f) {
                 hitPlayer();
-                if (screen_ != Screen::Playing) {
+                if (screen_ != Screen::Playing || respawnTimer_ > 0) {
                     return;
                 }
             }

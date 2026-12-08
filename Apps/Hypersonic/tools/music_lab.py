@@ -7,6 +7,7 @@ using the host `bleep_render` tool so you can listen without flashing a device.
 
 Build the renderer first (from the repository root):
 
+    mkdir -p Apps/Hypersonic/build/music-lab
     g++ -std=c++17 -O2 -I Libraries/Bleep/Include \
         Apps/Hypersonic/tools/bleep_render.cpp \
         Libraries/Bleep/Source/Song.cpp \

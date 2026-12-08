@@ -325,12 +325,12 @@ void Game::drawHazardBeams(gfx::Surface& surface) const {
     }
     const int y = static_cast<int>(hazardBeamY_) + shakeY_;
     if (hazardBeamState_ == 1) {
+        surface.hline(0, y, width_, 0x3008);
         for (int x = 0; x < width_; x += 12) {
             if (((x / 12) + static_cast<int>(time_ * 10.0f)) & 1) {
                 surface.hline(x, y, 7, 0xF81F);
             }
         }
-        surface.hline(0, y, width_, 0x3008);
     } else {
         surface.fillRect(0, y - 3, width_, 7, 0x3008);
         surface.fillRect(0, y - 1, width_, 3, 0xF81F);
@@ -457,8 +457,8 @@ void Game::drawWorld(gfx::Surface& surface) const {
         (flow_ == Flow::Hazard && hazardType_ == HazardType::TrenchRun);
     if (trenchView) {
         // Only render the backdrop in the open corridor; the opaque walls cover the rest.
-        const int clipTop = std::max(14, static_cast<int>(tunnelTop_) - 2);
-        const int clipBottom = std::min(height_ - 20, static_cast<int>(tunnelBottom_) + 2);
+        const int clipTop = std::max(14, static_cast<int>(tunnelTop_) + shakeY_ - 2);
+        const int clipBottom = std::min(height_ - 20, static_cast<int>(tunnelBottom_) + shakeY_ + 2);
         if (clipBottom > clipTop) {
             surface.setClip({ 0, clipTop, width_, clipBottom });
             drawBackground(surface);

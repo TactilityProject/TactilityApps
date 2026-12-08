@@ -75,6 +75,40 @@ void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
 
 } // namespace
 
+namespace {
+
+void mergeInputEdges(GameInput& target, const GameInput& source) {
+    target.navUp = target.navUp || source.navUp;
+    target.navDown = target.navDown || source.navDown;
+    target.navLeft = target.navLeft || source.navLeft;
+    target.navRight = target.navRight || source.navRight;
+    target.confirm = target.confirm || source.confirm;
+    target.pause = target.pause || source.pause;
+    target.bomb = target.bomb || source.bomb;
+    target.cheatToggle = target.cheatToggle || source.cheatToggle;
+    if (source.tap) {
+        if (!target.tap) {
+            target.tapX = source.tapX;
+            target.tapY = source.tapY;
+        }
+        target.tap = true;
+    }
+}
+
+void clearInputEdges(GameInput& input) {
+    input.navUp = false;
+    input.navDown = false;
+    input.navLeft = false;
+    input.navRight = false;
+    input.confirm = false;
+    input.pause = false;
+    input.bomb = false;
+    input.tap = false;
+    input.cheatToggle = false;
+}
+
+} // namespace
+
 extern "C" {
 
 int main(int argc, char* argv[]) {
@@ -183,11 +217,26 @@ int main(int argc, char* argv[]) {
     // The pools are a few KB; keep them off the app task's small stack.
     auto game = std::make_unique<Game>(target, audio);
 
+    if (!game->valid()) {
+        audio.shutdown();
+        game.reset();
+        target.release();
+        module_start(&lvgl_module);
+        device_put(display);
+        showErrorAndWait(appInstanceId, "Could not build the sprite atlas.");
+        if (closeSubscribed) {
+            app_event_unsubscribe(&closeSubscription);
+        }
+        task_event_group_destruct(&closeGroup);
+        return 0;
+    }
+
     constexpr uint64_t FRAME_US = 1000000 / 60;
     uint64_t nextFrame = get_micros_since_boot();
     uint64_t previousTime = nextFrame;
     float updateAccumulator = 0.0f;
     GameInput gameInput {};
+    GameInput pendingInput {};
     while (!gameInput.quit) {
         input.poll(gameInput);
         if (gameInput.quit) {
@@ -208,6 +257,15 @@ int main(int argc, char* argv[]) {
             }
         }
 
+        // Keep edge-triggered inputs pending until at least one logic step consumes them. A render
+        // frame can pass without an update when the accumulator is just below 1/60 s.
+        mergeInputEdges(pendingInput, gameInput);
+        if (gameInput.tap) {
+            pendingInput.tap = true;
+            pendingInput.tapX = gameInput.tapX;
+            pendingInput.tapY = gameInput.tapY;
+        }
+
         // Keep game time independent of the render rate. The S3 presents a full 320x240 frame at
         // around 30 fps, so it runs two 60 Hz logic steps per rendered frame instead of slowing the
         // whole game down.
@@ -222,24 +280,20 @@ int main(int argc, char* argv[]) {
         // Edge-triggered input (menu confirms, taps, pause, bomb) is consumed once per rendered
         // frame, not once per catch-up step. Held input (movement/fire/touch) applies to every step.
         GameInput stepInput = gameInput;
+        mergeInputEdges(stepInput, pendingInput);
         int steps = 0;
         while (updateAccumulator >= 1.0f / 60.0f && steps < 4) {
             game->update(1.0f / 60.0f, stepInput);
             updateAccumulator -= 1.0f / 60.0f;
             steps++;
-            stepInput.navUp = false;
-            stepInput.navDown = false;
-            stepInput.navLeft = false;
-            stepInput.navRight = false;
-            stepInput.confirm = false;
-            stepInput.pause = false;
-            stepInput.bomb = false;
-            stepInput.tap = false;
-            stepInput.cheatToggle = false;
+            clearInputEdges(stepInput);
             stepInput.quit = false;
             if (game->quitRequested()) {
                 break;
             }
+        }
+        if (steps > 0) {
+            clearInputEdges(pendingInput);
         }
         if (game->quitRequested()) {
             game->saveOnExit();

@@ -128,6 +128,9 @@ def main() -> None:
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
 
+    if args.size < 1 or args.size > 8:
+        raise SystemExit("--size must be between 1 and 8; the Rows layout stores one byte per row")
+
     max_width, max_height, glyphs = rasterise(args.font, args.size)
     if max_width > args.size or max_height > args.size:
         raise SystemExit(

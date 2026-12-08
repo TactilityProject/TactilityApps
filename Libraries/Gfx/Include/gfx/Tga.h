@@ -15,7 +15,9 @@ namespace gfx {
  * The common case for app art: TGA type 2, left-to-right scanlines, top-left or bottom-left
  * origin. In a 32-bit image, pixels with alpha < 128 are written as @a transparentKey; the rest
  * become opaque RGB565. This keeps the result compatible with Surface::blitTransparent() without
- * needing a second mask.
+ * needing a second mask. Callers must choose a @a transparentKey that cannot occur in the image's
+ * opaque colours after RGB565 conversion (the default 0xF81F is bright magenta); otherwise opaque
+ * pixels using that exact colour would be treated as transparent.
  *
  * @return the decoded canvas, or nullptr when the data isn't a supported TGA image
  */

@@ -79,7 +79,7 @@ void Game::saveSettings() {
     preferences_put_bool(prefs, PREF_SHOW_FPS, showFps_);
     preferences_put_bool(prefs, PREF_FLASHES, flashes_);
     preferences_put_int32(prefs, PREF_DIFFICULTY, difficulty_);
-    preferences_put_int32(prefs, PREF_SHIP, selectedShip_);
+    preferences_put_int32(prefs, PREF_SHIP, savedShip_);
     preferences_put_bool(prefs, PREF_MODE, endlessMode_);
     preferences_close(prefs);
 }
@@ -207,5 +207,17 @@ const char* Game::audioModeName() const {
         case 1: return "SFX ONLY";
         case 2: return "OFF";
         default: return "MUSIC+SFX";
+    }
+}
+
+const char* Game::settingsValue(int row) const {
+    switch (static_cast<SettingsRow>(row)) {
+        case SettingsRow::Sound: return audioModeName();
+        case SettingsRow::Difficulty: return difficultyName();
+        case SettingsRow::Mode: return endlessMode_ ? "ENDLESS" : "CAMPAIGN";
+        case SettingsRow::ShowFps: return showFps_ ? "ON" : "OFF";
+        case SettingsRow::Scanlines: return scanlines_ ? "ON" : "OFF";
+        case SettingsRow::FlashFx: return flashes_ ? "ON" : "OFF";
+        default: return nullptr;
     }
 }

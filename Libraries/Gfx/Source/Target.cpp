@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 #include <gfx/Target.h>
 
+#include "ColorUtils.h"
+
 #include <tactility/device.h>
 #include <tactility/error.h>
 #include <tactility/log.h>
@@ -61,7 +63,8 @@ uint16_t sampleBilinear(
     int sourceWidth,
     int sourceHeight,
     float x,
-    float y
+    float y,
+    enum DisplayColorFormat format
 ) {
     if (x < 0.0f) x = 0.0f;
     if (y < 0.0f) y = 0.0f;
@@ -77,9 +80,17 @@ uint16_t sampleBilinear(
 
     const uint16_t* row0 = source + static_cast<std::size_t>(y0) * sourceStride;
     const uint16_t* row1 = source + static_cast<std::size_t>(y1) * sourceStride;
-    const uint16_t top = blend565(row0[x0], row0[x1], wx);
-    const uint16_t bottom = blend565(row1[x0], row1[x1], wx);
-    return blend565(top, bottom, wy);
+    const uint16_t top = blend565(
+        detail::decode565(format, row0[x0]),
+        detail::decode565(format, row0[x1]),
+        wx
+    );
+    const uint16_t bottom = blend565(
+        detail::decode565(format, row1[x0]),
+        detail::decode565(format, row1[x1]),
+        wx
+    );
+    return detail::encode565(format, blend565(top, bottom, wy));
 }
 
 /** Whether two width/height ratios are close enough that stretching is not noticeable. */
@@ -549,17 +560,22 @@ bool Target::setupSoftwareTransform() {
 
     // The scaled output is handed to the display driver, which on SPI panels often cannot DMA from
     // PSRAM. Scale into a small internal DMA band and present band by band, like setupBanded().
+    // Displays that require whole-frame updates must skip bands and use the full output buffer.
     const std::size_t stride = pixel_buffer_row_stride_bytes(info_.format, info_.width);
     int rows = stride > 0 ? static_cast<int>(BAND_BUDGET_BYTES / stride) : 0;
     rows = std::max(rows, 1);
     rows = std::min(rows, info_.height);
-    const MemoryPolicy band_policy { MEMORY_CAPABILITY_INTERNAL | MEMORY_CAPABILITY_DMA, 0, 64 };
-    band_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, rows, &band_policy);
-    if (band_buffer_ != nullptr) {
-        software_banded_ = true;
-        software_band_rows_ = rows;
-    } else {
-        // Fallback: a native-size output buffer in external RAM.
+    if (!info_.fullFrameRequired) {
+        const MemoryPolicy band_policy { MEMORY_CAPABILITY_INTERNAL | MEMORY_CAPABILITY_DMA, 0, 64 };
+        band_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, rows, &band_policy);
+        if (band_buffer_ != nullptr) {
+            software_banded_ = true;
+            software_band_rows_ = rows;
+        }
+    }
+    if (!software_banded_) {
+        // Full-frame output in external RAM: required by some panels and the fallback when a DMA
+        // band could not be allocated.
         output_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, info_.height, &policy);
         if (output_buffer_ == nullptr) {
             output_buffer_ = pixel_buffer_create(info_.format, info_.width, info_.height);
@@ -726,7 +742,7 @@ void Target::presentSoftwareTransformRegion(struct PixelBuffer* output, int star
                         sourceY = (ly + 0.5f) * scale_y - 0.5f;
                         break;
                 }
-                row[x - dst_x] = sampleBilinear(source, source_stride, source_width, source_height, sourceX, sourceY);
+                row[x - dst_x] = sampleBilinear(source, source_stride, source_width, source_height, sourceX, sourceY, info_.format);
             }
         }
         return;

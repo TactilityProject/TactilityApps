@@ -336,6 +336,13 @@ void GameInputReader::handleKey(uint32_t key, bool pressed) {
     }
     if (pressed) {
         keyPress(key);
+        // Record edges even when the matching release also arrives in this poll. The held counters
+        // still drive movement and suppress repeated press events.
+        if (isLeft(key)) navLeftEdge_ = true;
+        if (isRight(key)) navRightEdge_ = true;
+        if (isUp(key)) navUpEdge_ = true;
+        if (isDown(key)) navDownEdge_ = true;
+        if (isConfirm(key)) confirmRequested_ = true;
     } else {
         keyRelease(key);
     }
@@ -527,8 +534,7 @@ void GameInputReader::poll(GameInput& input) {
                     self->touchStartMs_ = nowMs;
                     self->touchStartX_ = mappedX;
                     self->touchStartY_ = mappedY;
-                } else if (!self->touchIsUi_ &&
-                           distanceSquared(mappedX, mappedY, self->touchStartX_, self->touchStartY_) >
+                } else if (distanceSquared(mappedX, mappedY, self->touchStartX_, self->touchStartY_) >
                                TAP_MAX_DRIFT * TAP_MAX_DRIFT) {
                     self->touchMoved_ = true;
                 }

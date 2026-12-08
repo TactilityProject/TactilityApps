@@ -224,7 +224,7 @@ void Game::updateBoss(float dt) {
         }
     }
 
-    boss_.attackTimer -= dt;
+    boss_.attackTimer -= dt * difficultyBossRate();
     if (boss_.attackTimer > 0) {
         return;
     }
@@ -294,7 +294,7 @@ void Game::updateBoss(float dt) {
             boss_.beamYs[0] = boss_.y;
             boss_.attackTimer = 2.0f;
         } else if ((boss_.burst % 3) == 0) {
-            spawnRing(boss_.x - 19, boss_.y, 14 + boss_.phase * 3, 92.0f);
+            spawnRing(boss_.x - 19, boss_.y, std::min(16, 14 + boss_.phase * 3), 92.0f);
             spawnAimed(cannonX, boss_.y, 160.0f, 0.4f, true);
             boss_.attackTimer = std::max(1.0f, 1.45f - boss_.phase * 0.12f);
         } else if ((boss_.burst % 3) == 1) {

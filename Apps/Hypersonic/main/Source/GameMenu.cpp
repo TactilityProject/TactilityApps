@@ -236,7 +236,17 @@ void Game::updateSettings(const GameInput& input) {
             if (row == SettingsRow::Controls || row == SettingsRow::Back) {
                 activateSettingsRow(i);
             } else {
-                const int direction = input.tapX < settingsRects_[i].x + settingsRects_[i].w / 2 ? -1 : 1;
+                const Rect& rect = settingsRects_[i];
+                const char* value = settingsValue(i);
+                int direction = 1;
+                if (value != nullptr) {
+                    const int valueRight = rect.x + rect.w - 11;
+                    const int valueX = valueRight -
+                        gfx::measureText(value, gfx::FONT_5X7_PROPORTIONAL);
+                    direction = input.tapX < valueX ? -1 : 1;
+                } else {
+                    direction = input.tapX < rect.x + rect.w / 2 ? -1 : 1;
+                }
                 changeSetting(i, direction);
             }
             return;

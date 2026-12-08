@@ -15,6 +15,7 @@ struct TgaHeader {
     int width = 0;
     int height = 0;
     int bytesPerPixel = 0;
+    int alphaBits = 0;
     std::size_t pixelOffset = 0;
     bool topLeft = false;
 };
@@ -44,6 +45,7 @@ bool parseHeader(const uint8_t* header, TgaHeader& out) {
     }
 
     out.bytesPerPixel = bitsPerPixel / 8;
+    out.alphaBits = descriptor & 0x0F;
     out.pixelOffset = HEADER_SIZE + header[0];
     out.topLeft = (descriptor & 0x20) != 0;
     return true;
@@ -54,12 +56,13 @@ void writeRow(
     const uint8_t* row,
     int width,
     int bytesPerPixel,
+    int alphaBits,
     int destinationY,
     uint16_t transparentKey
 ) {
     for (int x = 0; x < width; x++) {
         const uint8_t* pixel = row + static_cast<std::size_t>(x) * bytesPerPixel;
-        const uint8_t alpha = bytesPerPixel == 4 ? pixel[3] : 255;
+        const uint8_t alpha = (bytesPerPixel == 4 && alphaBits > 0) ? pixel[3] : 255;
         if (alpha >= 128) {
             surface.pixel(x, destinationY, rgb888To565(pixel[2], pixel[1], pixel[0]));
         }
@@ -93,7 +96,7 @@ std::unique_ptr<Canvas> loadTga(const uint8_t* data, std::size_t size, uint16_t 
     for (int y = 0; y < header.height; y++) {
         const int sourceY = header.topLeft ? y : (header.height - 1 - y);
         const uint8_t* row = data + header.pixelOffset + static_cast<std::size_t>(sourceY) * rowBytes;
-        writeRow(surface, row, header.width, header.bytesPerPixel, y, transparentKey);
+        writeRow(surface, row, header.width, header.bytesPerPixel, header.alphaBits, y, transparentKey);
     }
     return canvas;
 }
@@ -135,7 +138,7 @@ std::unique_ptr<Canvas> loadTgaFile(const char* path, uint16_t transparentKey) {
             fclose(file);
             return nullptr;
         }
-        writeRow(surface, row.data(), header.width, header.bytesPerPixel, y, transparentKey);
+        writeRow(surface, row.data(), header.width, header.bytesPerPixel, header.alphaBits, y, transparentKey);
     }
 
     fclose(file);

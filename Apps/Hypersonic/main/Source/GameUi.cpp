@@ -610,16 +610,7 @@ void Game::drawSettings(gfx::Surface& surface) const {
         "AUDIO", "DIFFICULTY", "MODE", "SHOW FPS", "SCANLINES", "FLASH FX", "CONTROLS", "BACK",
     };
     for (int i = 0; i < static_cast<int>(SettingsRow::Count); i++) {
-        const char* value = nullptr;
-        switch (static_cast<SettingsRow>(i)) {
-            case SettingsRow::Sound: value = audioModeName(); break;
-            case SettingsRow::Difficulty: value = difficultyName(); break;
-            case SettingsRow::Mode: value = endlessMode_ ? "ENDLESS" : "CAMPAIGN"; break;
-            case SettingsRow::ShowFps: value = showFps_ ? "ON" : "OFF"; break;
-            case SettingsRow::Scanlines: value = scanlines_ ? "ON" : "OFF"; break;
-            case SettingsRow::FlashFx: value = flashes_ ? "ON" : "OFF"; break;
-            default: break;
-        }
+        const char* value = settingsValue(i);
         drawMenuRow(surface, settingsRects_[i], labels[i], settingsRow_ == i, value);
     }
 }
