@@ -2,6 +2,23 @@
 
 This project contains various official Tactility apps. Some are usable day-to-day while others are simply feature showcases.
 
+# Branches and SDK versions
+
+The branches follow the release channels of the firmware (see ADR 0023 of Tactility):
+
+| Branch   | SDK                                     | Published to           |
+|----------|-----------------------------------------|------------------------|
+| `main`   | `<sdk.version>-dev`                     | Nothing, only built    |
+| `beta`   | The newest beta SDK of `<sdk.version>`  | `apps/beta/<major>/`   |
+| `stable` | `<sdk.version>`                         | `apps/stable/<major>/` |
+
+`<major>` is the major version, or major and minor before 1.0.0 (`0.8`).
+The SDK version is set once in `tactility.properties` (`sdk.version`), without a suffix. App manifests don't set `target.sdk`: `tt` adds the suffix of the branch. Set `TT_SDK_CHANNEL` (`develop`, `beta` or `stable`) to build against another channel.
+
+- Changes go to `main`. `main` is promoted to `beta`, and `beta` to `stable`, together with the firmware.
+- Fixes on `beta` or `stable` are merged down right away. On a `version.code` conflict, keep the higher one.
+- After a stable release of the firmware, `sdk.version` on `main` moves to the next version, like `version.txt` of the firmware.
+
 # Publishing
 
 The apps are built and published by [TactilityAppPublisher](https://github.com/TactilityProject/TactilityAppPublisher), which is a git submodule in `TactilityAppPublisher/`. Clone with `--recurse-submodules`, or run `git submodule update --init`.
