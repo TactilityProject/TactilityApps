@@ -84,6 +84,13 @@ public:
 
     void fillRect(const Rect& rect, uint16_t rgb565) { fillRect(rect.x0, rect.y0, rect.width(), rect.height(), rgb565); }
 
+    /** Blends a colour over a rectangle; alpha is 0 (invisible) .. 255 (opaque). */
+    void blendRect(int x, int y, int width, int height, uint16_t rgb565, uint8_t alpha);
+
+    void blendRect(const Rect& rect, uint16_t rgb565, uint8_t alpha) {
+        blendRect(rect.x0, rect.y0, rect.width(), rect.height(), rgb565, alpha);
+    }
+
     /** Horizontal line, `length` pixels starting at (x, y). */
     void hline(int x, int y, int length, uint16_t rgb565);
 

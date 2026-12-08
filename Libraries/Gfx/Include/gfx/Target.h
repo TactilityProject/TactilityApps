@@ -44,6 +44,19 @@ struct Transform {
     int height = 0;
     /** Degrees clockwise to rotate when presenting: 0, 90, 180 or 270. */
     int rotation = 0;
+    /**
+     * Bilinear filtering for the software scaler. Hardware scalers use their own filter and ignore
+     * this. Helps fixed-resolution game art stay readable when it is magnified on a desktop or a
+     * panel without a PPA.
+     */
+    bool smooth = false;
+
+    /**
+     * Keep the source aspect ratio and letterbox/pillarbox instead of stretching to fill the panel.
+     * Hardware scalers that cannot letterbox fall back to the software scaler when the display's
+     * aspect ratio differs enough to notice.
+     */
+    bool preserveAspect = false;
 };
 
 struct Info {
@@ -114,6 +127,13 @@ public:
 
     const Info& info() const { return info_; }
 
+    /**
+     * The panel rectangle covered by the logical frame, in panel pixels. With
+     * Transform::preserveAspect this excludes the letterbox/pillarbox bars, so input mapping can
+     * translate touches correctly.
+     */
+    Rect get_frame_rect() const;
+
     const Stats& stats() const { return stats_; }
 
     /**
@@ -152,6 +172,12 @@ public:
 private:
     bool setup();
 
+    /** Software nearest-neighbour scaler/rotator for targets without a PPA. */
+    bool setupSoftwareTransform();
+
+    /** Computes the output rectangle used by the software scaler (letterbox/pillarbox). */
+    void computeSoftwareTransformRect();
+
     bool setupFlip();
 
     bool setupFullFrame(bool required);
@@ -168,6 +194,9 @@ private:
 
     void presentTransformed(struct PixelBuffer* output);
 
+    /** Scales output rows [startY, startY + rows) into a destination buffer. */
+    void presentSoftwareTransformRegion(struct PixelBuffer* output, int startY, int rows);
+
     struct Device* display_ = nullptr;
     Info info_ {};
     Stats stats_ {};
@@ -180,6 +209,13 @@ private:
     struct PixelBuffer* output_buffer_ = nullptr;
     void* ppa_client_ = nullptr;
     Transform transform_ {};
+    bool software_transform_ = false;
+    bool software_banded_ = false;
+    int software_band_rows_ = 0;
+    int software_dst_x_ = 0;
+    int software_dst_y_ = 0;
+    int software_dst_w_ = 0;
+    int software_dst_h_ = 0;
     bool using_hw_output_ = false;
     uint8_t* staging_ = nullptr;
     std::size_t staging_capacity_ = 0;

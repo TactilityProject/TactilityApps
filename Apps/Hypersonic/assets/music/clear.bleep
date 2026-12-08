@@ -1,0 +1,12 @@
+# Hypersonic: stage clear - clear vector
+bpm 180
+bar
+lead    A-5 --- --- --- C#6 --- --- --- E-6 --- --- --- A-6 --- --- ---
+harmony A-3 C#4 E-4 A-4 E-4 C#4 A-3 C#4 A-3 C#4 E-4 A-4 E-4 C#4 A-3 C#4
+bass    A-2 ... A-2 A-3 ... A-2 A-3 ... A-2 ... A-2 A-3 ... A-2 A-3 ...
+drums   K.. H.. H.. H.. S.. H.. H.. H.. K.. H.. H.. H.. S.. S.. S.. S..
+bar
+lead    A-6 --- G-6 --- E-6 --- C#6 --- E-6 --- G-6 --- A-6 --- --- ---
+harmony A-4 C#5 E-5 A-5 E-5 C#5 A-4 C#5 A-4 C#5 E-5 A-5 E-5 C#5 A-4 C#5
+bass    A-2 ... A-2 A-3 ... A-2 A-3 ... A-2 ... A-2 A-3 ... A-2 A-3 ...
+drums   K.. H.. H.. H.. S.. H.. H.. H.. K.. H.. H.. H.. S.. S.. S.. S..

@@ -94,6 +94,15 @@ extern const Font FONT_8X8;
 /** 8x16 Terminus glyphs, Latin-1 32-255. OFL-1.1; see Licenses/Terminus-OFL.txt. */
 extern const Font FONT_8X16;
 
+/**
+ * 8x8 pixel-display face, ASCII 32-126. OFL-1.1; see Licenses/PressStart2P-OFL.txt.
+ *
+ * A wide, all-caps arcade face for titles and section headers. Use scale 2 for logos and screen
+ * titles; at scale 1 it is the same height as FONT_5X7 but much bolder. Italic/lowercase input is
+ * fine: the source face draws lowercase as small caps.
+ */
+extern const Font FONT_DISPLAY;
+
 enum class TextAlign {
     Left,
     Center,
