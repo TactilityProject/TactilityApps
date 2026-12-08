@@ -236,6 +236,28 @@ void Surface::fillRect(int x, int y, int width, int height, uint16_t rgb565) {
     markDirtyRect(clipped.x0, clipped.y0, clipped.x1, clipped.y1);
 }
 
+void Surface::blendRect(int x, int y, int width, int height, uint16_t rgb565, uint8_t alpha) {
+    if (width <= 0 || height <= 0 || alpha == 0) {
+        return;
+    }
+
+    const Rect clipped = Rect { x, y, x + width, y + height }.intersect(clip_);
+    if (clipped.empty()) {
+        return;
+    }
+
+    if (alpha == 255) {
+        fillRectRaw(clipped, rgb565);
+    } else {
+        for (int row = clipped.y0; row < clipped.y1; row++) {
+            for (int column = clipped.x0; column < clipped.x1; column++) {
+                blendPixelRaw(column, row, rgb565, alpha);
+            }
+        }
+    }
+    markDirtyRect(clipped.x0, clipped.y0, clipped.x1, clipped.y1);
+}
+
 void Surface::hline(int x, int y, int length, uint16_t rgb565) {
     fillRect(x, y, length, 1, rgb565);
 }

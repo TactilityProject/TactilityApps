@@ -21,6 +21,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 
 namespace gfx {
@@ -44,6 +45,53 @@ int64_t nowUs() {
     return 0;
 }
 #endif
+
+/** Blends two RGB565 pixels; weight is 0 (a) .. 256 (b). */
+uint16_t blend565(uint16_t a, uint16_t b, int weight) {
+    const int inverse = 256 - weight;
+    const int r = ((((a >> 11) & 0x1F) * inverse) + (((b >> 11) & 0x1F) * weight)) >> 8;
+    const int g = ((((a >> 5) & 0x3F) * inverse) + (((b >> 5) & 0x3F) * weight)) >> 8;
+    const int bl = (((a & 0x1F) * inverse) + ((b & 0x1F) * weight)) >> 8;
+    return static_cast<uint16_t>((r << 11) | (g << 5) | bl);
+}
+
+uint16_t sampleBilinear(
+    const uint16_t* source,
+    int sourceStride,
+    int sourceWidth,
+    int sourceHeight,
+    float x,
+    float y
+) {
+    if (x < 0.0f) x = 0.0f;
+    if (y < 0.0f) y = 0.0f;
+    if (x > static_cast<float>(sourceWidth - 1)) x = static_cast<float>(sourceWidth - 1);
+    if (y > static_cast<float>(sourceHeight - 1)) y = static_cast<float>(sourceHeight - 1);
+
+    const int x0 = static_cast<int>(x);
+    const int y0 = static_cast<int>(y);
+    const int x1 = x0 < sourceWidth - 1 ? x0 + 1 : x0;
+    const int y1 = y0 < sourceHeight - 1 ? y0 + 1 : y0;
+    const int wx = static_cast<int>((x - static_cast<float>(x0)) * 256.0f);
+    const int wy = static_cast<int>((y - static_cast<float>(y0)) * 256.0f);
+
+    const uint16_t* row0 = source + static_cast<std::size_t>(y0) * sourceStride;
+    const uint16_t* row1 = source + static_cast<std::size_t>(y1) * sourceStride;
+    const uint16_t top = blend565(row0[x0], row0[x1], wx);
+    const uint16_t bottom = blend565(row1[x0], row1[x1], wx);
+    return blend565(top, bottom, wy);
+}
+
+/** Whether two width/height ratios are close enough that stretching is not noticeable. */
+bool aspectsMatch(int width_a, int height_a, int width_b, int height_b) {
+    if (width_a <= 0 || height_a <= 0 || width_b <= 0 || height_b <= 0) {
+        return false;
+    }
+    const int64_t lhs = static_cast<int64_t>(width_a) * height_b;
+    const int64_t rhs = static_cast<int64_t>(width_b) * height_a;
+    const int64_t difference = lhs > rhs ? lhs - rhs : rhs - lhs;
+    return difference * 100 <= rhs * 2; // within 2%
+}
 
 } // namespace
 
@@ -106,6 +154,9 @@ void Target::release() {
         output_buffer_ = nullptr;
     }
 
+    software_transform_ = false;
+    software_banded_ = false;
+    software_band_rows_ = 0;
     using_hw_output_ = false;
     back_index_ = 0;
     present_full_ = false;
@@ -388,6 +439,20 @@ bool Target::set_transform(const Transform& transform) {
         return true;
     }
 
+    transform_ = transform;
+    transform_.rotation = rotation;
+
+    if (transform_.preserveAspect) {
+        const bool sideways = rotation == 90 || rotation == 270;
+        const int source_display_width = sideways ? transform.height : transform.width;
+        const int source_display_height = sideways ? transform.width : transform.height;
+        // The PPA path fills the panel. Letterbox with the software scaler when the shapes would
+        // otherwise be stretched (e.g. 16:9 art on a 4:3 T-Deck panel).
+        if (!aspectsMatch(source_display_width, source_display_height, info_.width, info_.height)) {
+            return setupSoftwareTransform();
+        }
+    }
+
 #if GFX_HAS_PPA
     if (info_.format != DISPLAY_COLOR_FORMAT_RGB565) {
         LOG_W(TAG, "Rotation/scaling needs an RGB565 display");
@@ -428,12 +493,11 @@ bool Target::set_transform(const Transform& transform) {
             pixel_buffer_free(output_buffer_);
             output_buffer_ = nullptr;
         }
-        return false;
+        return setupSoftwareTransform();
     }
     ppa_client_ = client;
 
-    transform_ = transform;
-    transform_.rotation = rotation;
+    software_transform_ = false;
     using_hw_output_ = flip_buffers_[0] != nullptr;
     back_index_ = 0;
     info_.frameWidth = transform.width;
@@ -444,12 +508,296 @@ bool Target::set_transform(const Transform& transform) {
         transform_.width, transform_.height, transform_.rotation, info_.width, info_.height);
     return true;
 #else
-    LOG_W(TAG, "This target has no hardware rotation/scaling");
-    return false;
+    return setupSoftwareTransform();
 #endif
 }
 
+bool Target::setupSoftwareTransform() {
+    // Raw 16-bit pixels are copied as-is, so any RGB565-style format works: source and output
+    // buffers use the same native format.
+    if (pixel_buffer_row_stride_bytes(info_.format, 1) != 2) {
+        LOG_W(TAG, "Software rotation/scaling needs a 16-bit display format");
+        return false;
+    }
+
+    // The full-frame/banded buffers from setup() are not used in Transform mode. Detach them while
+    // allocating the transform buffers, then release them so an S3 doesn't pay for both.
+    PixelBuffer* oldFrame = frame_buffer_;
+    PixelBuffer* oldBand = band_buffer_;
+    PixelBuffer* oldOutput = output_buffer_;
+    uint8_t* oldStaging = staging_;
+    const std::size_t oldStagingCapacity = staging_capacity_;
+    frame_buffer_ = nullptr;
+    band_buffer_ = nullptr;
+    output_buffer_ = nullptr;
+    staging_ = nullptr;
+    staging_capacity_ = 0;
+
+    const MemoryPolicy policy { 0, MEMORY_CAPABILITY_EXTERNAL, 64 };
+    source_buffer_ = pixel_buffer_create_with_policy(info_.format, transform_.width, transform_.height, &policy);
+    if (source_buffer_ == nullptr) {
+        source_buffer_ = pixel_buffer_create(info_.format, transform_.width, transform_.height);
+    }
+    if (source_buffer_ == nullptr) {
+        frame_buffer_ = oldFrame;
+        band_buffer_ = oldBand;
+        output_buffer_ = oldOutput;
+        staging_ = oldStaging;
+        staging_capacity_ = oldStagingCapacity;
+        return false;
+    }
+
+    // The scaled output is handed to the display driver, which on SPI panels often cannot DMA from
+    // PSRAM. Scale into a small internal DMA band and present band by band, like setupBanded().
+    const std::size_t stride = pixel_buffer_row_stride_bytes(info_.format, info_.width);
+    int rows = stride > 0 ? static_cast<int>(BAND_BUDGET_BYTES / stride) : 0;
+    rows = std::max(rows, 1);
+    rows = std::min(rows, info_.height);
+    const MemoryPolicy band_policy { MEMORY_CAPABILITY_INTERNAL | MEMORY_CAPABILITY_DMA, 0, 64 };
+    band_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, rows, &band_policy);
+    if (band_buffer_ != nullptr) {
+        software_banded_ = true;
+        software_band_rows_ = rows;
+    } else {
+        // Fallback: a native-size output buffer in external RAM.
+        output_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, info_.height, &policy);
+        if (output_buffer_ == nullptr) {
+            output_buffer_ = pixel_buffer_create(info_.format, info_.width, info_.height);
+        }
+        if (output_buffer_ == nullptr) {
+            pixel_buffer_free(source_buffer_);
+            source_buffer_ = nullptr;
+            frame_buffer_ = oldFrame;
+            band_buffer_ = oldBand;
+            output_buffer_ = oldOutput;
+            staging_ = oldStaging;
+            staging_capacity_ = oldStagingCapacity;
+            return false;
+        }
+    }
+
+    if (oldFrame != nullptr) {
+        pixel_buffer_free(oldFrame);
+    }
+    if (oldBand != nullptr) {
+        pixel_buffer_free(oldBand);
+    }
+    if (oldOutput != nullptr) {
+        pixel_buffer_free(oldOutput);
+    }
+    if (oldStaging != nullptr) {
+        memory_free(oldStaging);
+    }
+
+    computeSoftwareTransformRect();
+
+    software_transform_ = true;
+    using_hw_output_ = false;
+    info_.frameWidth = transform_.width;
+    info_.frameHeight = transform_.height;
+    info_.mode = RenderMode::Transform;
+
+    LOG_I(TAG, "Rendering %dx%d rotated %d deg onto %dx%d with a software scaler (%d-row bands, %dx%d at %d,%d)",
+        transform_.width, transform_.height, transform_.rotation, info_.width, info_.height,
+        software_banded_ ? software_band_rows_ : info_.height,
+        software_dst_w_, software_dst_h_, software_dst_x_, software_dst_y_);
+    return true;
+}
+
+Rect Target::get_frame_rect() const {
+    if (software_transform_) {
+        return {
+            software_dst_x_,
+            software_dst_y_,
+            software_dst_x_ + software_dst_w_,
+            software_dst_y_ + software_dst_h_,
+        };
+    }
+    return { 0, 0, info_.width, info_.height };
+}
+
+void Target::computeSoftwareTransformRect() {
+    const int output_width = info_.width;
+    const int output_height = info_.height;
+    const bool sideways = transform_.rotation == 90 || transform_.rotation == 270;
+    const int content_width = sideways ? transform_.height : transform_.width;
+    const int content_height = sideways ? transform_.width : transform_.height;
+
+    software_dst_x_ = 0;
+    software_dst_y_ = 0;
+    software_dst_w_ = output_width;
+    software_dst_h_ = output_height;
+
+    if (!transform_.preserveAspect ||
+        aspectsMatch(content_width, content_height, output_width, output_height)) {
+        return;
+    }
+
+    if (static_cast<int64_t>(content_width) * output_height >=
+        static_cast<int64_t>(output_width) * content_height) {
+        // The content is relatively wider than the panel: fill the width, bar the top/bottom.
+        software_dst_w_ = output_width;
+        software_dst_h_ = static_cast<int>(
+            static_cast<int64_t>(output_width) * content_height / content_width
+        );
+    } else {
+        software_dst_h_ = output_height;
+        software_dst_w_ = static_cast<int>(
+            static_cast<int64_t>(output_height) * content_width / content_height
+        );
+    }
+
+    software_dst_w_ = std::clamp(software_dst_w_, 1, output_width);
+    software_dst_h_ = std::clamp(software_dst_h_, 1, output_height);
+    software_dst_x_ = (output_width - software_dst_w_) / 2;
+    software_dst_y_ = (output_height - software_dst_h_) / 2;
+}
+
+void Target::presentSoftwareTransformRegion(struct PixelBuffer* output, int startY, int rows) {
+    const int source_width = transform_.width;
+    const int source_height = transform_.height;
+    const int output_width = info_.width;
+    const int output_height = info_.height;
+    const int dst_x = software_dst_x_;
+    const int dst_y = software_dst_y_;
+    const int dst_w = software_dst_w_;
+    const int dst_h = software_dst_h_;
+    const int dst_right = dst_x + dst_w;
+    const int dst_bottom = dst_y + dst_h;
+
+    const int source_stride = static_cast<int>(pixel_buffer_get_stride_bytes(source_buffer_) / 2);
+    const int output_stride = static_cast<int>(pixel_buffer_get_stride_bytes(output) / 2);
+    const auto* source = static_cast<const uint16_t*>(pixel_buffer_get_data(source_buffer_));
+    auto* destination = static_cast<uint16_t*>(pixel_buffer_get_data(output));
+
+    const bool full_panel = dst_x == 0 && dst_y == 0 && dst_w == output_width && dst_h == output_height;
+
+    if (!full_panel) {
+        // The band buffer is reused, so the letterbox/pillarbox area must be repainted every frame.
+        for (int localY = 0; localY < rows; localY++) {
+            const int y = startY + localY;
+            auto* row = destination + static_cast<std::size_t>(localY) * output_stride;
+            if (y < dst_y || y >= dst_bottom) {
+                std::memset(row, 0, static_cast<std::size_t>(output_width) * 2);
+            } else {
+                if (dst_x > 0) {
+                    std::memset(row, 0, static_cast<std::size_t>(dst_x) * 2);
+                }
+                const int right = output_width - dst_right;
+                if (right > 0) {
+                    std::memset(row + dst_right, 0, static_cast<std::size_t>(right) * 2);
+                }
+            }
+        }
+    }
+
+    const float scale_x = static_cast<float>(source_width) / static_cast<float>(dst_w);
+    const float scale_y = static_cast<float>(source_height) / static_cast<float>(dst_h);
+
+    if (transform_.smooth) {
+        for (int localY = 0; localY < rows; localY++) {
+            const int y = startY + localY;
+            if (y < dst_y || y >= dst_bottom) {
+                continue;
+            }
+            const float ly = static_cast<float>(y - dst_y);
+            auto* row = destination + static_cast<std::size_t>(localY) * output_stride + dst_x;
+            for (int x = dst_x; x < dst_right; x++) {
+                const float lx = static_cast<float>(x - dst_x);
+                float sourceX;
+                float sourceY;
+                switch (transform_.rotation) {
+                    case 90:
+                        sourceX = (static_cast<float>(dst_h) - 0.5f - ly) *
+                                      static_cast<float>(source_width) / static_cast<float>(dst_h) - 0.5f;
+                        sourceY = (lx + 0.5f) * static_cast<float>(source_height) / static_cast<float>(dst_w) - 0.5f;
+                        break;
+                    case 180:
+                        sourceX = (static_cast<float>(dst_w) - 0.5f - lx) * scale_x - 0.5f;
+                        sourceY = (static_cast<float>(dst_h) - 0.5f - ly) * scale_y - 0.5f;
+                        break;
+                    case 270:
+                        sourceX = (ly + 0.5f) * static_cast<float>(source_width) / static_cast<float>(dst_h) - 0.5f;
+                        sourceY = (static_cast<float>(dst_w) - 0.5f - lx) *
+                                      static_cast<float>(source_height) / static_cast<float>(dst_w) - 0.5f;
+                        break;
+                    default:
+                        sourceX = (lx + 0.5f) * scale_x - 0.5f;
+                        sourceY = (ly + 0.5f) * scale_y - 0.5f;
+                        break;
+                }
+                row[x - dst_x] = sampleBilinear(source, source_stride, source_width, source_height, sourceX, sourceY);
+            }
+        }
+        return;
+    }
+
+    switch (transform_.rotation) {
+        case 90:
+            for (int localY = 0; localY < rows; localY++) {
+                const int y = startY + localY;
+                if (y < dst_y || y >= dst_bottom) {
+                    continue;
+                }
+                const int source_x = (dst_h - 1 - (y - dst_y)) * source_width / dst_h;
+                auto* row = destination + static_cast<std::size_t>(localY) * output_stride + dst_x;
+                for (int x = dst_x; x < dst_right; x++) {
+                    const int source_y = (x - dst_x) * source_height / dst_w;
+                    row[x - dst_x] = source[static_cast<std::size_t>(source_y) * source_stride + source_x];
+                }
+            }
+            break;
+        case 180:
+            for (int localY = 0; localY < rows; localY++) {
+                const int y = startY + localY;
+                if (y < dst_y || y >= dst_bottom) {
+                    continue;
+                }
+                const int source_y = (dst_h - 1 - (y - dst_y)) * source_height / dst_h;
+                auto* row = destination + static_cast<std::size_t>(localY) * output_stride + dst_x;
+                const auto* source_row = source + static_cast<std::size_t>(source_y) * source_stride;
+                for (int x = dst_x; x < dst_right; x++) {
+                    const int source_x = (dst_w - 1 - (x - dst_x)) * source_width / dst_w;
+                    row[x - dst_x] = source_row[source_x];
+                }
+            }
+            break;
+        case 270:
+            for (int localY = 0; localY < rows; localY++) {
+                const int y = startY + localY;
+                if (y < dst_y || y >= dst_bottom) {
+                    continue;
+                }
+                const int source_x = (y - dst_y) * source_width / dst_h;
+                auto* row = destination + static_cast<std::size_t>(localY) * output_stride + dst_x;
+                for (int x = dst_x; x < dst_right; x++) {
+                    const int source_y = (dst_w - 1 - (x - dst_x)) * source_height / dst_w;
+                    row[x - dst_x] = source[static_cast<std::size_t>(source_y) * source_stride + source_x];
+                }
+            }
+            break;
+        default:
+            for (int localY = 0; localY < rows; localY++) {
+                const int y = startY + localY;
+                if (y < dst_y || y >= dst_bottom) {
+                    continue;
+                }
+                const int source_y = (y - dst_y) * source_height / dst_h;
+                auto* row = destination + static_cast<std::size_t>(localY) * output_stride + dst_x;
+                const auto* source_row = source + static_cast<std::size_t>(source_y) * source_stride;
+                for (int x = dst_x; x < dst_right; x++) {
+                    row[x - dst_x] = source_row[(x - dst_x) * source_width / dst_w];
+                }
+            }
+            break;
+    }
+}
+
 void Target::presentTransformed(struct PixelBuffer* output) {
+    if (software_transform_) {
+        presentSoftwareTransformRegion(output, 0, info_.height);
+        return;
+    }
 #if GFX_HAS_PPA
     const int32_t in_w = transform_.width;
     const int32_t in_h = transform_.height;
@@ -655,23 +1003,30 @@ void Target::render(RenderCallback callback, void* context, Prepare prepare) {
         }
 
         case RenderMode::Transform: {
-            struct PixelBuffer* output = using_hw_output_ ? flip_buffers_[back_index_] : output_buffer_;
-
             const int64_t t0 = nowUs();
             Surface surface(source_buffer_, 0, info_.frameHeight, nullptr);
             callback(surface, context);
             const int64_t t1 = nowUs();
 
             pixel_buffer_msync(source_buffer_, 0, 0, info_.frameWidth, info_.frameHeight);
-            presentTransformed(output);
-            pixel_buffer_msync(output, 0, 0, info_.width, info_.height);
 
-            display_draw_bitmap(display_, 0, 0, info_.width, info_.height, pixel_buffer_get_data(output));
-            const int64_t t2 = nowUs();
-
-            if (using_hw_output_) {
-                back_index_ = 1 - back_index_;
+            if (software_transform_ && software_banded_) {
+                for (int y = 0; y < info_.height; y += software_band_rows_) {
+                    const int rows = std::min(software_band_rows_, info_.height - y);
+                    presentSoftwareTransformRegion(band_buffer_, y, rows);
+                    pixel_buffer_msync(band_buffer_, 0, 0, info_.width, rows);
+                    display_draw_bitmap(display_, 0, y, info_.width, y + rows, pixel_buffer_get_data(band_buffer_));
+                }
+            } else {
+                struct PixelBuffer* output = using_hw_output_ ? flip_buffers_[back_index_] : output_buffer_;
+                presentTransformed(output);
+                pixel_buffer_msync(output, 0, 0, info_.width, info_.height);
+                display_draw_bitmap(display_, 0, 0, info_.width, info_.height, pixel_buffer_get_data(output));
+                if (using_hw_output_) {
+                    back_index_ = 1 - back_index_;
+                }
             }
+            const int64_t t2 = nowUs();
 
             stats_.dirtyRects = 1;
             stats_.dirtyPixels = info_.frameWidth * info_.frameHeight;
