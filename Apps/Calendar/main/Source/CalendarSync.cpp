@@ -13,6 +13,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <memory>
+#include <new>
 #include <string>
 #include <utility>
 #include <tactility/memory.h>
@@ -161,11 +163,14 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
     const int statusCode = received ? http_client_get_status_code(client) : 0;
     // The bodies of redirects and authentication challenges are not part of the report.
     if (received && statusCode >= 200 && statusCode < 300) {
-        char buffer[2048];
-        while (true) {
-            const int read = http_client_read(client, buffer, sizeof(buffer));
+        // On the heap: the TLS stack of the HTTP client needs most of the task stack
+        constexpr size_t BUFFER_SIZE = 2048;
+        const std::unique_ptr<char[]> buffer(new (std::nothrow) char[BUFFER_SIZE]);
+        received = buffer != nullptr;
+        while (received) {
+            const int read = http_client_read(client, buffer.get(), BUFFER_SIZE);
             if (read == 0) break;
-            if (read < 0 || !parser.feed(buffer, static_cast<size_t>(read))) {
+            if (read < 0 || !parser.feed(buffer.get(), static_cast<size_t>(read))) {
                 received = false;
                 break;
             }
