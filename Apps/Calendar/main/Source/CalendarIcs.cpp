@@ -9,6 +9,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <ctime>
+#include <memory>
 #include <utility>
 
 namespace {
@@ -924,7 +925,9 @@ void parseVEvents(const std::string& calendarData,
         } else if (inEvent && equalsIgnoreCase(line, "END:VEVENT") && componentDepth == 1) {
             if ((!cancelled || !recurrenceId.empty()) &&
                 (!start.empty() || !recurrenceId.empty())) {
-                CalendarEvent event {};
+                // On the heap: the event is over 1 KB and this runs deep in the HTTP/TLS call chain
+                const auto eventStorage = std::make_unique<CalendarEvent>();
+                CalendarEvent& event = *eventStorage;
                 copyText(event.uid, sizeof(event.uid), uid.c_str());
                 const std::string& occurrenceValue = recurrenceId.empty() ? start : recurrenceId;
                 const std::string& occurrenceParameters =
