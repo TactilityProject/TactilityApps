@@ -12,5 +12,5 @@ tactility_component_register(
         ../../../../Libraries/Gfx/Include
         ../../../../Libraries/Input/Include
     # The panel driver and SPI bus live in the module; the app only drives the device via Gfx.
-    REQUIRES graphics-module esp_driver_ppa log
+    REQUIRES graphics-module esp_driver_ppa log lvgl-module lvgl-window-manager-module
 )
