@@ -109,7 +109,7 @@ set(L10N_DIR ../../../Libraries/AppLocalisation)
 tactility_component_register(
     SRCS ${APP_SOURCES} ${DOOM_SOURCES} ${L10N_DIR}/Source/AppLocalisation.c
     INCLUDE_DIRS "Source" "${DOOMGENERIC_DIR}/doomgeneric" ${L10N_DIR}/Include $ENV{TACTILITY_SDK_PATH}/Modules/localisation-module/include
-    REQUIRES TactilitySDK driver esp_driver_ppa esp_mm localisation-module
+    REQUIRES TactilitySDK driver esp_driver_ppa esp_mm localisation-module lvgl-module lvgl-window-manager-module
 )
 
 # ESP-IDF sets COMPONENT_LIB; host (linux/macOS) builds name the library after the project.
