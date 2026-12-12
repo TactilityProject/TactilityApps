@@ -19,7 +19,7 @@ list(APPEND LEXBOR_FILES ${LEXBOR_SOURCE}/lexbor/ports/posix/lexbor/core/memory.
 tactility_component_register(
     SRCS ${SOURCE_FILES} ${LEXBOR_FILES} ${L10N_DIR}/Source/AppLocalisation.c
     INCLUDE_DIRS Source/core ${LEXBOR_SOURCE} ${L10N_DIR}/Include $ENV{TACTILITY_SDK_PATH}/Modules/localisation-module/include
-    REQUIRES http-module binfont-module localisation-module
+    REQUIRES http-module binfont-module localisation-module lvgl-module lvgl-window-manager-module
 )
 
 # The warnings of Lexbor aren't ours to fix. Not possible while ESP-IDF only collects requirements.
