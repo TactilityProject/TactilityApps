@@ -924,7 +924,9 @@ void parseVEvents(const std::string& calendarData,
         } else if (inEvent && equalsIgnoreCase(line, "END:VEVENT") && componentDepth == 1) {
             if ((!cancelled || !recurrenceId.empty()) &&
                 (!start.empty() || !recurrenceId.empty())) {
-                CalendarEvent event {};
+                // Built in the list: a local event is over 1 KB and this runs deep in the sync call chain.
+                events.emplace_back();
+                CalendarEvent& event = events.back();
                 copyText(event.uid, sizeof(event.uid), uid.c_str());
                 const std::string& occurrenceValue = recurrenceId.empty() ? start : recurrenceId;
                 const std::string& occurrenceParameters =
@@ -1012,7 +1014,8 @@ void parseVEvents(const std::string& calendarData,
                     event.recurrenceUnsupported = recurrenceUnsupported ||
                         recurrenceRule.size() >= sizeof(event.recurrenceRule);
                     event.excludedDatesIncomplete = excludedDatesIncomplete;
-                    events.push_back(event);
+                } else {
+                    events.pop_back();
                 }
             }
             inEvent = false;

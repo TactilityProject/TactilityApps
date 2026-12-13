@@ -32,6 +32,10 @@ constexpr time_t HISTORY_SECONDS = 365 * 24 * 60 * 60;
 // Left free for the rest of the system while the event list grows.
 constexpr size_t MEMORY_RESERVE_BYTES = 64 * 1024;
 constexpr int HTTP_TIMEOUT_MS = 20000;
+// The sync buffers are off the task stack, which is too small for them during the TLS and parsing calls.
+const MemoryPolicy EXTERNAL_MEMORY_POLICY = { .required = 0, .desired = MEMORY_CAPABILITY_EXTERNAL, .alignment = 0 };
+constexpr size_t REPORT_BYTES = 768;
+constexpr size_t READ_BYTES = 2048;
 
 // Room for the new list and for the copy of it that is made to write the cache.
 bool hasMemoryForEvents(size_t bytes) {
@@ -139,7 +143,7 @@ bool makeUpcomingReport(char* report, size_t size,
 
 bool performReport(const CalendarSyncSettings& settings, const char* report,
                    CalendarResponseParser& parser, const char* invalidMessage,
-                   char* message, size_t messageSize) {
+                   char* message, size_t messageSize, char* readBuffer) {
     HttpClient* client = http_client_alloc();
     if (client == nullptr) {
         copyText(message, messageSize, tr("Could not create the HTTPS connection."));
@@ -161,11 +165,10 @@ bool performReport(const CalendarSyncSettings& settings, const char* report,
     const int statusCode = received ? http_client_get_status_code(client) : 0;
     // The bodies of redirects and authentication challenges are not part of the report.
     if (received && statusCode >= 200 && statusCode < 300) {
-        char buffer[2048];
         while (true) {
-            const int read = http_client_read(client, buffer, sizeof(buffer));
+            const int read = http_client_read(client, readBuffer, READ_BYTES);
             if (read == 0) break;
-            if (read < 0 || !parser.feed(buffer, static_cast<size_t>(read))) {
+            if (read < 0 || !parser.feed(readBuffer, static_cast<size_t>(read))) {
                 received = false;
                 break;
             }
@@ -209,8 +212,15 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
         return false;
     }
 
-    char fullReport[768] {};
-    char upcomingReport[768] {};
+    // The two reports are sent one after the other, so they share the report buffer.
+    char* report = static_cast<char*>(memory_alloc_with_policy(REPORT_BYTES + READ_BYTES, &EXTERNAL_MEMORY_POLICY));
+    if (report == nullptr) {
+        copyText(sync.fullError, sizeof(sync.fullError),
+                 tr("The calendar has too many events for the memory of this device."));
+        copyText(sync.upcomingError, sizeof(sync.upcomingError), sync.fullError);
+        return false;
+    }
+    char* readBuffer = report + REPORT_BYTES;
     char keepFrom[11] {};
     const time_t now = time(nullptr);
     tm oldest {};
@@ -219,26 +229,27 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
         strftime(keepFrom, sizeof(keepFrom), "%Y-%m-%d", &oldest);
     }
 
-    if (makeFullCalendarReport(fullReport, sizeof(fullReport),
+    if (makeFullCalendarReport(report, REPORT_BYTES,
                                sync.fullError, sizeof(sync.fullError))) {
         CalendarResponseParser parser(sync.events, keepFrom[0] != '\0' ? keepFrom : nullptr,
                                       hasMemoryForEvents);
-        sync.fullSucceeded = performReport(settings, fullReport, parser,
+        sync.fullSucceeded = performReport(settings, report, parser,
             tr("The full-calendar response is incomplete or invalid."),
-            sync.fullError, sizeof(sync.fullError));
+            sync.fullError, sizeof(sync.fullError), readBuffer);
     }
     // Frees the memory too: the next report needs it.
     if (!sync.fullSucceeded) std::vector<CalendarEvent>().swap(sync.events);
 
-    if (makeUpcomingReport(upcomingReport, sizeof(upcomingReport),
+    if (makeUpcomingReport(report, REPORT_BYTES,
                            sync.upcomingWindowStart, sizeof(sync.upcomingWindowStart),
                            sync.upcomingWindowEnd, sizeof(sync.upcomingWindowEnd),
                            sync.upcomingError, sizeof(sync.upcomingError))) {
         CalendarResponseParser parser(sync.upcomingEvents, nullptr, hasMemoryForEvents);
-        sync.upcomingSucceeded = performReport(settings, upcomingReport, parser,
+        sync.upcomingSucceeded = performReport(settings, report, parser,
             tr("The upcoming-events response is incomplete or invalid."),
-            sync.upcomingError, sizeof(sync.upcomingError));
+            sync.upcomingError, sizeof(sync.upcomingError), readBuffer);
     }
+    memory_free(report);
     if (!sync.upcomingSucceeded) std::vector<CalendarEvent>().swap(sync.upcomingEvents);
     const auto eventLess = [](const CalendarEvent& left, const CalendarEvent& right) {
         const int startCompare = strcmp(left.start, right.start);
