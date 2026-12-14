@@ -9,7 +9,7 @@
 struct Input;
 
 error_t inputRegisterDrivers();
-/** @retval ERROR_RESOURCE_BUSY the keyboard is still in use, so the drivers stay registered */
+/** @retval ERROR_RESOURCE_BUSY a device is still in use, so the drivers stay registered */
 error_t inputUnregisterDrivers();
 
 /**
@@ -20,10 +20,10 @@ Input* inputKeyboard();
 
 Input* inputAlloc();
 /**
- * Removes the devices that were created and frees @a input.
- * @retval ERROR_RESOURCE_BUSY a device couldn't be removed, so @a input stays allocated
+ * Removes the devices that were created and frees @a input. When a device is still in use, the module keeps
+ * @a input and frees it on a later call, or when it stops.
  */
-error_t inputFree(Input* input);
+void inputFree(Input* input);
 
 /** Creates the touch device on first use. A touch device changes how apps handle focus, so it only exists when needed. */
 error_t inputEnsureTouch(Input* input);

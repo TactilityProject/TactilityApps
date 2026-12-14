@@ -224,17 +224,22 @@ def screenshot(args, folder: Path, app_id: str, directory: str) -> str | None:
     output_lines = []
     problem = None
     captured = False
-    for line in process.stdout:
-        line = line.replace("\r", "").rstrip("\n")
-        if line.startswith("tt: a newer build"):
-            continue
-        if line == CAPTURE_MARKER:
-            problem = capture(args, Path(args.output) / f"{app_id}.png")
-            captured = True
-            continue
-        output_lines.append(line)
-    code = process.wait()
-    timer.cancel()
+    try:
+        for line in process.stdout:
+            line = line.replace("\r", "").rstrip("\n")
+            if line.startswith("tt: a newer build"):
+                continue
+            if line == CAPTURE_MARKER:
+                problem = capture(args, Path(args.output) / f"{app_id}.png")
+                captured = True
+                continue
+            output_lines.append(line)
+    except BaseException:
+        process.kill()
+        raise
+    finally:
+        timer.cancel()
+        code = process.wait()
     if timed_out.is_set():
         output_lines.append(f"error: no result after {args.timeout} s")
 

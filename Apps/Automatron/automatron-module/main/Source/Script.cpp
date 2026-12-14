@@ -449,8 +449,9 @@ public:
             }
         }
         if (tokenizer.unterminated) {
-            sessionPrint(session, "ERROR %s:%u: a closing quote is missing\n", source, static_cast<unsigned>(line));
-            return ERROR_INVALID_ARGUMENT;
+            const error_t error = fail(ERROR_INVALID_ARGUMENT, "a closing quote is missing");
+            sessionPrint(session, "ERROR %s:%u: %s\n", source, static_cast<unsigned>(line), session->lastError);
+            return error;
         }
         return ERROR_NONE;
     }

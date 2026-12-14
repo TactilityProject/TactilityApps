@@ -10,12 +10,12 @@ check exists textarea
 # The menu button shows LV_SYMBOL_BARS
 check exists "\uF0C9"
 click "\uF0C9"
-wait list_button[text="Reload"]
-check exists list_button[text="Manage bookmarks"]
+# The first item is Stop while a saved homepage loads, else Reload
+wait list_button[text="Manage bookmarks"]
 # Small displays scroll the last items out of view
 check exists list_button[text="Settings"]:any
 key esc
-wait gone list_button[text="Reload"]
+wait gone list_button[text="Manage bookmarks"]
 check exists textarea
 stop tactility.webbrowser
 wait stopped tactility.webbrowser

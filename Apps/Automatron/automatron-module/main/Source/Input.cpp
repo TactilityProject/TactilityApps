@@ -24,6 +24,10 @@ std::atomic<uint32_t> nextDeviceIndex { 0 };
 // Owns the keyboard device from module start to stop
 Input* sharedKeyboard = nullptr;
 
+// Inputs of ended sessions whose devices were still in use. They are freed on a later attempt.
+Input* pendingInputs = nullptr;
+SemaphoreHandle_t pendingMutex = nullptr;
+
 }
 
 struct Input {
@@ -44,6 +48,8 @@ struct Input {
     size_t keyCount = 0;
     // The key that the last read event pressed, 0 after a release
     uint32_t heldKey = 0;
+
+    Input* nextPending = nullptr;
 };
 
 namespace {
@@ -179,13 +185,16 @@ error_t retryBusy(error_t (*operation)(Device*), Device* device) {
     return error;
 }
 
-/** @return false when the device can still use its driver data */
+/** Continues where an earlier attempt stopped. @return false when the device can still use its driver data */
 bool destroyDevice(Device* device) {
-    error_t error = retryBusy(device_stop, device);
-    if (error == ERROR_NONE) {
-        error = device_remove(device);
+    error_t error = ERROR_NONE;
+    if (device_is_added(device)) {
+        error = retryBusy(device_stop, device);
+        if (error == ERROR_NONE) {
+            error = device_remove(device);
+        }
     }
-    if (error == ERROR_NONE) {
+    if (error == ERROR_NONE && device_is_constructed(device)) {
         error = retryBusy(device_destruct, device);
     }
     if (error != ERROR_NONE) {
@@ -195,11 +204,52 @@ bool destroyDevice(Device* device) {
     return true;
 }
 
+/** @return false when a device can still use the input */
+bool destroyDevices(Input* input) {
+    if (input->touchCreated) {
+        inputTouchSet(input, false, 0, 0);
+        input->touchCreated = !destroyDevice(&input->touch);
+    }
+    if (input->keyboardCreated) {
+        input->keyboardCreated = !destroyDevice(&input->keyboard);
+    }
+    return !input->touchCreated && !input->keyboardCreated;
+}
+
+void deleteInput(Input* input) {
+    vSemaphoreDelete(input->mutex);
+    tt::deleteObject(input);
+}
+
+/** Frees the pending inputs whose devices can be removed now. @return whether none is left */
+bool freePendingInputs() {
+    xSemaphoreTake(pendingMutex, portMAX_DELAY);
+    Input** link = &pendingInputs;
+    while (*link != nullptr) {
+        Input* input = *link;
+        if (destroyDevices(input)) {
+            *link = input->nextPending;
+            deleteInput(input);
+        } else {
+            link = &input->nextPending;
+        }
+    }
+    const bool empty = pendingInputs == nullptr;
+    xSemaphoreGive(pendingMutex);
+    return empty;
+}
+
 }
 
 error_t inputRegisterDrivers() {
+    pendingMutex = xSemaphoreCreateMutex();
+    if (pendingMutex == nullptr) {
+        return ERROR_OUT_OF_MEMORY;
+    }
     sharedKeyboard = inputAlloc();
     if (sharedKeyboard == nullptr) {
+        vSemaphoreDelete(pendingMutex);
+        pendingMutex = nullptr;
         return ERROR_OUT_OF_MEMORY;
     }
     error_t error = driver_construct_add(&touchDriver);
@@ -210,18 +260,22 @@ error_t inputRegisterDrivers() {
         }
     }
     if (error != ERROR_NONE) {
-        inputFree(sharedKeyboard);
+        deleteInput(sharedKeyboard);
         sharedKeyboard = nullptr;
+        vSemaphoreDelete(pendingMutex);
+        pendingMutex = nullptr;
     }
     return error;
 }
 
 error_t inputUnregisterDrivers() {
-    const error_t error = inputFree(sharedKeyboard);
-    if (error != ERROR_NONE) {
-        return error;
+    if (!freePendingInputs() || !destroyDevices(sharedKeyboard)) {
+        return ERROR_RESOURCE_BUSY;
     }
+    deleteInput(sharedKeyboard);
     sharedKeyboard = nullptr;
+    vSemaphoreDelete(pendingMutex);
+    pendingMutex = nullptr;
     driver_remove_destruct(&keyboardDriver);
     driver_remove_destruct(&touchDriver);
     return ERROR_NONE;
@@ -244,22 +298,17 @@ Input* inputAlloc() {
     return input;
 }
 
-error_t inputFree(Input* input) {
-    bool released = true;
-    if (input->touchCreated) {
-        inputTouchSet(input, false, 0, 0);
-        released = destroyDevice(&input->touch);
+void inputFree(Input* input) {
+    freePendingInputs();
+    if (destroyDevices(input)) {
+        deleteInput(input);
+        return;
     }
-    if (input->keyboardCreated) {
-        released = destroyDevice(&input->keyboard) && released;
-    }
-    if (!released) {
-        // A device still reads from the input, so it stays allocated
-        return ERROR_RESOURCE_BUSY;
-    }
-    vSemaphoreDelete(input->mutex);
-    tt::deleteObject(input);
-    return ERROR_NONE;
+    // A device still reads from the input, so it stays allocated until a later attempt can remove the device
+    xSemaphoreTake(pendingMutex, portMAX_DELAY);
+    input->nextPending = pendingInputs;
+    pendingInputs = input;
+    xSemaphoreGive(pendingMutex);
 }
 
 error_t inputEnsureTouch(Input* input) {

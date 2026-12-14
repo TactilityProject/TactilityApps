@@ -1,4 +1,5 @@
 # The view button of the toolbar shows the month grid. Its icon is the one of the view it switches to.
-click button[text=""]
-wait button[text=""]
+# Wide displays show the grid next to the list and have no view button.
+timeout 3000
+try click button[text="\uEBCC"]
 sleep 500

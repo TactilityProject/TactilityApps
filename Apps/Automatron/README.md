@@ -127,6 +127,8 @@ The development server of a new simulator is off: `enableOnBoot=true` in `data/t
 
 Every test is pushed to `automatron-tests/` in the data directory of the device and run with `automatron run`. `--timeout` limits a test (120 s), `--verbose` prints the output of each test, `--host` and `--port` select another device. The exit code is the one of `automatron run`: 0, 1 when a check failed, 2 when a test stopped on an error.
 
+The tests expect the default settings of the apps, as on a new simulator. Settings that a user changed on a device (e.g. a hidden toolbar in Satellite Tracker, other key bindings in Voidskim) can make a test fail.
+
 Apps with a UI are started and stopped with `start` and `stop`. Apps without one (vi, compilers) are started from the Terminal by typing their command, and closed with keys too. The Terminal draws its text into a canvas, so its output can't be checked. These tests end the command line with `&& exit` instead: the Terminal only closes when every command succeeded. `type ""` creates the virtual keyboard without pressing a key, so it's found by the Terminal (once a second) before the first key.
 
 ## C API

@@ -6,7 +6,9 @@ wait settle
 check app tactility.todolist
 check exists label[text="To-do"]
 check exists tabs_tab[text="+"]
-# A group of its own, so the task menu is the same whatever groups exist
+# A group of its own, so the task menu is the same whatever groups exist.
+# The test deletes the group, so it stops when a group of that name exists already.
+wait gone tabs_tab[text="automatron-test"] 1
 click tabs_tab[text="+"]
 wait "New group"
 settext 'card textarea' "automatron-test"
