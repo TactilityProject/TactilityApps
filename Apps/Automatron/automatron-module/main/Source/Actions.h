@@ -19,6 +19,8 @@ error_t actionCloseApps(AutomatronSession* session);
 error_t actionWaitAppRunning(AutomatronSession* session, const char* appId, bool running, uint32_t timeoutMs);
 
 error_t actionFind(AutomatronSession* session, const char* selector, AutomatronObjectInfo* outInfo);
+/** Finds the first match like actionFind() and compares its complete text, which @a outInfo holds truncated */
+error_t actionFindText(AutomatronSession* session, const char* selector, const char* expected, AutomatronObjectInfo* outInfo, bool* outEqual);
 error_t actionCount(AutomatronSession* session, const char* selector, size_t* outCount);
 error_t actionWaitFor(AutomatronSession* session, const char* selector, bool present, uint32_t timeoutMs);
 error_t actionWaitSettled(AutomatronSession* session, uint32_t quietMs, uint32_t timeoutMs);

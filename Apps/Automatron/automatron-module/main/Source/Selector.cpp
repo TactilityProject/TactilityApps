@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -79,9 +81,10 @@ public:
 
     bool number(int32_t& out) {
         char* end = nullptr;
+        errno = 0;
         const long value = strtol(text + position, &end, 10);
-        if (end == text + position || value < 0) {
-            return fail("expected a number");
+        if (end == text + position || errno == ERANGE || value < 0 || value > INT32_MAX) {
+            return fail("expected a number from 0 to 2147483647");
         }
         position = end - text;
         out = static_cast<int32_t>(value);

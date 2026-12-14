@@ -180,6 +180,14 @@ uint32_t treeSignature() {
             if (text != nullptr) {
                 hash = hashBytes(hash, text, strlen(text));
             }
+            // Progress bars, sliders and arcs move without a change of their area or text
+            int32_t value = 0;
+            if (objectClass == &lv_bar_class || objectClass->base_class == &lv_bar_class) {
+                value = lv_bar_get_value(object);
+            } else if (objectClass == &lv_arc_class) {
+                value = lv_arc_get_value(object);
+            }
+            hash = hashBytes(hash, &value, sizeof(value));
             return true;
         });
     }

@@ -1,6 +1,6 @@
 # Opens Clock, checks its toolbar, prints its widgets and closes it again.
 # Expects the device language to be English.
-# Run with: automatron run /path/to/clock.atm
+# Run with: automatron run /path/to/clock.auto
 
 timeout 5000
 

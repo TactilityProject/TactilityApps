@@ -54,8 +54,11 @@ static error_t start() {
 }
 
 static error_t stop() {
-    inputUnregisterDrivers();
-    return ERROR_NONE;
+    const error_t error = inputUnregisterDrivers();
+    if (error != ERROR_NONE) {
+        LOG_E(TAG, "Could not remove the virtual keyboard: %s", error_to_string(error));
+    }
+    return error;
 }
 
 static const ModuleSymbol symbols[] = {

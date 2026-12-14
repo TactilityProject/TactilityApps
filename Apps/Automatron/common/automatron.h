@@ -13,14 +13,15 @@ extern "C" {
 #endif
 
 /** Raised when the API or the automatron command changes, scripts compare it with "automatron --version" */
-#define AUTOMATRON_API_VERSION 4
+#define AUTOMATRON_API_VERSION 5
 #define AUTOMATRON_PACKAGE_ID "tactility.automatron"
 #define AUTOMATRON_MODULE_NAME "automatron"
 
 /**
  * Holds the state of one automation run: the default timeout, the check results, the output and
- * the virtual touch and keyboard devices. The input devices are created on the first action that
- * needs them and removed with the session.
+ * the virtual touch device. The input devices are created on the first action that needs them.
+ * The touch device is removed with the session. The keyboard is shared by all sessions and stays
+ * until the module stops.
  */
 typedef struct AutomatronSession AutomatronSession;
 

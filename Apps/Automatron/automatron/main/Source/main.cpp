@@ -183,6 +183,23 @@ Result run(const AutomatronApi* api, const char* script, const char* sourceName,
     return result;
 }
 
+/** Passes the selector to the API as it is, so no quoting can change it */
+Result dump(const AutomatronApi* api, const char* selector) {
+    Result result;
+    AutomatronSession* session = nullptr;
+    if (api->session_create(writeOutput, nullptr, &session) != ERROR_NONE) {
+        printf("error: out of memory\n");
+        result.error = true;
+        return result;
+    }
+    if (api->dump(session, selector) != ERROR_NONE) {
+        printf("ERROR dump: %s\n", api->get_last_error(session));
+        result.error = true;
+    }
+    api->session_destroy(session);
+    return result;
+}
+
 void printChecks(const Result& result) {
     if (result.passed > 0 || result.failed > 0) {
         printf("%u passed, %u failed\n", static_cast<unsigned>(result.passed), static_cast<unsigned>(result.failed));
@@ -251,6 +268,8 @@ extern "C" int main(int argc, char* argv[]) {
     StringList files;
     bool summary = true;
     bool closeApps = false;
+    bool dumpTree = false;
+    const char* dumpSelector = nullptr;
     const bool keepApps = argc >= 3 && strcmp(argv[2], "--keep-apps") == 0;
 
     if (strcmp(command, "run") == 0 && argc >= (keepApps ? 4 : 3)) {
@@ -267,14 +286,8 @@ extern "C" int main(int argc, char* argv[]) {
             script += argv[i];
         }
     } else if (strcmp(command, "dump") == 0 && argc <= 3) {
-        script = "dump";
-        if (argc == 3) {
-            // Single quotes keep the selector one argument, whatever it contains
-            script += " '";
-            script += argv[2];
-            script += "'";
-        }
-        summary = false;
+        dumpTree = true;
+        dumpSelector = argc == 3 ? argv[2] : nullptr;
     } else if (strcmp(command, "close") == 0 && argc == 2) {
         closeApps = true;
         summary = false;
@@ -289,7 +302,9 @@ extern "C" int main(int argc, char* argv[]) {
         return EXIT_ERROR;
     }
     int result;
-    if (!files.empty()) {
+    if (dumpTree) {
+        result = exitCode(dump(api, dumpSelector));
+    } else if (!files.empty()) {
         result = runFiles(api, files, !keepApps);
     } else {
         const Result scriptResult = run(api, script.c_str(), closeApps ? "close" : "arguments", closeApps);
@@ -299,5 +314,7 @@ extern "C" int main(int argc, char* argv[]) {
         result = exitCode(scriptResult);
     }
     automatron_api_release(module);
+    // The last line, so no output of a script can come after it. Devices don't always pass on the exit code.
+    printf("automatron result %s\n", result == EXIT_PASSED ? "PASS" : (result == EXIT_CHECKS_FAILED ? "FAIL" : "ERROR"));
     return result;
 }

@@ -18,7 +18,7 @@ automatron close                        # close the apps with a window, except t
 
 From a computer: `tt shell 'automatron run /sdcard/test.auto'` or `tt shell "automatron -e 'start tactility.clock; wait settle; dump'"`.
 
-Exit code: 0 when every check passed, 1 when a check failed, 2 when a script stopped on an error or a pattern matched no file.
+Exit code: 0 when every check passed, 1 when a check failed, 2 when a script stopped on an error or a pattern matched no file. The last line of the output is `automatron result PASS`, `FAIL` or `ERROR`, as devices don't always pass on the exit code of an app.
 
 ## Scripts
 
@@ -155,7 +155,7 @@ Call the functions from an app task, never from the LVGL thread or while holding
 
 - The firmware has no widget names (`LV_USE_OBJ_NAME` is off), so widgets are found by type, text and position in the tree.
 - The class of a widget is read from the LVGL object itself, as the firmware doesn't export `lv_obj_get_class()`. The module must be built with the SDK of the firmware.
-- The virtual touchscreen and keyboard are created on the first action that needs them and removed when the session ends. While the touchscreen exists, apps behave as on a device with a touchscreen (for example, no initial keyboard focus). Pressing also counts as user activity for the screensaver.
+- The virtual touchscreen and keyboard are created on the first action that needs them. The touchscreen is removed when the session ends. The keyboard stays until the module stops, because some apps only look for keyboards when they start. While the touchscreen exists, apps behave as on a device with a touchscreen (for example, no initial keyboard focus). Pressing also counts as user activity for the screensaver.
 - `wait app` and `check app` use the topmost app. When the topmost app is headless (such as `automatron` itself), an app counts as shown when it is running and was started before it.
-- `wait settle` times out on screens that keep changing, such as a spinner or a running animation.
-- Screenshots: use the `screenshot` command or `tt screenshot`.
+- `wait settle` times out on screens that keep changing what it compares: the topmost app, and the class, area, state, text and value (bar, slider, arc) of the visible widgets. Changes that are only drawn, such as a canvas or a widget with a custom draw callback, don't count, so it can return while those still change.
+- Screenshots: use `tt screenshot`, or `Scripts/screenshots.py` for the screenshots of all apps.

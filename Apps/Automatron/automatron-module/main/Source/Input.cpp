@@ -42,6 +42,8 @@ struct Input {
     KeyboardKeyData keys[KEY_QUEUE_CAPACITY] {};
     size_t keyHead = 0;
     size_t keyCount = 0;
+    // The key that the last read event pressed, 0 after a release
+    uint32_t heldKey = 0;
 };
 
 namespace {
@@ -60,6 +62,7 @@ error_t keyboardReadKey(Device* device, KeyboardKeyData* data) {
         input->keyHead = (input->keyHead + 1) % KEY_QUEUE_CAPACITY;
         input->keyCount--;
         data->continue_reading = input->keyCount > 0;
+        input->heldKey = data->pressed ? data->key : 0;
     }
     xSemaphoreGive(input->mutex);
     return ERROR_NONE;
@@ -164,21 +167,32 @@ error_t createDevice(Input* input, Device* device, const char* name, Driver* dri
     return ERROR_NONE;
 }
 
-void destroyDevice(Device* device) {
-    device_stop(device);
-    device_remove(device);
-    // LVGL can hold a reference for a short while after the device stopped
-    for (int attempt = 0; attempt < 100; attempt++) {
-        const error_t error = device_destruct(device);
-        if (error != ERROR_RESOURCE_BUSY) {
-            if (error != ERROR_NONE) {
-                LOG_E(TAG, "Failed to destruct %s", device->name);
-            }
-            return;
+/** Retries while another task stops the device or holds a reference, which LVGL does for a short while */
+error_t retryBusy(error_t (*operation)(Device*), Device* device) {
+    error_t error = ERROR_RESOURCE_BUSY;
+    for (int attempt = 0; attempt < 100 && error == ERROR_RESOURCE_BUSY; attempt++) {
+        if (attempt > 0) {
+            delay_millis(10);
         }
-        delay_millis(10);
+        error = operation(device);
     }
-    LOG_E(TAG, "Device %s is still in use", device->name);
+    return error;
+}
+
+/** @return false when the device can still use its driver data */
+bool destroyDevice(Device* device) {
+    error_t error = retryBusy(device_stop, device);
+    if (error == ERROR_NONE) {
+        error = device_remove(device);
+    }
+    if (error == ERROR_NONE) {
+        error = retryBusy(device_destruct, device);
+    }
+    if (error != ERROR_NONE) {
+        LOG_E(TAG, "Failed to remove %s: %s", device->name, error_to_string(error));
+        return false;
+    }
+    return true;
 }
 
 }
@@ -202,11 +216,15 @@ error_t inputRegisterDrivers() {
     return error;
 }
 
-void inputUnregisterDrivers() {
-    inputFree(sharedKeyboard);
+error_t inputUnregisterDrivers() {
+    const error_t error = inputFree(sharedKeyboard);
+    if (error != ERROR_NONE) {
+        return error;
+    }
     sharedKeyboard = nullptr;
     driver_remove_destruct(&keyboardDriver);
     driver_remove_destruct(&touchDriver);
+    return ERROR_NONE;
 }
 
 Input* inputKeyboard() {
@@ -226,16 +244,22 @@ Input* inputAlloc() {
     return input;
 }
 
-void inputFree(Input* input) {
+error_t inputFree(Input* input) {
+    bool released = true;
     if (input->touchCreated) {
         inputTouchSet(input, false, 0, 0);
-        destroyDevice(&input->touch);
+        released = destroyDevice(&input->touch);
     }
     if (input->keyboardCreated) {
-        destroyDevice(&input->keyboard);
+        released = destroyDevice(&input->keyboard) && released;
+    }
+    if (!released) {
+        // A device still reads from the input, so it stays allocated
+        return ERROR_RESOURCE_BUSY;
     }
     vSemaphoreDelete(input->mutex);
     tt::deleteObject(input);
+    return ERROR_NONE;
 }
 
 error_t inputEnsureTouch(Input* input) {
@@ -285,6 +309,20 @@ bool inputKeyQueue(Input* input, uint32_t codepoint, bool pressed) {
     }
     xSemaphoreGive(input->mutex);
     return queued;
+}
+
+void inputKeysClear(Input* input) {
+    xSemaphoreTake(input->mutex, portMAX_DELAY);
+    input->keyHead = 0;
+    input->keyCount = 0;
+    if (input->heldKey != 0) {
+        KeyboardKeyData data {};
+        data.key = input->heldKey;
+        data.pressed = false;
+        input->keys[0] = data;
+        input->keyCount = 1;
+    }
+    xSemaphoreGive(input->mutex);
 }
 
 bool inputKeysPending(Input* input) {

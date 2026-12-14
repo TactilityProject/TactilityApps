@@ -29,6 +29,7 @@ EXIT_ERROR = 2
 SHELL_NOT_FOUND = 127
 
 SUMMARY_LINE = re.compile(r"^(\d+) passed, (\d+) failed$")
+RESULT_LINE = re.compile(r"^automatron result (PASS|FAIL|ERROR)$")
 PROBLEM_LINE = re.compile(r"^(FAIL|ERROR|error:) ")
 OUTPUT_TAIL_LINES = 20
 
@@ -53,6 +54,19 @@ class Test:
     def problems(self):
         """@return the FAIL and ERROR lines of the output"""
         return [line for line in self.output.splitlines() if PROBLEM_LINE.match(line)]
+
+
+def sdk_tools_directory():
+    """@return the tools folder of the SDK that tt uses for this repository: its SDK version, in TACTILITY_SDK_PATH when set"""
+    result = subprocess.run([sys.executable, TT, "sdk"], capture_output=True, text=True, cwd=os.path.dirname(TT))
+    words = result.stdout.split()
+    if result.returncode != 0 or not words or words[0] == "none":
+        fail(f"can't find the SDK version: {(result.stdout + result.stderr).strip()}")
+    root = os.environ.get("TACTILITY_SDK_PATH") or os.path.join(os.path.expanduser("~"), ".tactility")
+    tools = os.path.join(os.path.abspath(root), "sdk", words[0], "tools")
+    if not os.path.isdir(tools):
+        fail(f"SDK tools not found in {tools}. Run any tt command first.")
+    return tools
 
 
 def tt(args, arguments, timeout=None):
@@ -159,19 +173,25 @@ def remote_directory(args):
     return directory
 
 
-def output_status(output):
-    """@return "ERROR" or "FAIL" when the output of automatron reports one, else None"""
-    lines = output.splitlines()
-    if any(line.startswith(("ERROR ", "error: ")) for line in lines):
+def result_status(code, output):
+    """
+    @return "PASS", "FAIL" or "ERROR" from the result line that automatron prints last.
+    Devices don't always pass on the exit code, so it only counts when it reports a problem.
+    Without a result line automatron didn't run to the end.
+    """
+    status = "ERROR"
+    for line in output.splitlines():
+        match = RESULT_LINE.match(line.strip())
+        if match:
+            status = match.group(1)
+    if code not in (EXIT_PASSED, EXIT_CHECKS_FAILED):
         return "ERROR"
-    if any(line.startswith("FAIL ") for line in lines):
-        return "FAIL"
-    return None
+    return "FAIL" if code == EXIT_CHECKS_FAILED and status == "PASS" else status
 
 
 def succeeded(code, output):
-    """@return whether an automatron command succeeded, also on devices that don't pass on its exit code"""
-    return code == 0 and output_status(output) is None
+    """@return whether an automatron command succeeded"""
+    return result_status(code, output) == "PASS"
 
 
 def run_test(args, test, directory):
@@ -179,7 +199,7 @@ def run_test(args, test, directory):
     start = time.monotonic()
     code, output = tt(args, ["push", test.path, remote], timeout=30)
     if code == 0:
-        code, output = tt(args, ["shell", f"automatron run {remote}"], timeout=args.timeout)
+        code, output = tt(args, ["shell", f"automatron run '{remote}'"], timeout=args.timeout)
         if code is None:
             output += f"\nerror: no result after {args.timeout} s"
     test.seconds = time.monotonic() - start
@@ -190,11 +210,7 @@ def run_test(args, test, directory):
         match = SUMMARY_LINE.match(line)
         if match:
             test.passed, test.failed = int(match.group(1)), int(match.group(2))
-    test.status = {EXIT_PASSED: "PASS", EXIT_CHECKS_FAILED: "FAIL"}.get(code, "ERROR")
-    # Devices don't always pass on the exit code of an app, the output tells as well
-    reported = output_status(test.output)
-    if reported == "ERROR" or (reported == "FAIL" and test.status == "PASS"):
-        test.status = reported
+    test.status = result_status(code, test.output)
 
 
 def script_line(test, problem):

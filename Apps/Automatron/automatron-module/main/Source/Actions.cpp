@@ -19,6 +19,7 @@
 
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 
 namespace {
 
@@ -130,6 +131,7 @@ error_t queueKey(AutomatronSession* session, uint32_t codepoint) {
         const size_t start = get_millis();
         while (!inputKeyQueue(inputKeyboard(), codepoint, pressed)) {
             if (get_millis() - start >= session->timeoutMs) {
+                inputKeysClear(inputKeyboard());
                 return sessionFail(session, ERROR_TIMEOUT, "keys are not read");
             }
             delay_millis(POLL_INTERVAL_MS);
@@ -142,6 +144,7 @@ error_t waitKeysRead(AutomatronSession* session) {
     const size_t start = get_millis();
     while (inputKeysPending(inputKeyboard())) {
         if (get_millis() - start >= session->timeoutMs) {
+            inputKeysClear(inputKeyboard());
             return sessionFail(session, ERROR_TIMEOUT, "keys are not read");
         }
         delay_millis(POLL_INTERVAL_MS / 2);
@@ -385,6 +388,27 @@ error_t actionFind(AutomatronSession* session, const char* selectorText, Automat
     selectorMatch(selector, matches);
     if (!matches.empty()) {
         treeFillInfo(matches[0], outInfo);
+    }
+    lvgl_unlock();
+    if (matches.empty()) {
+        return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText);
+    }
+    return ERROR_NONE;
+}
+
+error_t actionFindText(AutomatronSession* session, const char* selectorText, const char* expected, AutomatronObjectInfo* outInfo, bool* outEqual) {
+    Selector selector;
+    if (!parseSelector(session, selectorText, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    ObjectList matches;
+    char buffer[sizeof(outInfo->text)];
+    lvgl_lock();
+    selectorMatch(selector, matches);
+    if (!matches.empty()) {
+        treeFillInfo(matches[0], outInfo);
+        const char* text = treeText(matches[0], buffer, sizeof(buffer));
+        *outEqual = strcmp(text != nullptr ? text : "", expected) == 0;
     }
     lvgl_unlock();
     if (matches.empty()) {

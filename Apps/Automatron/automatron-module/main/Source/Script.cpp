@@ -9,7 +9,9 @@
 #include <tactility/std/string.hpp>
 #include <tactility/std/vector.hpp>
 
+#include <cerrno>
 #include <cstdarg>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -42,7 +44,8 @@ class Tokenizer {
         }
     }
 
-    void doubleQuoted(Token& token) {
+    /** @return false when the closing quote is missing */
+    bool doubleQuoted(Token& token) {
         token.raw += text[position++];
         while (text[position] != '\0' && text[position] != '"') {
             if (text[position] == '\\' && text[position + 1] != '\0') {
@@ -58,18 +61,23 @@ class Tokenizer {
             token.value += text[position];
             position++;
         }
-        if (text[position] == '"') {
-            token.raw += text[position++];
+        if (text[position] != '"') {
+            return false;
         }
+        token.raw += text[position++];
+        return true;
     }
 
 public:
     explicit Tokenizer(const char* text) : text(text) {}
 
+    /** Set when next() stopped at a quote without its closing quote */
+    bool unterminated = false;
+
     /**
      * Reads the tokens of the next command.
      * @param commandLine the line on which the command starts
-     * @return false at the end of the script
+     * @return false at the end of the script, or at an error
      */
     bool next(Tokens& tokens, uint32_t& commandLine) {
         tokens.clear();
@@ -104,18 +112,26 @@ public:
                 while (text[position] != '\0' && text[position] != '\'' && text[position] != '\n') {
                     token.raw += text[position++];
                 }
-                if (text[position] == '\'') {
-                    position++;
+                if (text[position] != '\'') {
+                    unterminated = true;
+                    return false;
                 }
+                position++;
                 token.value = token.raw;
             } else if (c == '"') {
-                doubleQuoted(token);
+                if (!doubleQuoted(token)) {
+                    unterminated = true;
+                    return false;
+                }
             } else {
                 // Quoted parts inside a word belong to it, e.g. button[text="Save as"]
                 while (text[position] != '\0' && !isSpace(text[position]) && text[position] != '\n' && text[position] != ';') {
                     if (text[position] == '"') {
                         Token part;
-                        doubleQuoted(part);
+                        if (!doubleQuoted(part)) {
+                            unterminated = true;
+                            return false;
+                        }
                         token.raw += part.raw;
                         token.value += part.value;
                     } else {
@@ -150,8 +166,9 @@ class Interpreter {
 
     bool number(const Token& token, int32_t& out) {
         char* end = nullptr;
+        errno = 0;
         const long value = strtol(token.value.c_str(), &end, 10);
-        if (token.value.empty() || *end != '\0') {
+        if (token.value.empty() || *end != '\0' || errno == ERANGE || value < INT32_MIN || value > INT32_MAX) {
             return false;
         }
         out = static_cast<int32_t>(value);
@@ -161,6 +178,11 @@ class Interpreter {
     /** Optional number argument at @a index */
     bool optionalNumber(const Tokens& tokens, size_t index, int32_t& out) {
         return index >= tokens.size() || number(tokens[index], out);
+    }
+
+    /** Optional duration argument at @a index, 0 or more */
+    bool optionalDuration(const Tokens& tokens, size_t index, int32_t& out) {
+        return optionalNumber(tokens, index, out) && out >= 0;
     }
 
     static bool keyCode(const char* name, uint32_t& out) {
@@ -199,7 +221,12 @@ class Interpreter {
     }
 
     void describe(const char* format, ...) __attribute__((format(printf, 2, 3))) {
-        const int length = snprintf(description, sizeof(description), "%s:%u: ", source, static_cast<unsigned>(line));
+        int length = snprintf(description, sizeof(description), "%s:%u: ", source, static_cast<unsigned>(line));
+        if (length < 0) {
+            length = 0;
+        } else if (static_cast<size_t>(length) >= sizeof(description)) {
+            return;
+        }
         va_list arguments;
         va_start(arguments, format);
         vsnprintf(description + length, sizeof(description) - length, format, arguments);
@@ -247,17 +274,18 @@ class Interpreter {
             if (tokens.size() != 4) {
                 return usage("check text <selector> \"expected\"");
             }
-            const error_t error = actionFind(session, selector, &info);
+            const char* expected = tokens[3].value.c_str();
+            bool equal = false;
+            const error_t error = actionFindText(session, selector, expected, &info, &equal);
             if (error == ERROR_INVALID_ARGUMENT) {
                 return error;
             }
-            const char* expected = tokens[3].value.c_str();
             if (error != ERROR_NONE) {
                 describe("check text %s \"%s\" (not found)", selector, expected);
             } else {
                 describe("check text %s \"%s\" (was \"%s\")", selector, expected, info.text);
             }
-            actionCheck(session, error == ERROR_NONE && strcmp(info.text, expected) == 0, description);
+            actionCheck(session, error == ERROR_NONE && equal, description);
         } else if (strcmp(kind, "app") == 0) {
             describe("check app %s", tokens[2].value.c_str());
             actionCheck(session, actionIsAppShown(session, tokens[2].value.c_str()), description);
@@ -277,31 +305,31 @@ class Interpreter {
         const char* kind = tokens[1].value.c_str();
         int32_t timeout = 0;
         if (strcmp(kind, "app") == 0) {
-            if (tokens.size() < 3 || tokens.size() > 4 || !optionalNumber(tokens, 3, timeout)) {
+            if (tokens.size() < 3 || tokens.size() > 4 || !optionalDuration(tokens, 3, timeout)) {
                 return usage("wait app <app id> [timeout ms]");
             }
             return actionWaitApp(session, tokens[2].value.c_str(), static_cast<uint32_t>(timeout));
         }
         if (strcmp(kind, "running") == 0 || strcmp(kind, "stopped") == 0) {
-            if (tokens.size() < 3 || tokens.size() > 4 || !optionalNumber(tokens, 3, timeout)) {
+            if (tokens.size() < 3 || tokens.size() > 4 || !optionalDuration(tokens, 3, timeout)) {
                 return usage("wait running|stopped <app id> [timeout ms]");
             }
             return actionWaitAppRunning(session, tokens[2].value.c_str(), strcmp(kind, "running") == 0, static_cast<uint32_t>(timeout));
         }
         if (strcmp(kind, "settle") == 0) {
             int32_t quiet = 300;
-            if (tokens.size() > 4 || !optionalNumber(tokens, 2, quiet) || !optionalNumber(tokens, 3, timeout)) {
+            if (tokens.size() > 4 || !optionalDuration(tokens, 2, quiet) || !optionalDuration(tokens, 3, timeout)) {
                 return usage("wait settle [quiet ms] [timeout ms]");
             }
             return actionWaitSettled(session, static_cast<uint32_t>(quiet), static_cast<uint32_t>(timeout));
         }
         if (strcmp(kind, "gone") == 0) {
-            if (tokens.size() < 3 || tokens.size() > 4 || !optionalNumber(tokens, 3, timeout)) {
+            if (tokens.size() < 3 || tokens.size() > 4 || !optionalDuration(tokens, 3, timeout)) {
                 return usage("wait gone <selector> [timeout ms]");
             }
             return actionWaitFor(session, tokens[2].raw.c_str(), false, static_cast<uint32_t>(timeout));
         }
-        if (tokens.size() > 3 || !optionalNumber(tokens, 2, timeout)) {
+        if (tokens.size() > 3 || !optionalDuration(tokens, 2, timeout)) {
             return usage("wait <selector> [timeout ms]");
         }
         return actionWaitFor(session, tokens[1].raw.c_str(), true, static_cast<uint32_t>(timeout));
@@ -419,6 +447,10 @@ public:
                 sessionPrint(session, "ERROR %s:%u: %s\n", source, static_cast<unsigned>(line), session->lastError[0] != '\0' ? session->lastError : error_to_string(error));
                 return error;
             }
+        }
+        if (tokenizer.unterminated) {
+            sessionPrint(session, "ERROR %s:%u: a closing quote is missing\n", source, static_cast<unsigned>(line));
+            return ERROR_INVALID_ARGUMENT;
         }
         return ERROR_NONE;
     }
