@@ -1,0 +1,581 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+#include "Actions.h"
+
+#include "Input.h"
+#include "Selector.h"
+#include "Tree.h"
+
+#include <app/manager.h>
+#include <tactility/std/vector.hpp>
+#include <app/scheduler.h>
+#include <app/start.h>
+
+#include <lvgl/lvgl.h>
+
+#include <tactility/Memory.hpp>
+#include <tactility/delay.h>
+#include <tactility/drivers/keyboard.h>
+#include <tactility/time.h>
+
+#include <cstdarg>
+#include <cstdio>
+
+namespace {
+
+constexpr uint32_t POLL_INTERVAL_MS = 50;
+constexpr uint32_t CLICK_HOLD_MS = 100;
+constexpr uint32_t LONG_PRESS_HOLD_MS = 1000;
+constexpr uint32_t AFTER_RELEASE_MS = 100;
+constexpr uint32_t SWIPE_STEP_MS = 20;
+constexpr size_t OUTPUT_BUFFER_SIZE = 256;
+
+bool parseSelector(AutomatronSession* session, const char* text, Selector& selector) {
+    char error[96];
+    if (!selectorParse(text, selector, error, sizeof(error))) {
+        sessionFail(session, ERROR_INVALID_ARGUMENT, "invalid selector '%s': %s", text, error);
+        return false;
+    }
+    return true;
+}
+
+size_t countMatches(const Selector& selector) {
+    ObjectList matches;
+    lvgl_lock();
+    selectorMatch(selector, matches);
+    lvgl_unlock();
+    return matches.size();
+}
+
+/** Waits until something matches, so actions work right after the UI changed */
+error_t waitPresent(AutomatronSession* session, const char* text, const Selector& selector) {
+    const size_t start = get_millis();
+    while (countMatches(selector) == 0) {
+        if (get_millis() - start >= session->timeoutMs) {
+            return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", text);
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+    return ERROR_NONE;
+}
+
+/** The center of the shown part of the first match, or of its nearest clickable ancestor */
+error_t findClickPoint(AutomatronSession* session, const char* text, int32_t* x, int32_t* y) {
+    Selector selector;
+    if (!parseSelector(session, text, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    error_t error = waitPresent(session, text, selector);
+    if (error != ERROR_NONE) {
+        return error;
+    }
+
+    ObjectList matches;
+    lvgl_lock();
+    selectorMatch(selector, matches);
+    lv_area_t area;
+    bool shown = false;
+    if (!matches.empty()) {
+        lv_obj_t* target = matches[0];
+        while (target != nullptr && !lv_obj_is_clickable(target)) {
+            target = lv_obj_get_parent(target);
+        }
+        if (target == nullptr) {
+            target = matches[0];
+        }
+        lv_obj_scroll_to_view_recursive(target, LV_ANIM_OFF);
+        lv_obj_update_layout(target);
+        shown = treeVisibleArea(target, &area);
+    }
+    lvgl_unlock();
+
+    if (matches.empty()) {
+        return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", text);
+    }
+    if (!shown) {
+        return sessionFail(session, ERROR_INVALID_STATE, "'%s' is not shown", text);
+    }
+    *x = (area.x1 + area.x2) / 2;
+    *y = (area.y1 + area.y2) / 2;
+    return ERROR_NONE;
+}
+
+error_t ensureInput(AutomatronSession* session, bool touch) {
+    if (touch && session->input == nullptr) {
+        session->input = inputAlloc();
+        if (session->input == nullptr) {
+            return sessionFail(session, ERROR_OUT_OF_MEMORY, "out of memory");
+        }
+    }
+    const error_t error = touch ? inputEnsureTouch(session->input) : inputEnsureKeyboard(inputKeyboard());
+    if (error != ERROR_NONE) {
+        return sessionFail(session, error, "could not create the virtual %s: %s", touch ? "touchscreen" : "keyboard", error_to_string(error));
+    }
+    return ERROR_NONE;
+}
+
+error_t press(AutomatronSession* session, int32_t x, int32_t y, uint32_t holdMs) {
+    const error_t error = ensureInput(session, true);
+    if (error != ERROR_NONE) {
+        return error;
+    }
+    inputTouchSet(session->input, true, x, y);
+    delay_millis(holdMs);
+    inputTouchSet(session->input, false, x, y);
+    delay_millis(AFTER_RELEASE_MS);
+    return ERROR_NONE;
+}
+
+error_t queueKey(AutomatronSession* session, uint32_t codepoint) {
+    for (bool pressed : { true, false }) {
+        const size_t start = get_millis();
+        while (!inputKeyQueue(inputKeyboard(), codepoint, pressed)) {
+            if (get_millis() - start >= session->timeoutMs) {
+                return sessionFail(session, ERROR_TIMEOUT, "keys are not read");
+            }
+            delay_millis(POLL_INTERVAL_MS);
+        }
+    }
+    return ERROR_NONE;
+}
+
+error_t waitKeysRead(AutomatronSession* session) {
+    const size_t start = get_millis();
+    while (inputKeysPending(inputKeyboard())) {
+        if (get_millis() - start >= session->timeoutMs) {
+            return sessionFail(session, ERROR_TIMEOUT, "keys are not read");
+        }
+        delay_millis(POLL_INTERVAL_MS / 2);
+    }
+    delay_millis(AFTER_RELEASE_MS);
+    return ERROR_NONE;
+}
+
+/** Decodes one UTF-8 character. @return the codepoint, or 0 at the end */
+uint32_t nextCodepoint(const char*& text) {
+    const auto first = static_cast<uint8_t>(*text);
+    if (first == 0) {
+        return 0;
+    }
+    text++;
+    int extra = 0;
+    uint32_t codepoint = first;
+    if ((first & 0xE0) == 0xC0) {
+        extra = 1;
+        codepoint = first & 0x1F;
+    } else if ((first & 0xF0) == 0xE0) {
+        extra = 2;
+        codepoint = first & 0x0F;
+    } else if ((first & 0xF8) == 0xF0) {
+        extra = 3;
+        codepoint = first & 0x07;
+    }
+    for (int i = 0; i < extra && (static_cast<uint8_t>(*text) & 0xC0) == 0x80; i++) {
+        codepoint = (codepoint << 6) | (static_cast<uint8_t>(*text) & 0x3F);
+        text++;
+    }
+    return codepoint;
+}
+
+void appendLine(const char* line, void* context) {
+    static_cast<tt::std::string*>(context)->append(line);
+}
+
+}
+
+void sessionPrint(AutomatronSession* session, const char* format, ...) {
+    if (session->output == nullptr) {
+        return;
+    }
+    char buffer[OUTPUT_BUFFER_SIZE];
+    va_list arguments;
+    va_start(arguments, format);
+    vsnprintf(buffer, sizeof(buffer), format, arguments);
+    va_end(arguments);
+    session->output(buffer, session->outputContext);
+}
+
+error_t sessionFail(AutomatronSession* session, error_t error, const char* format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    vsnprintf(session->lastError, sizeof(session->lastError), format, arguments);
+    va_end(arguments);
+    return error;
+}
+
+error_t actionSessionCreate(AutomatronOutputFn output, void* context, AutomatronSession** outSession) {
+    auto* session = tt::newObject<AutomatronSession>();
+    if (session == nullptr) {
+        return ERROR_OUT_OF_MEMORY;
+    }
+    session->output = output;
+    session->outputContext = context;
+    *outSession = session;
+    return ERROR_NONE;
+}
+
+void actionSessionDestroy(AutomatronSession* session) {
+    if (session->input != nullptr) {
+        inputFree(session->input);
+    }
+    tt::deleteObject(session);
+}
+
+void actionSetTimeout(AutomatronSession* session, uint32_t timeoutMs) {
+    session->timeoutMs = timeoutMs != 0 ? timeoutMs : DEFAULT_TIMEOUT_MS;
+}
+
+const char* actionGetLastError(AutomatronSession* session) {
+    return session->lastError;
+}
+
+error_t actionAppStart(AutomatronSession* session, const char* appId, int argc, const char* const argv[]) {
+    AppStartContext context;
+    error_t error = app_start_context_from_id(appId, &context);
+    if (error != ERROR_NONE) {
+        return sessionFail(session, error, "app '%s' is not installed", appId);
+    }
+    if (argc > 0) {
+        app_start_context_set_arguments_ext(&context, argc, argv);
+    }
+    AppInstanceId instance = 0;
+    error = app_start_with_context(&context, &instance);
+    if (error != ERROR_NONE) {
+        return sessionFail(session, error, "could not start '%s': %s", appId, error_to_string(error));
+    }
+    return ERROR_NONE;
+}
+
+error_t actionAppStop(AutomatronSession* session, const char* appId) {
+    AppInstanceId instance = 0;
+    if (app_manager_find_running_instance(appId, &instance) != ERROR_NONE) {
+        return sessionFail(session, ERROR_NOT_FOUND, "app '%s' is not running", appId);
+    }
+    if (instance == app_scheduler_current_app_id()) {
+        return sessionFail(session, ERROR_NOT_ALLOWED, "an app can't stop itself");
+    }
+    const error_t error = app_manager_stop(instance);
+    if (error != ERROR_NONE) {
+        return sessionFail(session, error, "could not stop '%s': %s", appId, error_to_string(error));
+    }
+    return ERROR_NONE;
+}
+
+bool actionIsAppShown(AutomatronSession*, const char* appId) {
+    AppInstanceId instance = 0;
+    if (app_manager_find_running_instance(appId, &instance) != ERROR_NONE ||
+        app_manager_get_state(instance) != APP_INSTANCE_STATE_ACTIVE) {
+        return false;
+    }
+    AppInstanceId topmost = 0;
+    if (app_manager_get_topmost_instance_id(&topmost) != ERROR_NONE) {
+        return false;
+    }
+    if (topmost == instance) {
+        return true;
+    }
+    // Headless apps (like the automatron command) are topmost without a window
+    AppId topmostId;
+    AppManifest manifest;
+    return app_manager_get_app_id(topmost, topmostId, sizeof(topmostId)) == ERROR_NONE &&
+        app_manager_find_manifest(topmostId, &manifest) == ERROR_NONE &&
+        (manifest.flags & APP_MANIFEST_FLAG_HEADLESS) != 0 &&
+        topmost > instance;
+}
+
+error_t actionWaitApp(AutomatronSession* session, const char* appId, uint32_t timeoutMs) {
+    const uint32_t timeout = sessionTimeout(session, timeoutMs);
+    const size_t start = get_millis();
+    while (!actionIsAppShown(session, appId)) {
+        if (get_millis() - start >= timeout) {
+            return sessionFail(session, ERROR_TIMEOUT, "app '%s' is not shown after %u ms", appId, static_cast<unsigned>(timeout));
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+    return ERROR_NONE;
+}
+
+bool actionIsAppRunning(const char* appId) {
+    AppInstanceId instance = 0;
+    return app_manager_find_running_instance(appId, &instance) == ERROR_NONE;
+}
+
+error_t actionWaitAppRunning(AutomatronSession* session, const char* appId, bool running, uint32_t timeoutMs) {
+    const uint32_t timeout = sessionTimeout(session, timeoutMs);
+    const size_t start = get_millis();
+    while (actionIsAppRunning(appId) != running) {
+        if (get_millis() - start >= timeout) {
+            return sessionFail(session, ERROR_TIMEOUT, "app '%s' is %s after %u ms", appId, running ? "not running" : "still running",
+                static_cast<unsigned>(timeout));
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+    return ERROR_NONE;
+}
+
+namespace {
+
+struct RunningApp {
+    AppInstanceId instance;
+    AppId id;
+};
+
+/** @return the running instances of apps with a window, the most recent instance of each app */
+tt::std::vector<RunningApp> findRunningWindowApps() {
+    tt::std::vector<RunningApp> manifests;
+    app_manager_for_each_manifest([](const AppManifest* manifest, void* context) {
+        if ((manifest->flags & APP_MANIFEST_FLAG_HEADLESS) == 0) {
+            auto* list = static_cast<tt::std::vector<RunningApp>*>(context);
+            list->emplace_back();
+            snprintf(list->back().id, sizeof(AppId), "%s", manifest->id);
+        }
+    }, &manifests);
+
+    tt::std::vector<RunningApp> running;
+    for (auto& app : manifests) {
+        if (app_manager_find_running_instance(app.id, &app.instance) == ERROR_NONE) {
+            running.push_back(app);
+        }
+    }
+    return running;
+}
+
+}
+
+error_t actionCloseApps(AutomatronSession* session) {
+    // The launcher was started first, so it has the lowest instance id
+    AppInstanceId launcher = 0;
+    bool haveLauncher = false;
+    const size_t start = get_millis();
+    while (true) {
+        const auto running = findRunningWindowApps();
+        if (!haveLauncher) {
+            for (const auto& app : running) {
+                if (!haveLauncher || app.instance < launcher) {
+                    launcher = app.instance;
+                    haveLauncher = true;
+                }
+            }
+        }
+        const RunningApp* remaining = nullptr;
+        for (const auto& app : running) {
+            if (app.instance != launcher) {
+                remaining = &app;
+                // Stopping twice is harmless while an app winds down
+                app_manager_stop(app.instance);
+            }
+        }
+        if (remaining == nullptr) {
+            return ERROR_NONE;
+        }
+        if (get_millis() - start >= session->timeoutMs) {
+            return sessionFail(session, ERROR_TIMEOUT, "app '%s' didn't stop after %u ms", remaining->id,
+                static_cast<unsigned>(session->timeoutMs));
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+}
+
+error_t actionFind(AutomatronSession* session, const char* selectorText, AutomatronObjectInfo* outInfo) {
+    Selector selector;
+    if (!parseSelector(session, selectorText, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    ObjectList matches;
+    lvgl_lock();
+    selectorMatch(selector, matches);
+    if (!matches.empty()) {
+        treeFillInfo(matches[0], outInfo);
+    }
+    lvgl_unlock();
+    if (matches.empty()) {
+        return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText);
+    }
+    return ERROR_NONE;
+}
+
+error_t actionCount(AutomatronSession* session, const char* selectorText, size_t* outCount) {
+    Selector selector;
+    if (!parseSelector(session, selectorText, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    *outCount = countMatches(selector);
+    return ERROR_NONE;
+}
+
+error_t actionWaitFor(AutomatronSession* session, const char* selectorText, bool present, uint32_t timeoutMs) {
+    Selector selector;
+    if (!parseSelector(session, selectorText, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    const uint32_t timeout = sessionTimeout(session, timeoutMs);
+    const size_t start = get_millis();
+    while ((countMatches(selector) > 0) != present) {
+        if (get_millis() - start >= timeout) {
+            return sessionFail(session, ERROR_TIMEOUT, "'%s' is %s after %u ms", selectorText, present ? "not shown" : "still shown", static_cast<unsigned>(timeout));
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+    return ERROR_NONE;
+}
+
+error_t actionWaitSettled(AutomatronSession* session, uint32_t quietMs, uint32_t timeoutMs) {
+    const uint32_t timeout = sessionTimeout(session, timeoutMs);
+    const size_t start = get_millis();
+    uint32_t previous = 0;
+    size_t stableSince = start;
+    bool first = true;
+    while (true) {
+        AppInstanceId topmost = 0;
+        app_manager_get_topmost_instance_id(&topmost);
+        lvgl_lock();
+        const uint32_t signature = treeSignature() ^ (topmost * 2654435761u);
+        lvgl_unlock();
+
+        const size_t now = get_millis();
+        if (first || signature != previous) {
+            previous = signature;
+            stableSince = now;
+            first = false;
+        } else if (now - stableSince >= quietMs) {
+            return ERROR_NONE;
+        }
+        if (now - start >= timeout) {
+            return sessionFail(session, ERROR_TIMEOUT, "the UI didn't settle within %u ms", static_cast<unsigned>(timeout));
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+}
+
+error_t actionClick(AutomatronSession* session, const char* selector) {
+    int32_t x = 0;
+    int32_t y = 0;
+    const error_t error = findClickPoint(session, selector, &x, &y);
+    return error != ERROR_NONE ? error : press(session, x, y, CLICK_HOLD_MS);
+}
+
+error_t actionLongPress(AutomatronSession* session, const char* selector) {
+    int32_t x = 0;
+    int32_t y = 0;
+    const error_t error = findClickPoint(session, selector, &x, &y);
+    return error != ERROR_NONE ? error : press(session, x, y, LONG_PRESS_HOLD_MS);
+}
+
+error_t actionTap(AutomatronSession* session, int32_t x, int32_t y) {
+    return press(session, x, y, CLICK_HOLD_MS);
+}
+
+error_t actionSwipe(AutomatronSession* session, int32_t x1, int32_t y1, int32_t x2, int32_t y2, uint32_t durationMs) {
+    const error_t error = ensureInput(session, true);
+    if (error != ERROR_NONE) {
+        return error;
+    }
+    const uint32_t steps = durationMs / SWIPE_STEP_MS > 0 ? durationMs / SWIPE_STEP_MS : 1;
+    for (uint32_t step = 0; step <= steps; step++) {
+        const int32_t x = x1 + (x2 - x1) * static_cast<int32_t>(step) / static_cast<int32_t>(steps);
+        const int32_t y = y1 + (y2 - y1) * static_cast<int32_t>(step) / static_cast<int32_t>(steps);
+        inputTouchSet(session->input, true, x, y);
+        delay_millis(SWIPE_STEP_MS);
+    }
+    inputTouchSet(session->input, false, x2, y2);
+    delay_millis(AFTER_RELEASE_MS);
+    return ERROR_NONE;
+}
+
+error_t actionTypeText(AutomatronSession* session, const char* text) {
+    error_t error = ensureInput(session, false);
+    if (error != ERROR_NONE) {
+        return error;
+    }
+    const char* cursor = text;
+    for (uint32_t codepoint = nextCodepoint(cursor); codepoint != 0; codepoint = nextCodepoint(cursor)) {
+        error = queueKey(session, codepoint == '\n' ? CODEPOINT_ENTER : codepoint);
+        if (error != ERROR_NONE) {
+            return error;
+        }
+    }
+    return waitKeysRead(session);
+}
+
+error_t actionKey(AutomatronSession* session, uint32_t codepoint) {
+    error_t error = ensureInput(session, false);
+    if (error == ERROR_NONE) {
+        error = queueKey(session, codepoint);
+    }
+    return error != ERROR_NONE ? error : waitKeysRead(session);
+}
+
+error_t actionSetText(AutomatronSession* session, const char* selectorText, const char* text) {
+    Selector selector;
+    if (!parseSelector(session, selectorText, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    error_t error = waitPresent(session, selectorText, selector);
+    if (error != ERROR_NONE) {
+        return error;
+    }
+    ObjectList matches;
+    bool isTextarea = false;
+    lvgl_lock();
+    selectorMatch(selector, matches);
+    if (!matches.empty()) {
+        isTextarea = treeIsType(matches[0], "textarea");
+        if (isTextarea) {
+            lv_textarea_set_text(matches[0], text);
+        }
+    }
+    lvgl_unlock();
+    if (matches.empty()) {
+        return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText);
+    }
+    if (!isTextarea) {
+        return sessionFail(session, ERROR_INVALID_ARGUMENT, "'%s' is not a textarea", selectorText);
+    }
+    return ERROR_NONE;
+}
+
+error_t actionDump(AutomatronSession* session, const char* selectorText) {
+    Selector selector;
+    if (selectorText != nullptr && !parseSelector(session, selectorText, selector)) {
+        return ERROR_INVALID_ARGUMENT;
+    }
+    // Output is written after unlocking, so a slow reader doesn't block LVGL
+    auto* text = tt::newObject<tt::std::string>();
+    if (text == nullptr) {
+        return sessionFail(session, ERROR_OUT_OF_MEMORY, "out of memory");
+    }
+    ObjectList roots;
+    lvgl_lock();
+    if (selectorText != nullptr) {
+        selectorMatch(selector, roots);
+    } else {
+        treeGetRoots(roots);
+    }
+    for (lv_obj_t* root : roots) {
+        treeDump(root, appendLine, text);
+    }
+    lvgl_unlock();
+
+    if (session->output != nullptr && !text->empty()) {
+        session->output(text->c_str(), session->outputContext);
+    }
+    tt::deleteObject(text);
+    if (roots.empty()) {
+        return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText != nullptr ? selectorText : "");
+    }
+    return ERROR_NONE;
+}
+
+bool actionCheck(AutomatronSession* session, bool ok, const char* description) {
+    if (ok) {
+        session->passed++;
+    } else {
+        session->failed++;
+        sessionPrint(session, "FAIL %s\n", description);
+    }
+    return ok;
+}
+
+void actionGetResults(AutomatronSession* session, uint32_t* outPassed, uint32_t* outFailed) {
+    *outPassed = session->passed;
+    *outFailed = session->failed;
+}
