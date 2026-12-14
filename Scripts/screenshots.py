@@ -20,7 +20,6 @@ the display, also by apps that draw without LVGL (Doom, Voidskim). Close "tt rem
 """
 
 import argparse
-import glob
 import os
 import re
 import shutil
@@ -28,6 +27,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -41,7 +41,8 @@ DEFAULT_HOST = "127.0.0.1"
 
 # The remote stream sends a full redraw when it starts, the capture ends once every pixel was drawn and it's quiet
 CAPTURE_QUIET_SECONDS = 0.3
-REMOTE_START_TIMEOUT_SECONDS = 10
+# The app stays open this much longer than the capture may take
+CLOSE_MARGIN_SECONDS = 3
 
 sys.path.insert(0, str(AUTOMATRON_DIR))
 import automatron  # noqa: E402
@@ -49,13 +50,7 @@ import automatron  # noqa: E402
 
 def import_remote():
     """Imports the remote display client of the SDK tools that tt uses. @return (shell, _remote_viewer)"""
-    roots = [os.environ.get("TACTILITY_SDK_PATH"), os.path.expanduser("~/.tactility")]
-    candidates = []
-    for root in filter(None, roots):
-        candidates += glob.glob(os.path.join(root, "sdk", "*", "tools", "_remote_viewer.py"))
-    if not candidates:
-        automatron.fail("SDK tools not found. Run any tt command first, or set TACTILITY_SDK_PATH.")
-    sys.path.insert(0, os.path.dirname(max(candidates, key=os.path.getmtime)))
+    sys.path.insert(0, automatron.sdk_tools_directory())
     import shell
     import _remote_viewer
     return shell, _remote_viewer
@@ -63,10 +58,15 @@ def import_remote():
 
 def capture(args, path: Path) -> str | None:
     """Saves the display as a PNG. @return None, or what went wrong"""
+    # Connecting counts as well, so nothing is captured after the app closes
+    deadline = time.monotonic() + args.capture
     shell, remote = import_remote()
     try:
         connection = shell.open_session(args.host, args.port, "remote")
-        frame_type, payload = connection.read_frame(REMOTE_START_TIMEOUT_SECONDS)
+        if time.monotonic() >= deadline:
+            connection.close()
+            return f"the remote display didn't open within {args.capture} s"
+        frame_type, payload = connection.read_frame(deadline - time.monotonic())
     except SystemExit:
         # The SDK client reports its errors and exits
         return "can't open the remote display"
@@ -83,17 +83,11 @@ def capture(args, path: Path) -> str | None:
     frame = remote.Frame(width, height)
     drawn = bytearray(width * height)
     complete = False
-    received = False
     last_rect = time.monotonic()
-    deadline = time.monotonic() + args.capture
     connection.socket.settimeout(0.05)
     try:
         while time.monotonic() < deadline and not (complete and time.monotonic() - last_rect >= CAPTURE_QUIET_SECONDS):
-            try:
-                if not connection.receive():
-                    return "the device closed the remote display"
-            except socket.timeout:
-                continue
+            # Frames that came with the display info are already buffered
             while (frame_data := connection.pop_frame()) is not None:
                 frame_type, payload = frame_data
                 if frame_type == shell.FRAME_REMOTE_RECT:
@@ -105,7 +99,6 @@ def capture(args, path: Path) -> str | None:
                     visible = min(rect_width, width - x)
                     for row in range(y, min(y + rect_height, height)):
                         drawn[row * width + x:row * width + x + visible] = b"\x01" * visible
-                    received = True
                     last_rect = time.monotonic()
                     complete = drawn.count(0) == 0
                 elif frame_type == shell.FRAME_REMOTE_STATE:
@@ -119,10 +112,16 @@ def capture(args, path: Path) -> str | None:
                             complete = False
                 elif frame_type == shell.FRAME_FAIL:
                     return payload.decode("utf-8", errors="replace")
+            try:
+                if not connection.receive():
+                    return "the device closed the remote display"
+            except socket.timeout:
+                pass
     finally:
         connection.close()
-    if not received:
-        return f"nothing was drawn within {args.capture} s"
+    if not complete:
+        drawn_part = 100 * (len(drawn) - drawn.count(0)) // max(len(drawn), 1)
+        return f"the display was not drawn completely within {args.capture} s ({drawn_part}%)"
 
     # The same image as the window of "tt remote" shows
     pixels = frame.pixels
@@ -191,7 +190,7 @@ def build_script(args, folder: Path, app_id: str) -> tuple[str, list[tuple[str, 
     for name, fallback in ((SCREENSHOT_SCRIPT, None), (CLOSE_SCRIPT, f"stop {app_id}\nwait stopped {app_id}")):
         if name == CLOSE_SCRIPT:
             # The screenshot is taken during this pause
-            add(f"print {CAPTURE_MARKER}\nsleep {int((args.capture + 3) * 1000)}")
+            add(f"print {CAPTURE_MARKER}\nsleep {int((args.capture + CLOSE_MARGIN_SECONDS) * 1000)}")
         script = folder / name
         if script.is_file():
             add(script.read_text(encoding="utf-8"), os.path.relpath(script), 1)
@@ -211,8 +210,17 @@ def screenshot(args, folder: Path, app_id: str, directory: str) -> str | None:
         return output.strip() or "can't push the script"
 
     connection = ["-p", str(args.port)] + (["-h", args.host] if args.host else [])
-    process = subprocess.Popen([sys.executable, automatron.TT, "shell"] + connection + [f"automatron run {remote}"],
+    process = subprocess.Popen([sys.executable, automatron.TT, "shell"] + connection + [f"automatron run '{remote}'"],
                                stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    # The timeouts of the script don't help when the connection stalls
+    timed_out = threading.Event()
+
+    def stop():
+        timed_out.set()
+        process.kill()
+
+    timer = threading.Timer(args.timeout, stop)
+    timer.start()
     output_lines = []
     problem = None
     captured = False
@@ -226,6 +234,9 @@ def screenshot(args, folder: Path, app_id: str, directory: str) -> str | None:
             continue
         output_lines.append(line)
     code = process.wait()
+    timer.cancel()
+    if timed_out.is_set():
+        output_lines.append(f"error: no result after {args.timeout} s")
 
     def located(match):
         source, number = sources[int(match.group(1)) - 1] if 0 < int(match.group(1)) <= len(sources) else (remote, 0)
@@ -254,7 +265,8 @@ def main() -> int:
     parser.add_argument("--output", default="screenshots", help="folder for the PNG files (default: screenshots)")
     parser.add_argument("--install", action="store_true", help="build and install the apps first")
     parser.add_argument("--delay", type=float, default=1.5, help="seconds to wait after the app is shown (default: 1.5)")
-    parser.add_argument("--capture", type=float, default=3, help="seconds the display stream may take to draw the whole screen (default: 3)")
+    parser.add_argument("--capture", type=float, default=5, help="seconds the display stream may take to open and draw the whole screen (default: 5)")
+    parser.add_argument("--timeout", type=float, default=120, help="seconds the steps of one app may take (default: 120)")
     args = parser.parse_args()
     args.delay_ms = int(args.delay * 1000)
     args.timeout_ms = 10000

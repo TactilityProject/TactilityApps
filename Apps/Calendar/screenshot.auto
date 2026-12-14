@@ -1,0 +1,4 @@
+# The view button of the toolbar shows the month grid. Its icon is the one of the view it switches to.
+click button[text=""]
+wait button[text=""]
+sleep 500

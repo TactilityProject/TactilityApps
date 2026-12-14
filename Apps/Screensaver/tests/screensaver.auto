@@ -1,0 +1,20 @@
+# Screensaver: shows the settings and toggles the options with the switch
+timeout 5000
+start tactility.screensaver
+wait app tactility.screensaver
+wait settle
+check app tactility.screensaver
+check exists label[text="Screensaver"]
+check exists label[text*="Starts after the screen was not used for a while."]
+# The options show exactly when the switch is on, so one of the two matches
+check count 'switch[!checked], button[text="Preview"]' 1
+click switch
+wait settle
+check count 'switch[!checked], button[text="Preview"]' 1
+# Back to the stored state
+click switch
+wait settle
+check count 'switch[!checked], button[text="Preview"]' 1
+stop tactility.screensaver
+wait stopped tactility.screensaver
+check stopped tactility.screensaver

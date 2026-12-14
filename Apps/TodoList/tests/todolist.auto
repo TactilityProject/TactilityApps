@@ -1,0 +1,37 @@
+# To-do: adds a task in a new group, then deletes the task and the group again
+timeout 5000
+start tactility.todolist
+wait app tactility.todolist
+wait settle
+check app tactility.todolist
+check exists label[text="To-do"]
+check exists tabs_tab[text="+"]
+# A group of its own, so the task menu is the same whatever groups exist
+click tabs_tab[text="+"]
+wait "New group"
+settext 'card textarea' "automatron-test"
+click button[text="OK"]
+wait tabs_tab[text="automatron-test"]
+check exists list_text[text="No tasks in this group"]
+settext textarea "Automatron task"
+# The add button shows LV_SYMBOL_PLUS
+click "\uF067"
+wait list_button[text="Automatron task"]
+check count list_button[text="Automatron task"] 1
+longpress list_button[text="Automatron task"]
+wait list_button[text="Move to group"]
+click list_button[text="Delete"]
+wait "Delete task"
+click button[text="Delete"]
+wait gone list_button[text="Automatron task"]
+check missing list_button[text="Automatron task"]
+longpress tabs_tab[text="automatron-test"]
+wait list_button[text="Rename"]
+click list_button[text="Delete"]
+wait "Delete group"
+click button[text="Delete"]
+wait gone tabs_tab[text="automatron-test"]
+check missing tabs_tab[text="automatron-test"]
+stop tactility.todolist
+wait stopped tactility.todolist
+check stopped tactility.todolist

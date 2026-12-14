@@ -1,0 +1,3 @@
+# Tapping the display moves the selection away from the keypad. Its label comes before the "0" key.
+click label[text="0"]
+sleep 500

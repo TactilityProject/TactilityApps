@@ -1,0 +1,10 @@
+# Maps: shows the map image, which the app draws itself
+timeout 5000
+start tactility.maps
+wait app tactility.maps
+sleep 1000
+check app tactility.maps
+check exists image
+stop tactility.maps
+wait stopped tactility.maps
+check stopped tactility.maps

@@ -1,0 +1,21 @@
+# 2048: the grid size selection, the help text and the start of a 4x4 game
+timeout 5000
+start tactility.twoeleven
+wait app tactility.twoeleven
+wait settle
+check app tactility.twoeleven
+check exists label[text="2048"]
+check exists list_button[text="How to Play"]
+check exists list_button[text="3x3"]
+check exists list_button[text="6x6"]
+click list_button[text="How to Play"]
+wait button[text="OK"]
+check exists label[text*="Tiles with the same number merge."]
+click button[text="OK"]
+wait list_button[text="4x4"]
+click list_button[text="4x4"]
+wait label[text="SCORE: 0"]
+check missing list_button[text="4x4"]
+stop tactility.twoeleven
+wait stopped tactility.twoeleven
+check stopped tactility.twoeleven

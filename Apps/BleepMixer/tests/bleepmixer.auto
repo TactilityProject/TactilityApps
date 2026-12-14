@@ -1,0 +1,15 @@
+# BleepMixer: shows a new song and adds a bar to it
+timeout 5000
+start tactility.bleepmixer
+wait app tactility.bleepmixer
+wait settle
+check app tactility.bleepmixer
+check exists label[text="Untitled"]
+check exists label[text="Bar 1/4"]
+check exists label[text="120 BPM"]
+click button[text="+Bar"]
+wait label[text="Bar 2/5"]
+check exists label[text="Untitled *"]
+stop tactility.bleepmixer
+wait stopped tactility.bleepmixer
+check stopped tactility.bleepmixer

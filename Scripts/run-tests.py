@@ -17,7 +17,7 @@ Apps/Automatron/automatron.py, which takes the other options (e.g. --install, --
 Apps without tests get a warning, which doesn't fail the run.
 """
 
-import glob
+import argparse
 import hashlib
 import os
 import socket
@@ -67,27 +67,11 @@ def fail(message: str) -> None:
 
 def import_shell():
     """Imports the device client of the SDK tools that tt uses"""
-    roots = [os.environ.get("TACTILITY_SDK_PATH"), os.path.expanduser("~/.tactility")]
-    candidates = []
-    for root in filter(None, roots):
-        candidates += glob.glob(os.path.join(root, "sdk", "*", "tools", "shell.py"))
-    if not candidates:
-        fail("SDK tools not found. Run any tt command first, or set TACTILITY_SDK_PATH.")
-    sys.path.insert(0, os.path.dirname(max(candidates, key=os.path.getmtime)))
+    sys.path.insert(0, str(AUTOMATRON.parent))
+    import automatron
+    sys.path.insert(0, automatron.sdk_tools_directory())
     import shell
     return shell
-
-
-def option(arguments: list[str], name: str) -> str | None:
-    """@return the value of an option, which is removed from the arguments"""
-    if name not in arguments:
-        return None
-    index = arguments.index(name)
-    if index + 1 >= len(arguments):
-        fail(f"{name} needs a value")
-    value = arguments[index + 1]
-    del arguments[index:index + 2]
-    return value
 
 
 def wait_for_simulator(folder: Path, host: str, port: int) -> Path:
@@ -124,15 +108,18 @@ def trust_simulator(folder: Path, host: str, port: int) -> None:
 
 
 def main() -> int:
-    arguments = sys.argv[1:]
-    if "-h" in arguments or "--help" in arguments:
+    if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
         print(__doc__)
         return 0
-    simulator = option(arguments, "--simulator")
-    host = option(arguments, "--host") or option(arguments, "--hostname") or SIMULATOR_HOST
-    port = option(arguments, "--port") or str(DEFAULT_PORT)
-    platform = option(arguments, "--platform") or DEFAULT_PLATFORM
-    arguments = ["--host", host, "--port", port, "--platform", platform] + arguments
+    # The shared options, in both "--name value" and "--name=value" form. automatron.py gets the rest.
+    parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    parser.add_argument("--simulator")
+    parser.add_argument("--host", "--hostname", default=SIMULATOR_HOST)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--platform", default=DEFAULT_PLATFORM)
+    options, arguments = parser.parse_known_args()
+    simulator, host, port, platform = options.simulator, options.host, options.port, options.platform
+    arguments = ["--host", host, "--port", str(port), "--platform", platform] + arguments
 
     tests = []
     for app in sorted(APPS_DIR.iterdir(), key=lambda path: path.name.lower()):
@@ -151,7 +138,7 @@ def main() -> int:
         warn("no tests found")
         return 0
     if simulator is not None:
-        trust_simulator(Path(simulator).resolve(), host, int(port))
+        trust_simulator(Path(simulator).resolve(), host, port)
     return subprocess.run([sys.executable, str(AUTOMATRON)] + arguments + tests).returncode
 
 

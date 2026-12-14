@@ -1,0 +1,9 @@
+# GfxBenchmark: starts the benchmark and stops it
+timeout 5000
+start tactility.gfxbenchmark
+wait app tactility.gfxbenchmark
+sleep 2000
+check app tactility.gfxbenchmark
+stop tactility.gfxbenchmark
+wait stopped tactility.gfxbenchmark 10000
+check stopped tactility.gfxbenchmark
