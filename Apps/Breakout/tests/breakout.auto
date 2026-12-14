@@ -1,0 +1,18 @@
+# Breakout: launches the ball and pauses the game
+timeout 5000
+start tactility.breakout
+wait app tactility.breakout
+sleep 1000
+check app tactility.breakout
+check exists label[text="Breakout"]
+check exists label[text*="SCORE"]
+check exists label[text*="to start!"]
+key space
+sleep 300
+check missing label[text*="to start!"]
+key space
+wait label[text="PAUSED"]
+check exists label[text="PAUSED"]
+stop tactility.breakout
+wait stopped tactility.breakout
+check stopped tactility.breakout

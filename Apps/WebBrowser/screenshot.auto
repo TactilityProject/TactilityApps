@@ -1,0 +1,6 @@
+# The warning is shown on first use and weekly
+timeout 3000
+try click button[text="I accept"]
+timeout 10000
+wait textarea
+sleep 500

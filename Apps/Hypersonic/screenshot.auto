@@ -1,0 +1,5 @@
+# Start on the title screen, then Enter on the ship selection launches the game
+key enter
+sleep 800
+key enter
+sleep 3000

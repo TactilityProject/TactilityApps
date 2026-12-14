@@ -1,0 +1,20 @@
+# GPIO: shows the header and switches between the tabs
+timeout 5000
+start tactility.gpio
+wait app tactility.gpio
+wait settle
+check app tactility.gpio
+check exists tabs_tab[text="Grid"]
+check exists tabs_tab[text="Timeline"]
+# The simulator has no GPIO controller
+check exists label[text="No GPIO controller found"]
+click tabs_tab[text="Timeline"]
+check checked tabs_tab[text="Timeline"]
+check unchecked tabs_tab[text="Grid"]
+check missing label[text="No GPIO controller found"]
+click tabs_tab[text="Grid"]
+check checked tabs_tab[text="Grid"]
+check exists label[text="No GPIO controller found"]
+stop tactility.gpio
+wait stopped tactility.gpio
+check stopped tactility.gpio

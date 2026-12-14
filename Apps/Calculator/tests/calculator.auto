@@ -1,0 +1,19 @@
+# Calculator: types a sum and clears the input
+timeout 5000
+start tactility.calculator
+wait app tactility.calculator
+wait settle
+check app tactility.calculator
+check exists label[text="Calculator"]
+check exists label[text="0"]
+type "12+3="
+wait label[text="= 15"]
+check exists label[text="12 + 3"]
+check exists label[text="15"]
+key c
+wait label[text="0"]
+check missing label[text="15"]
+check exists label[text="= 15"]
+stop tactility.calculator
+wait stopped tactility.calculator
+check stopped tactility.calculator

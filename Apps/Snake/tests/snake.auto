@@ -1,0 +1,23 @@
+# Snake: the difficulty selection, the help text and the start of an Easy game
+timeout 5000
+start tactility.snake
+wait app tactility.snake
+wait settle
+check app tactility.snake
+check exists label[text="Snake"]
+check exists list_button[text="How to Play"]
+check exists list_button[text="Easy"]
+check exists list_button[text="Hell"]
+click list_button[text="How to Play"]
+wait button[text="OK"]
+check exists label[text*="Eat food to grow longer."]
+click button[text="OK"]
+wait list_button[text="Easy"]
+# Easy has no walls, so the snake can't die in the short time the game runs
+click list_button[text="Easy"]
+wait label[text*="SCORE: "]
+check missing list_button[text="Easy"]
+sleep 500
+stop tactility.snake
+wait stopped tactility.snake
+check stopped tactility.snake
