@@ -18,6 +18,11 @@ if ! command -v xvfb-run > /dev/null; then
     sudo apt-get update -qq && sudo apt-get install -y -qq xvfb > /dev/null || exit 1
 fi
 
+# The device client of tt needs it for its TLS identity
+if ! python3 -c "import cryptography" 2> /dev/null; then
+    python3 -m pip install --quiet cryptography || exit 1
+fi
+
 version=$(python3 tt.py sdk | awk 'NR == 1 { print $1 }')
 simulator="${TACTILITY_SDK_PATH:-$HOME/.tactility}/sdk/$version/simulator-$platform"
 echo "Simulator of SDK $version: $simulator"
