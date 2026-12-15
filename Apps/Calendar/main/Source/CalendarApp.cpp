@@ -596,8 +596,10 @@ const char* eventDraftProblem(const CalendarEventDraft& draft, const CalendarEve
         draft.endMinutes <= draft.startMinutes) {
         return tr("The end must be after the start.");
     }
-    if (ruleEdited && !thisOnly && draft.repeat != CalendarRepeat::None && draft.repeat != CalendarRepeat::Custom &&
-        draft.repeatEnd == CalendarRepeatEnd::Until) {
+    // The end of all events is checked against the start of the series when it is saved.
+    const bool seriesRule = draft.editing && draft.partOfSeries;
+    if (ruleEdited && !thisOnly && !seriesRule && draft.repeat != CalendarRepeat::None &&
+        draft.repeat != CalendarRepeat::Custom && draft.repeatEnd == CalendarRepeatEnd::Until) {
         char start[11] {};
         char until[11] {};
         calendarDateKey(draft.date, start);
@@ -611,9 +613,11 @@ void setEventDate(CalendarContext* context, CalendarDate& date, const CalendarDa
     CalendarEventDraft& draft = context->eventDraft;
     const auto before = static_cast<uint8_t>(1U << calendarWeekday(draft.date));
     date = value;
-    // A rule for the start's weekday alone moves with the start.
-    if (&date == &draft.date && draft.weekdays == before) {
-        draft.weekdays = static_cast<uint8_t>(1U << calendarWeekday(draft.date));
+    // A rule for the start's weekday alone moves with the start. The start's weekday is always part of it.
+    if (&date == &draft.date) {
+        const auto after = static_cast<uint8_t>(1U << calendarWeekday(draft.date));
+        if (draft.weekdays == before) draft.weekdays = after;
+        else if (draft.repeat == CalendarRepeat::Weekly) draft.weekdays |= after;
     }
 }
 
@@ -689,9 +693,16 @@ void loadEventForm(CalendarContext* context) {
     refreshEventForm(context);
 }
 
+// While an event uploads, edits are refused and the widgets show the uploaded draft again.
+bool refuseEditWhileUploading(CalendarContext* context) {
+    if (!context->eventUploading) return false;
+    loadEventForm(context);
+    return true;
+}
+
 void onEventTitleChanged(lv_event_t* event) {
     auto* context = contextOf(event);
-    if (context->eventForm.loading) return;
+    if (context->eventForm.loading || refuseEditWhileUploading(context)) return;
     lv_obj_t* input = context->eventForm.titleInput;
     // The input limits characters, the draft limits bytes. Deleting sends this event again.
     if (strlen(lv_textarea_get_text(input)) >= sizeof(context->eventDraft.title)) {
@@ -708,6 +719,7 @@ void onEventTitleReady(lv_event_t* event) {
 
 void onEventAllDayChanged(lv_event_t* event) {
     auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
     context->eventDraft.allDay = lv_obj_has_state(context->eventForm.allDaySwitch, LV_STATE_CHECKED);
     refreshEventForm(context);
 }
@@ -715,6 +727,7 @@ void onEventAllDayChanged(lv_event_t* event) {
 // A time button holds the index of its value times 2, plus 1 when it counts up.
 void onEventTimeStep(lv_event_t* event) {
     auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
     auto* button = static_cast<lv_obj_t*>(lv_event_get_current_target(event));
     const auto data = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(lv_obj_get_user_data(button)));
     const bool up = (data & 1U) != 0;
@@ -808,13 +821,13 @@ void createTimePicker(CalendarContext* context, lv_obj_t* parent, const char* la
 
 void onEventIntervalChanged(lv_event_t* event) {
     auto* context = contextOf(event);
-    if (context->eventForm.loading) return;
+    if (context->eventForm.loading || refuseEditWhileUploading(context)) return;
     context->eventDraft.interval = lvgl_sliderbox_get_value(context->eventForm.intervalBox);
 }
 
 void onEventCountChanged(lv_event_t* event) {
     auto* context = contextOf(event);
-    if (context->eventForm.loading) return;
+    if (context->eventForm.loading || refuseEditWhileUploading(context)) return;
     context->eventDraft.count = lvgl_sliderbox_get_value(context->eventForm.countBox);
 }
 
@@ -844,6 +857,7 @@ void changePickerMonth(CalendarContext* context, int offset) {
 }
 
 void openDatePicker(CalendarContext* context, CalendarDateTarget target) {
+    if (context->eventUploading) return;
     const CalendarDate& date =
         target == CalendarDateTarget::Until ? context->eventDraft.until : context->eventDraft.date;
     context->dateTarget = target;
@@ -896,30 +910,35 @@ lv_obj_t* createDateButton(lv_obj_t* row, lv_event_cb_t callback, CalendarContex
 
 void onEventRepeatPressed(lv_event_t* event) {
     auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
     CalendarEventDraft& draft = context->eventDraft;
     draft.repeat = static_cast<CalendarRepeat>(eventChipIndex(event));
-    if (draft.repeat == CalendarRepeat::Weekly && draft.weekdays == 0) {
-        draft.weekdays = static_cast<uint8_t>(1U << calendarWeekday(draft.date));
+    if (draft.repeat == CalendarRepeat::Weekly) {
+        draft.weekdays |= static_cast<uint8_t>(1U << calendarWeekday(draft.date));
     }
     refreshEventForm(context);
 }
 
 void onEventWeekdayPressed(lv_event_t* event) {
     auto* context = contextOf(event);
-    const auto toggled = static_cast<uint8_t>(context->eventDraft.weekdays ^ (1U << eventChipIndex(event)));
-    // A weekly event needs at least one day.
-    if (toggled != 0) context->eventDraft.weekdays = toggled;
+    if (refuseEditWhileUploading(context)) return;
+    CalendarEventDraft& draft = context->eventDraft;
+    // The start always occurs, so its weekday stays selected.
+    draft.weekdays = static_cast<uint8_t>((draft.weekdays ^ (1U << eventChipIndex(event))) |
+                                          (1U << calendarWeekday(draft.date)));
     refreshEventForm(context);
 }
 
 void onEventEndPressed(lv_event_t* event) {
     auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
     context->eventDraft.repeatEnd = static_cast<CalendarRepeatEnd>(eventChipIndex(event));
     refreshEventForm(context);
 }
 
 void onEventScopePressed(lv_event_t* event) {
     auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
     context->eventDraft.scope = static_cast<CalendarEventScope>(eventChipIndex(event));
     refreshEventForm(context);
 }
@@ -1467,6 +1486,8 @@ void saveCalendarEvent(CalendarContext* context) {
     char message[sizeof(context->status)] {};
     bool saved = false;
     bool changed = true;
+    uint32_t settingsGeneration = 0;
+    const CalendarSyncSettings settings = getCalendarSyncSettings(context, &settingsGeneration);
     const time_t now = time(nullptr);
     char stamp[17] {};
     tm utc {};
@@ -1474,29 +1495,48 @@ void saveCalendarEvent(CalendarContext* context) {
     strftime(stamp, sizeof(stamp), "%Y%m%dT%H%M%SZ", &utc);
     std::string ics;
 
-    if (context->settingsGeneration.load() != draftGeneration) {
+    if (settingsGeneration != draftGeneration) {
         copyText(message, sizeof(message), tr("Event not uploaded: calendar settings changed."));
     } else if (draft.editing) {
         const CalendarEditResult result = calendarPatchEventIcs(context->editObject.ics, context->editUid,
                                                                 context->editLocalId, original, draft, stamp, ics);
         if (result == CalendarEditResult::Ok) {
             changed = ics != context->editObject.ics;
-            saved = !changed || calendarUpdateEvent(getCalendarSyncSettings(context), context->editObject, ics,
-                                                    message, sizeof(message));
+            saved = !changed || calendarUpdateEvent(settings, context->editObject, ics, message, sizeof(message));
         } else if (result == CalendarEditResult::SeriesCannotMove) {
             copyText(message, sizeof(message),
                      tr("This series has changed occurrences. Move a single event instead."));
         } else if (result == CalendarEditResult::EndBeforeStart) {
             copyText(message, sizeof(message), tr("The end must be after the start."));
+        } else if (result == CalendarEditResult::UntilBeforeStart) {
+            copyText(message, sizeof(message), tr("The end date must not be before the start."));
         } else {
             copyText(message, sizeof(message), tr("The event could not be saved."));
         }
     } else {
+        // The same draft is sent again under the same ID, as the server may have stored the last attempt.
         char uid[40] {};
-        snprintf(uid, sizeof(uid), "%08x%08x@tactility",
-                 static_cast<unsigned>(esp_random()), static_cast<unsigned>(esp_random()));
-        if (calendarBuildEventIcs(draft, uid, stamp, ics)) {
-            saved = calendarCreateEvent(getCalendarSyncSettings(context), uid, ics, message, sizeof(message));
+        bool resend = false;
+        if (context->sentUid[0] != '\0' && calendarBuildEventIcs(draft, context->sentUid, context->sentStamp, ics) &&
+            ics == context->sentIcs) {
+            copyText(uid, sizeof(uid), context->sentUid);
+            resend = true;
+        } else {
+            snprintf(uid, sizeof(uid), "%08x%08x@tactility",
+                     static_cast<unsigned>(esp_random()), static_cast<unsigned>(esp_random()));
+        }
+        if (resend || calendarBuildEventIcs(draft, uid, stamp, ics)) {
+            if (!resend) {
+                copyText(context->sentUid, sizeof(context->sentUid), uid);
+                copyText(context->sentStamp, sizeof(context->sentStamp), stamp);
+                context->sentIcs = ics;
+            }
+            bool exists = false;
+            saved = calendarCreateEvent(settings, uid, ics, message, sizeof(message), &exists) || (resend && exists);
+            if (saved) {
+                context->sentUid[0] = '\0';
+                context->sentIcs.clear();
+            }
         } else {
             copyText(message, sizeof(message), tr("The event could not be saved."));
         }

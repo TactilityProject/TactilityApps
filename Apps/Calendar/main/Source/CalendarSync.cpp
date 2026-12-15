@@ -163,6 +163,19 @@ bool hasSameServer(const char* left, const char* right) {
     return length == strcspn(right + 8, "/?#") && strncasecmp(left + 8, right + 8, length) == 0;
 }
 
+// An href of the server resolved against the URL that answered: a full URL, a path on that server, or a name
+// next to the path of that URL.
+std::string resolveHref(const std::string& base, const std::string& href) {
+    if (href.compare(0, 8, "https://") == 0) return href;
+    const std::string origin = base.substr(0, base.find_first_of("/?#", 8));
+    if (!href.empty() && href[0] == '/') return origin + href;
+    std::string directory = base.substr(0, base.find_first_of("?#", 8));
+    const size_t slash = directory.rfind('/');
+    if (slash < 8) return origin + "/" + href;
+    directory.erase(slash + 1);
+    return directory + href;
+}
+
 void copyTransferFailure(char* message, size_t messageSize, int statusCode) {
     if (statusCode == 401 || statusCode == 403) {
         copyText(message, messageSize, tr("CalDAV authentication failed or access was denied."));
@@ -757,11 +770,7 @@ bool calendarFetchEvent(const CalendarSyncSettings& settings, const char* uid, C
         return false;
     }
     if (found) {
-        // The href is a full URL, or a path on the server that answered.
-        if (object.href.compare(0, 8, "https://") != 0) {
-            const size_t path = effectiveUrl.find('/', 8);
-            object.href = effectiveUrl.substr(0, path) + object.href;
-        }
+        object.href = resolveHref(effectiveUrl, object.href);
         return true;
     }
     copyText(message, messageSize, tr("The event was not found on the server. Sync and try again."));
@@ -805,7 +814,8 @@ bool calendarUpdateEvent(const CalendarSyncSettings& settings, const CalendarObj
 }
 
 bool calendarCreateEvent(const CalendarSyncSettings& settings, const char* uid, const std::string& ics,
-                         char* message, size_t messageSize) {
+                         char* message, size_t messageSize, bool* exists) {
+    if (exists != nullptr) *exists = false;
     if (strncmp(settings.calendarUrl, "https://", 8) != 0 ||
         strpbrk(settings.calendarUrl, "\r\n ") != nullptr) {
         copyText(message, messageSize, tr("Enter a valid HTTPS calendar collection URL in Settings."));
@@ -828,9 +838,17 @@ bool calendarCreateEvent(const CalendarSyncSettings& settings, const char* uid, 
     std::string url = effectiveUrl != nullptr && hasSameServer(settings.calendarUrl, effectiveUrl)
         ? effectiveUrl
         : settings.calendarUrl;
+    // The name goes into the path, before any query.
+    std::string tail;
+    const size_t tailStart = url.find_first_of("?#", 8);
+    if (tailStart != std::string::npos) {
+        tail = url.substr(tailStart);
+        url.erase(tailStart);
+    }
     if (url.back() != '/') url += '/';
     url += uid;
     url += ".ics";
+    url += tail;
 
     http_client_set_header(client, "Content-Type", "text/calendar; charset=utf-8");
     http_client_set_header(client, "If-None-Match", "*");
@@ -842,6 +860,7 @@ bool calendarCreateEvent(const CalendarSyncSettings& settings, const char* uid, 
     } else if (statusCode == 405) {
         copyText(message, messageSize, tr("The calendar does not accept new events."));
     } else if (statusCode == 412) {
+        if (exists != nullptr) *exists = true;
         copyText(message, messageSize, tr("An event with this ID already exists on the server."));
     } else if (statusCode < 200 || statusCode >= 300) {
         copyTransferFailure(message, messageSize, statusCode);

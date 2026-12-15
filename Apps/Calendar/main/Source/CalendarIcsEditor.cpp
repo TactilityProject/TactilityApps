@@ -147,20 +147,29 @@ bool parseDate(const std::string& value, CalendarDate& date) {
     return date.month >= 1 && date.month <= 12 && date.day >= 1 && date.day <= 31;
 }
 
+// The value of a parameter. Names are case-insensitive, values keep their case.
 std::string parameterValue(const std::string& params, const char* name) {
-    const std::string key = std::string(";") + name + "=";
-    const size_t start = params.find(key);
-    if (start == std::string::npos) return "";
-    size_t begin = start + key.size();
-    size_t end = begin;
-    bool quoted = false;
-    while (end < params.size() && (quoted || params[end] != ';')) {
-        if (params[end] == '"') quoted = !quoted;
-        ++end;
+    const size_t nameLength = strlen(name);
+    size_t position = 0;
+    while (position < params.size()) {
+        if (params[position] == ';') ++position;
+        size_t end = position;
+        bool quoted = false;
+        while (end < params.size() && (quoted || params[end] != ';')) {
+            if (params[end] == '"') quoted = !quoted;
+            ++end;
+        }
+        if (end - position > nameLength && params[position + nameLength] == '=' &&
+            strncasecmp(params.c_str() + position, name, nameLength) == 0) {
+            std::string value = params.substr(position + nameLength + 1, end - position - nameLength - 1);
+            if (value.size() >= 2 && value.front() == '"' && value.back() == '"') {
+                value = value.substr(1, value.size() - 2);
+            }
+            return value;
+        }
+        position = end;
     }
-    std::string value = params.substr(begin, end - begin);
-    if (value.size() >= 2 && value.front() == '"' && value.back() == '"') value = value.substr(1, value.size() - 2);
-    return value;
+    return "";
 }
 
 bool parseTime(const Property& property, IcsTime& time) {
@@ -234,9 +243,12 @@ bool readTiming(const Lines& lines, const Component& component, Timing& timing) 
         int days = 0;
         int seconds = 0;
         if (!parseDuration(property.value, days, seconds)) return false;
-        const int minutes = timing.start.minutes + seconds / 60;
-        timing.end.date = calendarAddDays(timing.start.date, days + minutes / (24 * 60));
-        timing.end.minutes = minutes % (24 * 60);
+        const long long total = timing.start.minutes * 60LL + atoi(timing.start.seconds.c_str()) + seconds;
+        timing.end.date = calendarAddDays(timing.start.date, days + static_cast<int>(total / 86400));
+        timing.end.minutes = static_cast<int>(total % 86400 / 60);
+        char endSeconds[4] {};
+        snprintf(endSeconds, sizeof(endSeconds), "%02d", static_cast<int>(total % 60));
+        timing.end.seconds = endSeconds;
     } else if (timing.start.allDay) {
         timing.end.date = calendarAddDays(timing.start.date, 1);
     }
@@ -344,8 +356,8 @@ void shiftUntil(std::string& rule, int minutes) {
     if (end == std::string::npos) end = rule.size();
     IcsTime until;
     if (!parseTime({"UNTIL", "", rule.substr(begin, end - begin)}, until) || until.allDay) return;
-    // The end of a day already includes any start on it.
-    if (until.seconds == "59") return;
+    // The end of a local day already includes any start on it.
+    if (!until.utc && until.minutes == 24 * 60 - 1 && until.seconds == "59") return;
     const int total = until.minutes + minutes;
     const int days = total >= 0 ? total / (24 * 60) : -((-total + 24 * 60 - 1) / (24 * 60));
     if (!until.utc && days > 0) {
@@ -357,6 +369,17 @@ void shiftUntil(std::string& rule, int minutes) {
         until.minutes = total - days * 24 * 60;
     }
     rule.replace(begin, end - begin, formatTime(until));
+}
+
+bool ruleHasUntil(const std::string& rule) {
+    size_t begin = 0;
+    while (begin < rule.size()) {
+        if (strncasecmp(rule.c_str() + begin, "UNTIL=", 6) == 0) return true;
+        const size_t separator = rule.find(';', begin);
+        if (separator == std::string::npos) break;
+        begin = separator + 1;
+    }
+    return false;
 }
 
 void readRule(const std::string& rule, const IcsTime& start, CalendarEventDraft& draft) {
@@ -486,17 +509,49 @@ Component addOverride(Object& object, const Occurrence& occurrence) {
     return component;
 }
 
-std::string untilValue(const CalendarEventDraft& draft, const IcsTime& start) {
-    if (start.allDay) return formatDate(draft.until);
-    if (!start.utc && start.zone.empty()) return formatDate(draft.until) + "T235959";
+// Whether the VTIMEZONE of the object for this zone has offsets, and all of them are below 12 hours.
+bool zoneOffsetsBelowHalfDay(const Lines& lines, const std::string& zone) {
+    bool inZone = false;
+    bool matches = false;
+    bool found = false;
+    for (const std::string& line : lines) {
+        const Property property = splitProperty(line);
+        if (isSame(property.name, "BEGIN") && isSame(property.value, "VTIMEZONE")) {
+            inZone = true;
+            matches = false;
+        } else if (isSame(property.name, "END") && isSame(property.value, "VTIMEZONE")) {
+            inZone = false;
+        } else if (inZone && isSame(property.name, "TZID")) {
+            matches = property.value == zone;
+        } else if (inZone && matches && (isSame(property.name, "TZOFFSETFROM") || isSame(property.name, "TZOFFSETTO"))) {
+            const std::string& value = property.value;
+            if (value.size() < 5 || !isDigits(value, 1, 2) || number(value, 1, 2) >= 12) return false;
+            found = true;
+        }
+    }
+    return found;
+}
+
+// The UNTIL value for the last date. false when no value can be given that keeps the same occurrences.
+bool untilValue(const Lines& lines, const CalendarEventDraft& draft, const IcsTime& start, std::string& value) {
+    if (start.allDay) {
+        value = formatDate(draft.until);
+        return true;
+    }
+    if (!start.utc && start.zone.empty()) {
+        value = formatDate(draft.until) + "T235959";
+        return true;
+    }
     // UNTIL is UTC here, and the zone's offset isn't known. Half a day after the start on the last date
-    // includes that occurrence and excludes the next one for offsets up to 12 hours.
+    // includes that occurrence and excludes the next one for offsets below 12 hours, which the object has to show.
+    if (!start.utc && !zoneOffsetsBelowHalfDay(lines, start.zone)) return false;
     IcsTime until = start;
     const int minutes = start.minutes + 12 * 60;
     until.date = calendarAddDays(draft.until, minutes / (24 * 60));
     until.minutes = minutes % (24 * 60);
     until.utc = true;
-    return formatTime(until);
+    value = formatTime(until);
+    return true;
 }
 
 bool isBefore(const CalendarDate& left, const CalendarDate& right) {
@@ -516,13 +571,13 @@ CalendarEditResult calendarReadEventDraft(const std::string& ics, const char* ui
     if (!loadObject(ics, uid, object)) return CalendarEditResult::NotFound;
     Timing master;
     if (!readTiming(object.lines, object.master, master)) return CalendarEditResult::NotEditable;
-    if (object.series && findProperty(object.lines, object.master, "RDATE") != std::string::npos) {
+    if (findProperty(object.lines, object.master, "RDATE") != std::string::npos) {
         return CalendarEditResult::NotEditable;
     }
     Property property;
     for (const Component& component : object.overrides) {
         if (readProperty(object.lines, component, "RECURRENCE-ID", property) &&
-            property.params.find("RANGE=") != std::string::npos) {
+            !parameterValue(property.params, "RANGE").empty()) {
             return CalendarEditResult::NotEditable;
         }
     }
@@ -569,6 +624,10 @@ CalendarEditResult calendarReadEventDraft(const std::string& ics, const char* ui
     draft.until = calendarAddDays(date, 30);
     if (readProperty(object.lines, object.master, "RRULE", property)) {
         readRule(property.value, master.start, draft);
+        // The start always occurs, so the form shows its weekday as selected.
+        if (draft.repeat == CalendarRepeat::Weekly) {
+            draft.weekdays |= static_cast<uint8_t>(1U << calendarWeekday(draft.date));
+        }
     }
     draft.editing = true;
     draft.partOfSeries = occurrencePicked;
@@ -611,6 +670,12 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
             return CalendarEditResult::SeriesCannotMove;
         }
         if (dateChanged && draft.repeat == CalendarRepeat::Custom) return CalendarEditResult::SeriesCannotMove;
+        // The UNTIL of a rule has to be a date for an all-day event and a date-time for others.
+        Property customRule;
+        if (allDayChanged && draft.repeat == CalendarRepeat::Custom &&
+            readProperty(object.lines, object.master, "RRULE", customRule) && ruleHasUntil(customRule.value)) {
+            return CalendarEditResult::NotEditable;
+        }
     }
 
     Component target = object.master;
@@ -700,11 +765,15 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
         removeProperty(object, target, "RRULE");
     } else if (ruleChanged && draft.repeat != CalendarRepeat::Custom) {
         if (draft.repeatEnd == CalendarRepeatEnd::Until && isBefore(draft.until, next.start.date)) {
-            return CalendarEditResult::EndBeforeStart;
+            return CalendarEditResult::UntilBeforeStart;
         }
         CalendarEventDraft rule = draft;
         rule.date = next.start.date;
-        setProperty(object, target, "RRULE", "", calendarRepeatRule(rule, untilValue(draft, next.start)));
+        std::string until;
+        if (draft.repeatEnd == CalendarRepeatEnd::Until && !untilValue(object.lines, draft, next.start, until)) {
+            return CalendarEditResult::NotEditable;
+        }
+        setProperty(object, target, "RRULE", "", calendarRepeatRule(rule, until));
     } else if (!thisOnly && startChanged && !next.start.allDay) {
         Property property;
         if (readProperty(object.lines, target, "RRULE", property)) {

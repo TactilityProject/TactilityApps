@@ -148,6 +148,11 @@ struct CalendarContext {
     CalendarObject editObject {};
     char editUid[256] {};
     char editLocalId[20] {};
+    // The last object uploaded as a new event, to send it again under the same ID after a lost reply.
+    // Only the app task uses them.
+    std::string sentIcs;
+    char sentUid[40] {};
+    char sentStamp[17] {};
 };
 
 void calendarLoadSettings(CalendarContext* context);

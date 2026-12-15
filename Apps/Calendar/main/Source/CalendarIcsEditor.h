@@ -14,6 +14,8 @@ enum class CalendarEditResult {
     // Moving the series would leave its changed or removed occurrences behind.
     SeriesCannotMove,
     EndBeforeStart,
+    // The date that the repeat ends on is before the start.
+    UntilBeforeStart,
 };
 
 // Whether the object holds an event with exactly this UID.

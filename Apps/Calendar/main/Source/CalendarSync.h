@@ -32,8 +32,9 @@ bool calendarFetchEvent(const CalendarSyncSettings& settings, const char* uid, C
 bool calendarUpdateEvent(const CalendarSyncSettings& settings, const CalendarObject& object, const std::string& ics,
                          char* message, size_t messageSize);
 // Uploads the object as <uid>.ics into the collection, unless an object with that name exists.
+// exists is set when it does.
 bool calendarCreateEvent(const CalendarSyncSettings& settings, const char* uid, const std::string& ics,
-                         char* message, size_t messageSize);
+                         char* message, size_t messageSize, bool* exists = nullptr);
 bool calendarUpcomingWindowCoversNow(const char* windowStart, const char* windowEnd);
 bool calendarSaveCache(const CalendarSyncSettings& settings,
                        const std::vector<CalendarEvent>& events,
