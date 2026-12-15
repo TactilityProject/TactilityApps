@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Weather"
+msgstr "天気"
+
+msgid "Now"
+msgstr "現在"
+
+msgid "Forecast"
+msgstr "予報"
+
+msgid "Details"
+msgstr "詳細"
+
+msgid "Waiting for data"
+msgstr "データを待機中"
+
+msgid "Updating..."
+msgstr "更新中..."
+
+msgid "Feels like %d°"
+msgstr "体感 %d°"
+
+msgid "High %d°"
+msgstr "最高 %d°"
+
+msgid "Low %d°"
+msgstr "最低 %d°"
+
+msgid "Updated %H:%M"
+msgstr "%H:%M 更新"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Temperature, next %d hours"
+msgstr "気温、今後 %d 時間"
+
+msgid "Low %s   High %s"
+msgstr "最低 %s   最高 %s"
+
+msgid "Found %s"
+msgstr "%s が見つかりました"
+
+msgid "Could not start the request"
+msgstr "リクエストを開始できませんでした"
+
+msgid "Could not start the search"
+msgstr "検索を開始できませんでした"
+
+msgid "Type at least two characters"
+msgstr "2文字以上入力してください"
+
+msgid "Searching..."
+msgstr "検索中..."
+
+msgid "Latitude must be between -90 and 90"
+msgstr "緯度は -90 から 90 の間で入力してください"
+
+msgid "Longitude must be between -180 and 180"
+msgstr "経度は -180 から 180 の間で入力してください"
+
+msgid "Locations"
+msgstr "場所"
+
+msgid "Keep at least one location"
+msgstr "場所を1つ以上残してください"
+
+msgid "Location services are off. Enable them in Settings."
+msgstr "位置情報サービスが無効です。設定で有効にしてください。"
+
+msgid "Waiting for a location fix..."
+msgstr "位置情報を待機中..."
+
+msgid "Could not start location services"
+msgstr "位置情報サービスを開始できませんでした"
+
+msgid "My location"
+msgstr "現在地"
+
+msgid "Humidity"
+msgstr "湿度"
+
+msgid "Wind"
+msgstr "風"
+
+msgid "Precipitation"
+msgstr "降水量"
+
+msgid "%d-day forecast"
+msgstr "%d日間予報"
+
+msgid "Temperature"
+msgstr "気温"
+
+msgid "N"
+msgstr "北"
+
+msgid "NE"
+msgstr "北東"
+
+msgid "E"
+msgstr "東"
+
+msgid "SE"
+msgstr "南東"
+
+msgid "S"
+msgstr "南"
+
+msgid "SW"
+msgstr "南西"
+
+msgid "W"
+msgstr "西"
+
+msgid "NW"
+msgstr "北西"
+
+msgid "Low"
+msgstr "弱い"
+
+msgid "Moderate"
+msgstr "中程度"
+
+msgid "High"
+msgstr "強い"
+
+msgid "Very high"
+msgstr "非常に強い"
+
+msgid "Extreme"
+msgstr "極端"
+
+msgid "New moon"
+msgstr "新月"
+
+msgid "Waxing crescent"
+msgstr "三日月"
+
+msgid "First quarter"
+msgstr "上弦の月"
+
+msgid "Waxing gibbous"
+msgstr "十三夜月"
+
+msgid "Full moon"
+msgstr "満月"
+
+msgid "Waning gibbous"
+msgstr "寝待月"
+
+msgid "Last quarter"
+msgstr "下弦の月"
+
+msgid "Waning crescent"
+msgstr "有明月"
+
+msgid "UV index"
+msgstr "UV指数"
+
+msgid "Pressure"
+msgstr "気圧"
+
+msgid "Visibility"
+msgstr "視程"
+
+msgid "Dew point"
+msgstr "露点"
+
+msgid "Cloud cover"
+msgstr "雲量"
+
+msgid "Sun & moon"
+msgstr "太陽と月"
+
+msgid "Sunrise %s"
+msgstr "日の出 %s"
+
+msgid "Sunset %s"
+msgstr "日の入り %s"
+
+msgid "Daylight %s"
+msgstr "日照時間 %s"
+
+msgid "Golden hour %s-%s, %s-%s"
+msgstr "ゴールデンアワー %s-%s、%s-%s"
+
+msgid "Location"
+msgstr "場所"
+
+msgid "Search a place"
+msgstr "場所を検索"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Name"
+msgstr "名前"
+
+msgid "Latitude"
+msgstr "緯度"
+
+msgid "Longitude"
+msgstr "経度"
+
+msgid "Use my location"
+msgstr "現在地を使用"
+
+msgid "Saved locations"
+msgstr "保存した場所"
+
+msgid "Units and refresh"
+msgstr "単位と更新"
+
+msgid "Celsius"
+msgstr "摂氏"
+
+msgid "Fahrenheit"
+msgstr "華氏"
+
+msgid "Units"
+msgstr "単位"
+
+msgid "5 minutes"
+msgstr "5分"
+
+msgid "10 minutes"
+msgstr "10分"
+
+msgid "30 minutes"
+msgstr "30分"
+
+msgid "Refresh every"
+msgstr "更新間隔"
+
+msgid "Apply"
+msgstr "適用"
+
+msgid "Clear sky"
+msgstr "快晴"
+
+msgid "Mainly clear"
+msgstr "おおむね晴れ"
+
+msgid "Partly cloudy"
+msgstr "一部曇り"
+
+msgid "Overcast"
+msgstr "曇り"
+
+msgid "Fog"
+msgstr "霧"
+
+msgid "Rime fog"
+msgstr "着氷性の霧"
+
+msgid "Light drizzle"
+msgstr "弱い霧雨"
+
+msgid "Drizzle"
+msgstr "霧雨"
+
+msgid "Heavy drizzle"
+msgstr "強い霧雨"
+
+msgid "Freezing drizzle"
+msgstr "着氷性の霧雨"
+
+msgid "Light rain"
+msgstr "弱い雨"
+
+msgid "Rain"
+msgstr "雨"
+
+msgid "Heavy rain"
+msgstr "強い雨"
+
+msgid "Freezing rain"
+msgstr "着氷性の雨"
+
+msgid "Light snow"
+msgstr "弱い雪"
+
+msgid "Snow"
+msgstr "雪"
+
+msgid "Heavy snow"
+msgstr "強い雪"
+
+msgid "Snow grains"
+msgstr "雪あられ"
+
+msgid "Rain showers"
+msgstr "にわか雨"
+
+msgid "Heavy showers"
+msgstr "強いにわか雨"
+
+msgid "Snow showers"
+msgstr "にわか雪"
+
+msgid "Thunderstorm"
+msgstr "雷雨"
+
+msgid "Thunder and hail"
+msgstr "雷雨とひょう"
+
+msgid "Unknown"
+msgstr "不明"
+
+msgid " %s, gusts %s"
+msgstr " %s、突風 %s"
+
+msgid "Sun"
+msgstr "日"
+
+msgid "Mon"
+msgstr "月"
+
+msgid "Tue"
+msgstr "火"
+
+msgid "Wed"
+msgstr "水"
+
+msgid "Thu"
+msgstr "木"
+
+msgid "Fri"
+msgstr "金"
+
+msgid "Sat"
+msgstr "土"
+
+msgid "Wi-Fi is off. Enable it in Settings."
+msgstr "Wi-Fi がオフです。設定で有効にしてください。"
+
+msgid "Wi-Fi is not connected."
+msgstr "Wi-Fi に接続されていません。"
+
+msgid "Retry"
+msgstr "再試行"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"

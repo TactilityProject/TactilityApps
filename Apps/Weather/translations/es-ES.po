@@ -1,0 +1,351 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Weather"
+msgstr "Tiempo"
+
+msgid "Now"
+msgstr "Ahora"
+
+msgid "Forecast"
+msgstr "Pronóstico"
+
+msgid "Details"
+msgstr "Detalles"
+
+msgid "Waiting for data"
+msgstr "Esperando datos"
+
+msgid "Updating..."
+msgstr "Actualizando..."
+
+msgid "Feels like %d°"
+msgstr "Sensación %d°"
+
+msgid "High %d°"
+msgstr "Máx %d°"
+
+msgid "Low %d°"
+msgstr "Mín %d°"
+
+msgid "Updated %H:%M"
+msgstr "Actualizado %H:%M"
+
+msgid "Today"
+msgstr "Hoy"
+
+msgid "Temperature, next %d hours"
+msgstr "Temperatura, próximas %d horas"
+
+msgid "Low %s   High %s"
+msgstr "Mín %s   Máx %s"
+
+msgid "Found %s"
+msgstr "%s encontrado"
+
+msgid "Could not start the request"
+msgstr "No se pudo iniciar la solicitud"
+
+msgid "Could not start the search"
+msgstr "No se pudo iniciar la búsqueda"
+
+msgid "Type at least two characters"
+msgstr "Escribe al menos dos caracteres"
+
+msgid "Searching..."
+msgstr "Buscando..."
+
+msgid "Latitude must be between -90 and 90"
+msgstr "La latitud debe estar entre -90 y 90"
+
+msgid "Longitude must be between -180 and 180"
+msgstr "La longitud debe estar entre -180 y 180"
+
+msgid "Locations"
+msgstr "Ubicaciones"
+
+msgid "Keep at least one location"
+msgstr "Conserva al menos una ubicación"
+
+msgid "Location services are off. Enable them in Settings."
+msgstr "Los servicios de ubicación están desactivados. Actívalos en Ajustes."
+
+msgid "Waiting for a location fix..."
+msgstr "Esperando una ubicación..."
+
+msgid "Could not start location services"
+msgstr "No se pudieron iniciar los servicios de ubicación"
+
+msgid "My location"
+msgstr "Mi ubicación"
+
+msgid "Humidity"
+msgstr "Humedad"
+
+msgid "Wind"
+msgstr "Viento"
+
+msgid "Precipitation"
+msgstr "Precipitación"
+
+msgid "%d-day forecast"
+msgstr "Pronóstico de %d días"
+
+msgid "Temperature"
+msgstr "Temperatura"
+
+msgid "N"
+msgstr "N"
+
+msgid "NE"
+msgstr "NE"
+
+msgid "E"
+msgstr "E"
+
+msgid "SE"
+msgstr "SE"
+
+msgid "S"
+msgstr "S"
+
+msgid "SW"
+msgstr "SO"
+
+msgid "W"
+msgstr "O"
+
+msgid "NW"
+msgstr "NO"
+
+msgid "Low"
+msgstr "Bajo"
+
+msgid "Moderate"
+msgstr "Moderado"
+
+msgid "High"
+msgstr "Alto"
+
+msgid "Very high"
+msgstr "Muy alto"
+
+msgid "Extreme"
+msgstr "Extremo"
+
+msgid "New moon"
+msgstr "Luna nueva"
+
+msgid "Waxing crescent"
+msgstr "Luna creciente"
+
+msgid "First quarter"
+msgstr "Cuarto creciente"
+
+msgid "Waxing gibbous"
+msgstr "Gibosa creciente"
+
+msgid "Full moon"
+msgstr "Luna llena"
+
+msgid "Waning gibbous"
+msgstr "Gibosa menguante"
+
+msgid "Last quarter"
+msgstr "Cuarto menguante"
+
+msgid "Waning crescent"
+msgstr "Luna menguante"
+
+msgid "UV index"
+msgstr "Índice UV"
+
+msgid "Pressure"
+msgstr "Presión"
+
+msgid "Visibility"
+msgstr "Visibilidad"
+
+msgid "Dew point"
+msgstr "Punto de rocío"
+
+msgid "Cloud cover"
+msgstr "Nubosidad"
+
+msgid "Sun & moon"
+msgstr "Sol y luna"
+
+msgid "Sunrise %s"
+msgstr "Amanecer %s"
+
+msgid "Sunset %s"
+msgstr "Atardecer %s"
+
+msgid "Daylight %s"
+msgstr "Luz diurna %s"
+
+msgid "Golden hour %s-%s, %s-%s"
+msgstr "Hora dorada %s-%s, %s-%s"
+
+msgid "Location"
+msgstr "Ubicación"
+
+msgid "Search a place"
+msgstr "Buscar un lugar"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Latitude"
+msgstr "Latitud"
+
+msgid "Longitude"
+msgstr "Longitud"
+
+msgid "Use my location"
+msgstr "Usar mi ubicación"
+
+msgid "Saved locations"
+msgstr "Ubicaciones guardadas"
+
+msgid "Units and refresh"
+msgstr "Unidades y actualización"
+
+msgid "Celsius"
+msgstr "Celsius"
+
+msgid "Fahrenheit"
+msgstr "Fahrenheit"
+
+msgid "Units"
+msgstr "Unidades"
+
+msgid "5 minutes"
+msgstr "5 minutos"
+
+msgid "10 minutes"
+msgstr "10 minutos"
+
+msgid "30 minutes"
+msgstr "30 minutos"
+
+msgid "Refresh every"
+msgstr "Actualizar cada"
+
+msgid "Apply"
+msgstr "Aplicar"
+
+msgid "Clear sky"
+msgstr "Cielo despejado"
+
+msgid "Mainly clear"
+msgstr "Mayormente despejado"
+
+msgid "Partly cloudy"
+msgstr "Parcialmente nublado"
+
+msgid "Overcast"
+msgstr "Cubierto"
+
+msgid "Fog"
+msgstr "Niebla"
+
+msgid "Rime fog"
+msgstr "Niebla helada"
+
+msgid "Light drizzle"
+msgstr "Llovizna ligera"
+
+msgid "Drizzle"
+msgstr "Llovizna"
+
+msgid "Heavy drizzle"
+msgstr "Llovizna intensa"
+
+msgid "Freezing drizzle"
+msgstr "Llovizna helada"
+
+msgid "Light rain"
+msgstr "Lluvia ligera"
+
+msgid "Rain"
+msgstr "Lluvia"
+
+msgid "Heavy rain"
+msgstr "Lluvia intensa"
+
+msgid "Freezing rain"
+msgstr "Lluvia helada"
+
+msgid "Light snow"
+msgstr "Nieve ligera"
+
+msgid "Snow"
+msgstr "Nieve"
+
+msgid "Heavy snow"
+msgstr "Nieve intensa"
+
+msgid "Snow grains"
+msgstr "Granos de nieve"
+
+msgid "Rain showers"
+msgstr "Chubascos de lluvia"
+
+msgid "Heavy showers"
+msgstr "Chubascos intensos"
+
+msgid "Snow showers"
+msgstr "Chubascos de nieve"
+
+msgid "Thunderstorm"
+msgstr "Tormenta"
+
+msgid "Thunder and hail"
+msgstr "Tormenta con granizo"
+
+msgid "Unknown"
+msgstr "Desconocido"
+
+msgid " %s, gusts %s"
+msgstr " %s, rachas %s"
+
+msgid "Sun"
+msgstr "dom"
+
+msgid "Mon"
+msgstr "lun"
+
+msgid "Tue"
+msgstr "mar"
+
+msgid "Wed"
+msgstr "mié"
+
+msgid "Thu"
+msgstr "jue"
+
+msgid "Fri"
+msgstr "vie"
+
+msgid "Sat"
+msgstr "sáb"
+
+msgid "Wi-Fi is off. Enable it in Settings."
+msgstr "El Wi-Fi está desactivado. Actívalo en Ajustes."
+
+msgid "Wi-Fi is not connected."
+msgstr "El Wi-Fi no está conectado."
+
+msgid "Retry"
+msgstr "Reintentar"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
