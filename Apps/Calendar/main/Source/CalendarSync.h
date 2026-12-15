@@ -2,6 +2,8 @@
 
 #include "CalendarData.h"
 
+#include <cstddef>
+#include <string>
 #include <vector>
 
 struct CalendarSyncSettings {
@@ -23,6 +25,15 @@ struct CalendarSyncResult {
 };
 
 bool calendarSyncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync);
+// Reads the object of an event from the server. reply is the whole multistatus reply.
+bool calendarFetchEvent(const CalendarSyncSettings& settings, const char* uid, CalendarObject& object,
+                        std::string& reply, char* message, size_t messageSize);
+// Replaces an object that calendarFetchEvent() read, unless it changed on the server since. object.href is its URL.
+bool calendarUpdateEvent(const CalendarSyncSettings& settings, const CalendarObject& object, const std::string& ics,
+                         char* message, size_t messageSize);
+// Uploads the object as <uid>.ics into the collection, unless an object with that name exists.
+bool calendarCreateEvent(const CalendarSyncSettings& settings, const char* uid, const std::string& ics,
+                         char* message, size_t messageSize);
 bool calendarUpcomingWindowCoversNow(const char* windowStart, const char* windowEnd);
 bool calendarSaveCache(const CalendarSyncSettings& settings,
                        const std::vector<CalendarEvent>& events,

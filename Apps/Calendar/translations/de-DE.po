@@ -11,6 +11,9 @@ msgstr "; Cache nicht gespeichert."
 msgid "A calendar entry is too large to load."
 msgstr "Ein Kalendereintrag ist zu groß zum Laden."
 
+msgid "After"
+msgstr "Nach Anzahl"
+
 msgid "Agenda incomplete"
 msgstr "Agenda unvollständig"
 
@@ -26,8 +29,20 @@ msgstr "Agenda aktualisiert; Komplettabgleich fehlgeschlagen: %s%s"
 msgid "Agenda uses previous report"
 msgstr "Agenda nutzt früheren Stand"
 
+msgid "All day"
+msgstr "Ganztägig"
+
+msgid "All events"
+msgstr "Alle Termine"
+
+msgid "An event with this ID already exists on the server."
+msgstr "Ein Termin mit dieser ID ist bereits auf dem Server."
+
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "Kein App-Speicher; Speichern nicht möglich."
+
+msgid "Apply to"
+msgstr "Anwenden auf"
 
 msgid "Apr"
 msgstr "Apr"
@@ -101,14 +116,44 @@ msgstr "Geräteuhr nicht lesbar."
 msgid "Could not start the Agenda coverage timer."
 msgstr "Agenda-Timer nicht startbar."
 
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+msgid "Daily"
+msgstr "Täglich"
+
 msgid "Dec"
 msgstr "Dez"
 
 msgid "Downloaded %zu calendar events."
 msgstr "%zu Termine heruntergeladen."
 
+msgid "Edit event"
+msgstr "Termin bearbeiten"
+
+msgid "End"
+msgstr "Ende"
+
+msgid "Ends"
+msgstr "Endet"
+
+msgid "Ends %d days after it starts"
+msgstr "Endet %d Tage nach dem Beginn"
+
+msgid "Ends the day after it starts"
+msgstr "Endet am Tag nach dem Beginn"
+
+msgid "Enter a title for the event."
+msgstr "Gib einen Titel für den Termin ein."
+
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "Gib in den Einstellungen eine gültige HTTPS-Kalender-URL ein."
+
+msgid "Event not uploaded: calendar settings changed."
+msgstr "Termin nicht hochgeladen: Kalendereinstellungen geändert."
+
+msgid "Event title"
+msgstr "Titel des Termins"
 
 msgid "Events are synced up to {date}."
 msgstr "Termine sind bis {date} synchronisiert."
@@ -134,6 +179,9 @@ msgstr "Juni"
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "%zu gespeicherte Termine geladen. Zum Aktualisieren synchronisieren."
 
+msgid "Loading event..."
+msgstr "Termin wird geladen..."
+
 msgid "Mar"
 msgstr "März"
 
@@ -143,23 +191,47 @@ msgstr "Mai"
 msgid "Mon"
 msgstr "Mo"
 
+msgid "Monthly"
+msgstr "Monatlich"
+
+msgid "Never"
+msgstr "Nie"
+
+msgid "New event"
+msgstr "Neuer Termin"
+
 msgid "No events found in the next 30 days."
 msgstr "Keine Termine in den nächsten 30 Tagen."
 
 msgid "No events in the 30 days from this date."
 msgstr "Keine Termine in den 30 Tagen ab diesem Datum."
 
+msgid "None"
+msgstr "Nie"
+
 msgid "Nov"
 msgstr "Nov"
 
+msgid "Occurrences"
+msgstr "Anzahl"
+
 msgid "Oct"
 msgstr "Okt"
+
+msgid "On date"
+msgstr "Am Datum"
 
 msgid "Password"
 msgstr "Passwort"
 
 msgid "Ready to sync the full calendar."
 msgstr "Bereit zum Synchronisieren."
+
+msgid "Repeat"
+msgstr "Wiederholen"
+
+msgid "Repeat every"
+msgstr "Wiederholen alle"
 
 msgid "Sat"
 msgstr "Sa"
@@ -176,6 +248,9 @@ msgstr "Sep"
 msgid "Set the device clock before syncing."
 msgstr "Vor dem Synchronisieren die Geräteuhr stellen."
 
+msgid "Set the device clock to save events."
+msgstr "Stelle die Geräteuhr, um Termine zu speichern."
+
 msgid "Set the device clock to view the Agenda."
 msgstr "Geräteuhr stellen, um die Agenda zu sehen."
 
@@ -184,6 +259,9 @@ msgstr "Einige Termine sind nicht berechenbar. Evtl. synchronisieren."
 
 msgid "Some recurring events could not be expanded."
 msgstr "Einige Serientermine nicht auflösbar."
+
+msgid "Start"
+msgstr "Beginn"
 
 msgid "Sun"
 msgstr "So"
@@ -200,20 +278,59 @@ msgstr "Synchronisieren für andere Tage."
 msgid "Syncing CalDAV calendar..."
 msgstr "Kalender wird synchronisiert..."
 
+msgid "The calendar does not accept new events."
+msgstr "Der Kalender nimmt keine neuen Termine an."
+
 msgid "The calendar has too many events for the memory of this device."
 msgstr "Der Kalender hat zu viele Termine für den Speicher dieses Geräts."
+
+msgid "The end date must not be before the start."
+msgstr "Das Enddatum darf nicht vor dem Beginn liegen."
+
+msgid "The end must be after the start."
+msgstr "Das Ende muss nach dem Beginn liegen."
+
+msgid "The event changed on the server. Sync and try again."
+msgstr "Der Termin wurde auf dem Server geändert. Bitte synchronisieren und erneut versuchen."
+
+msgid "The event could not be saved."
+msgstr "Der Termin konnte nicht gespeichert werden."
+
+msgid "The event was not found on the server. Sync and try again."
+msgstr "Der Termin wurde auf dem Server nicht gefunden. Bitte synchronisieren und erneut versuchen."
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "Antwort für den ganzen Kalender unvollständig oder ungültig."
 
+msgid "The server sent no version of the event, so it can't be changed safely."
+msgstr "Der Server hat keine Version des Termins gesendet, daher kann er nicht sicher geändert werden."
+
 msgid "The upcoming-events response is incomplete or invalid."
 msgstr "Antwort für kommende Termine unvollständig oder ungültig."
+
+msgid "This event"
+msgstr "Dieser Termin"
+
+msgid "This event can't be edited here."
+msgstr "Dieser Termin kann hier nicht bearbeitet werden."
+
+msgid "This event is too large to edit."
+msgstr "Dieser Termin ist zu groß zum Bearbeiten."
 
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "Diese Firmware hat keine HTTPS-Zertifikate."
 
+msgid "This series has changed occurrences. Move a single event instead."
+msgstr "Diese Serie hat geänderte Termine. Bitte stattdessen einen einzelnen Termin verschieben."
+
 msgid "Thu"
 msgstr "Do"
+
+msgid "Time zone: %s"
+msgstr "Zeitzone: %s"
+
+msgid "Title"
+msgstr "Titel"
 
 msgid "Today, {date}"
 msgstr "Heute, {date}"
@@ -224,6 +341,12 @@ msgstr "Morgen, {date}"
 msgid "Tue"
 msgstr "Di"
 
+msgid "Upload failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "Hochladen fehlgeschlagen. WLAN, URL und HTTPS-Zertifikat prüfen."
+
+msgid "Uploading event..."
+msgstr "Termin wird hochgeladen..."
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "Verwende die URL deines CalDAV-Kalenders."
 
@@ -233,6 +356,12 @@ msgstr "Benutzername"
 msgid "Wed"
 msgstr "Mi"
 
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+msgid "Yearly"
+msgstr "Jährlich"
+
 msgid "all day"
 msgstr "ganzt."
 
@@ -241,3 +370,6 @@ msgstr "{month} {year}"
 
 msgid "{weekday} {day} {month}"
 msgstr "{weekday} {day}. {month}"
+
+msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "Termin konnte nicht geladen werden. Prüfe WLAN, URL und HTTPS-Zertifikat."

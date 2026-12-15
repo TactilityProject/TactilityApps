@@ -4,7 +4,10 @@
 
 #include <AppLocalisation.h>
 #include "CalendarDate.h"
+#include "CalendarIcsEditor.h"
+#include "CalendarIcsWriter.h"
 #include "CalendarSync.h"
+#include "EventList.h"
 #include "MonthGrid.h"
 #include <lvgl.h>
 #include <lvgl_window_manager/window_manager.h>
@@ -19,6 +22,49 @@
 enum class CalendarPage {
     Agenda,
     Month,
+};
+
+// The date that the calendar of the event form picks.
+enum class CalendarDateTarget {
+    None,
+    Start,
+    Until
+};
+
+struct CalendarEventForm {
+    lv_obj_t* panel = nullptr;
+    // Takes the place of the panel while a date is picked.
+    lv_obj_t* picker = nullptr;
+    lv_obj_t* pickerTitle = nullptr;
+    MonthGrid pickerGrid {};
+    lv_obj_t* titleInput = nullptr;
+    lv_obj_t* dateRow = nullptr;
+    lv_obj_t* dateLabel = nullptr;
+    lv_obj_t* allDaySwitch = nullptr;
+    lv_obj_t* timeBox = nullptr;
+    // The value labels of the start hour, start minute, end hour and end minute.
+    lv_obj_t* timeValues[4] {};
+    lv_obj_t* repeatChips[5] {};
+    lv_obj_t* intervalRow = nullptr;
+    lv_obj_t* intervalBox = nullptr;
+    lv_obj_t* weekdayRow = nullptr;
+    lv_obj_t* weekdayChips[7] {};
+    lv_obj_t* endRow = nullptr;
+    lv_obj_t* endChips[3] {};
+    lv_obj_t* countRow = nullptr;
+    lv_obj_t* countBox = nullptr;
+    lv_obj_t* untilRow = nullptr;
+    lv_obj_t* untilLabel = nullptr;
+    lv_obj_t* status = nullptr;
+    lv_obj_t* saveButton = nullptr;
+    lv_obj_t* zoneLabel = nullptr;
+    lv_obj_t* spanLabel = nullptr;
+    lv_obj_t* scopeBox = nullptr;
+    lv_obj_t* scopeChips[2] {};
+    lv_obj_t* repeatBox = nullptr;
+    lv_obj_t* customChip = nullptr;
+    // Set while the widgets show the draft, so that their change events don't write it back.
+    bool loading = false;
 };
 
 struct CalendarContext {
@@ -78,6 +124,30 @@ struct CalendarContext {
     lv_obj_t* urlInput = nullptr;
     lv_obj_t* usernameInput = nullptr;
     lv_obj_t* passwordInput = nullptr;
+
+    lv_obj_t* addEventButton = nullptr;
+    CalendarEventForm eventForm {};
+    bool eventFormVisible = false;
+    bool eventUploading = false;
+    CalendarEventDraft eventDraft {};
+    CalendarDateTarget dateTarget = CalendarDateTarget::None;
+    // The month that the calendar of the event form shows.
+    int pickerYear = 0;
+    int pickerMonth = 0;
+    // Copied from eventDraft on Save, read by the app task under settingsMutex.
+    CalendarEventDraft pendingEvent {};
+    uint32_t pendingEventGeneration = 0;
+    // The event as it was loaded, to tell what the user changed.
+    CalendarEventDraft originalEvent {};
+    // One per row of the agenda.
+    tt::std::vector<CalendarEventRef> eventRefs;
+    bool eventLoading = false;
+    // The row that was tapped, under settingsMutex.
+    CalendarEventRef pickedEvent {};
+    // The object being edited. Only the app task uses it.
+    CalendarObject editObject {};
+    char editUid[256] {};
+    char editLocalId[20] {};
 };
 
 void calendarLoadSettings(CalendarContext* context);

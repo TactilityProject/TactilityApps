@@ -11,6 +11,9 @@ msgstr "；缓存未保存。"
 msgid "A calendar entry is too large to load."
 msgstr "日历条目过大，无法加载。"
 
+msgid "After"
+msgstr "按次数"
+
 msgid "Agenda incomplete"
 msgstr "日程不完整"
 
@@ -26,8 +29,20 @@ msgstr "日程已更新；完整刷新失败：%s%s"
 msgid "Agenda uses previous report"
 msgstr "日程沿用上次结果"
 
+msgid "All day"
+msgstr "全天"
+
+msgid "All events"
+msgstr "所有日程"
+
+msgid "An event with this ID already exists on the server."
+msgstr "服务器上已存在此 ID 的事件。"
+
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "应用存储不可用；无法保存设置。"
+
+msgid "Apply to"
+msgstr "应用于"
 
 msgid "Apr"
 msgstr "4月"
@@ -101,14 +116,44 @@ msgstr "无法读取设备时钟。"
 msgid "Could not start the Agenda coverage timer."
 msgstr "无法启动日程计时器。"
 
+msgid "Custom"
+msgstr "自定义"
+
+msgid "Daily"
+msgstr "每天"
+
 msgid "Dec"
 msgstr "12月"
 
 msgid "Downloaded %zu calendar events."
 msgstr "已下载 %zu 个日程。"
 
+msgid "Edit event"
+msgstr "编辑日程"
+
+msgid "End"
+msgstr "结束"
+
+msgid "Ends"
+msgstr "重复结束"
+
+msgid "Ends %d days after it starts"
+msgstr "开始后第 %d 天结束"
+
+msgid "Ends the day after it starts"
+msgstr "开始后次日结束"
+
+msgid "Enter a title for the event."
+msgstr "请输入事件标题。"
+
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "请在设置中输入有效的 HTTPS 日历网址。"
+
+msgid "Event not uploaded: calendar settings changed."
+msgstr "事件未上传：日历设置已更改。"
+
+msgid "Event title"
+msgstr "事件标题"
 
 msgid "Events are synced up to {date}."
 msgstr "日程已同步至{date}。"
@@ -134,6 +179,9 @@ msgstr "6月"
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "已载入 %zu 个缓存日程。同步以更新。"
 
+msgid "Loading event..."
+msgstr "正在加载日程..."
+
 msgid "Mar"
 msgstr "3月"
 
@@ -143,23 +191,47 @@ msgstr "5月"
 msgid "Mon"
 msgstr "一"
 
+msgid "Monthly"
+msgstr "每月"
+
+msgid "Never"
+msgstr "永不"
+
+msgid "New event"
+msgstr "新建事件"
+
 msgid "No events found in the next 30 days."
 msgstr "未来 30 天没有日程。"
 
 msgid "No events in the 30 days from this date."
 msgstr "自该日期起的30天内没有日程。"
 
+msgid "None"
+msgstr "无"
+
 msgid "Nov"
 msgstr "11月"
 
+msgid "Occurrences"
+msgstr "次数"
+
 msgid "Oct"
 msgstr "10月"
+
+msgid "On date"
+msgstr "按日期"
 
 msgid "Password"
 msgstr "密码"
 
 msgid "Ready to sync the full calendar."
 msgstr "可以同步完整日历。"
+
+msgid "Repeat"
+msgstr "重复"
+
+msgid "Repeat every"
+msgstr "重复间隔"
 
 msgid "Sat"
 msgstr "六"
@@ -176,6 +248,9 @@ msgstr "9月"
 msgid "Set the device clock before syncing."
 msgstr "同步前请设置设备时钟。"
 
+msgid "Set the device clock to save events."
+msgstr "请先设置设备时钟再保存日程。"
+
 msgid "Set the device clock to view the Agenda."
 msgstr "请设置设备时钟以查看日程。"
 
@@ -184,6 +259,9 @@ msgstr "部分缓存日程无法计算，可能需要同步。"
 
 msgid "Some recurring events could not be expanded."
 msgstr "部分重复日程无法展开。"
+
+msgid "Start"
+msgstr "开始"
 
 msgid "Sun"
 msgstr "日"
@@ -200,20 +278,59 @@ msgstr "同步后可查看其他日期。"
 msgid "Syncing CalDAV calendar..."
 msgstr "正在同步日历..."
 
+msgid "The calendar does not accept new events."
+msgstr "此日历不接受新事件。"
+
 msgid "The calendar has too many events for the memory of this device."
 msgstr "日程过多，超出本设备内存。"
+
+msgid "The end date must not be before the start."
+msgstr "结束日期不能早于开始日期。"
+
+msgid "The end must be after the start."
+msgstr "结束时间必须晚于开始时间。"
+
+msgid "The event changed on the server. Sync and try again."
+msgstr "服务器上的日程已更改。请同步后重试。"
+
+msgid "The event could not be saved."
+msgstr "无法保存事件。"
+
+msgid "The event was not found on the server. Sync and try again."
+msgstr "服务器上未找到该日程。请同步后重试。"
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "完整日历响应不完整或无效。"
 
+msgid "The server sent no version of the event, so it can't be changed safely."
+msgstr "服务器未发送日程版本，无法安全修改。"
+
 msgid "The upcoming-events response is incomplete or invalid."
 msgstr "近期日程响应不完整或无效。"
+
+msgid "This event"
+msgstr "此日程"
+
+msgid "This event can't be edited here."
+msgstr "无法在此编辑该日程。"
+
+msgid "This event is too large to edit."
+msgstr "该日程过大，无法编辑。"
 
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "此固件不含 HTTPS 证书包。"
 
+msgid "This series has changed occurrences. Move a single event instead."
+msgstr "此重复日程中有已修改的单次日程。请改为移动单个日程。"
+
 msgid "Thu"
 msgstr "四"
+
+msgid "Time zone: %s"
+msgstr "时区：%s"
+
+msgid "Title"
+msgstr "标题"
 
 msgid "Today, {date}"
 msgstr "今天，{date}"
@@ -224,6 +341,12 @@ msgstr "明天，{date}"
 msgid "Tue"
 msgstr "二"
 
+msgid "Upload failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "上传失败。请检查 Wi-Fi、URL 和 HTTPS 证书。"
+
+msgid "Uploading event..."
+msgstr "正在上传事件..."
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "请使用 CalDAV 日历集合网址。"
 
@@ -233,6 +356,12 @@ msgstr "用户名"
 msgid "Wed"
 msgstr "三"
 
+msgid "Weekly"
+msgstr "每周"
+
+msgid "Yearly"
+msgstr "每年"
+
 msgid "all day"
 msgstr "全天"
 
@@ -241,3 +370,6 @@ msgstr "{year}年{month}"
 
 msgid "{weekday} {day} {month}"
 msgstr "{month}{day}日 周{weekday}"
+
+msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "无法加载事件。请检查 Wi-Fi、URL 和 HTTPS 证书。"
