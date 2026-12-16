@@ -61,13 +61,12 @@ constexpr int MAX_SAVED_LOCATIONS = 8;
 
 struct AssetImage {
     std::string key;
-    uint8_t* bytes = nullptr;
-    size_t size = 0;
+    lv_draw_buf_t* buffer = nullptr;
     lv_image_dsc_t descriptor {};
 
     ~AssetImage() {
-        if (bytes != nullptr) {
-            memory_free(bytes);
+        if (buffer != nullptr) {
+            lv_draw_buf_destroy(buffer);
         }
     }
 };

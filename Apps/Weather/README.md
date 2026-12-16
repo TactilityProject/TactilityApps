@@ -10,7 +10,8 @@ Current conditions and a 7-day forecast for Tactility, using [Open-Meteo](https:
 - **Saved locations** - up to 8 places with quick switching from the toolbar; search places by name or use the device's location fix
 - **Offline cache** - the last forecast is shown immediately when the app opens; a refresh runs in the background
 - **Units** - Celsius/Fahrenheit (wind switches between km/h and mph) and a refresh interval of 5, 10 or 30 minutes
-- **Themes** - dedicated light, dark and monochrome icon sets
+- **Themes** - icons follow light, dark and monochrome appearances
+- **SVG icons** - 25 SVG files are rasterized at startup at the sizes the display needs and cached in memory (no per-resolution bitmaps)
 - **Grid navigation** - the pages, settings form and lists work with arrow keys on devices without a touchscreen
 - **Translations** - German, Spanish, French, Japanese, Korean, Simplified Chinese and Traditional Chinese
 
@@ -39,6 +40,10 @@ Settings and the cache live in:
 
 The cache stores the forecast for the selected coordinates; it is ignored when the selected location changes.
 
+## Assets
+
+Icons live in assets/weather/ and assets/temp/ as SVG. Edit those directly; the app rasterizes them at startup and applies the light/mono variants in memory.
+
 ## Requirements
 
 - Wi-Fi connectivity for updates (the cached forecast still works offline; the app shows a Retry dialog while Wi-Fi is off or disconnected and refreshes when it connects)
@@ -55,7 +60,7 @@ The cache stores the forecast for the selected coordinates; it is ignored when t
 | `WeatherNowForecast.cpp/.h` | Now and Forecast pages, hourly chart |
 | `WeatherDetailsView.cpp/.h` | Details page, sun/moon arc |
 | `WeatherSettingsView.cpp/.h` | Settings form, saved locations, search |
-| `WeatherAssets.cpp/.h` | Icon assets and layout sizing |
+| `WeatherAssets.cpp/.h` | SVG rasterization, icons and layout sizing |
 | `WeatherFormat.cpp/.h` | Temperature, wind, date and sun/moon text |
 | `WeatherStorage.cpp/.h` | Settings, saved locations, offline cache |
 | `WeatherClient.cpp/.h` | Open-Meteo forecast and geocoding client |
