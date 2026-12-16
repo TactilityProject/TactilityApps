@@ -192,19 +192,32 @@ void addGlyph(Context* context, lv_obj_t* parent, const char* name, int size) {
 }
 
 int roundValue(double value) {
+    if (!hasValue(value)) {
+        return 0;
+    }
     return static_cast<int>(value >= 0.0 ? value + 0.5 : value - 0.5);
 }
 
 int displayTemperature(Context* context, double celsius) {
+    if (!hasValue(celsius)) {
+        return 0;
+    }
     return roundValue(context->fahrenheit ? celsius * 9.0 / 5.0 + 32.0 : celsius);
 }
 
 void formatTemperature(Context* context, char* out, size_t size, double celsius) {
+    if (!hasValue(celsius)) {
+        std::snprintf(out, size, "--");
+        return;
+    }
     std::snprintf(out, size, "%d\u00b0", displayTemperature(context, celsius));
 }
 
 void setTemperatureImages(Context* context, double celsius) {
     lv_obj_clean(context->temperatureRow);
+    if (!hasValue(celsius)) {
+        return;
+    }
     int value = displayTemperature(context, celsius);
     const bool negative = value < 0;
     if (negative) {

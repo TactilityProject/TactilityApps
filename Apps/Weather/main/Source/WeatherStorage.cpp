@@ -85,16 +85,28 @@ void saveSettings(Context* context) {
     if (preferences == nullptr) {
         return;
     }
-    preferences_put_string(preferences, "unit", context->fahrenheit ? "F" : "C");
-    preferences_put_int32(preferences, "refresh", context->refreshMinutes);
-    preferences_put_string(preferences, "name", context->locationName.c_str());
+    bool fahrenheit = false;
+    int refreshMinutes = 10;
+    char name[96] = {};
+    double latitude = 0.0;
+    double longitude = 0.0;
+    lvgl_lock();
+    fahrenheit = context->fahrenheit;
+    refreshMinutes = context->refreshMinutes;
+    std::snprintf(name, sizeof(name), "%s", context->locationName.c_str());
+    latitude = context->latitude;
+    longitude = context->longitude;
+    context->settingsDirty.store(false);
+    lvgl_unlock();
+    preferences_put_string(preferences, "unit", fahrenheit ? "F" : "C");
+    preferences_put_int32(preferences, "refresh", refreshMinutes);
+    preferences_put_string(preferences, "name", name);
     char coordinate[32];
-    std::snprintf(coordinate, sizeof(coordinate), "%.6f", context->latitude);
+    std::snprintf(coordinate, sizeof(coordinate), "%.6f", latitude);
     preferences_put_string(preferences, "latitude", coordinate);
-    std::snprintf(coordinate, sizeof(coordinate), "%.6f", context->longitude);
+    std::snprintf(coordinate, sizeof(coordinate), "%.6f", longitude);
     preferences_put_string(preferences, "longitude", coordinate);
     preferences_close(preferences);
-    context->settingsDirty.store(false);
 }
 
 /* Saved locations ------------------------------------------------------------------------- */
@@ -112,12 +124,24 @@ void saveSavedLocations(Context* context) {
     if (preferences == nullptr) {
         return;
     }
-    preferences_put_int32(preferences, "locations.count", context->savedCount);
-    preferences_put_int32(preferences, "locations.selected", context->selectedLocation);
+
+    SavedLocation locations[MAX_SAVED_LOCATIONS];
+    int savedCount = 0;
+    int selectedLocation = 0;
+    lvgl_lock();
+    savedCount = context->savedCount;
+    selectedLocation = context->selectedLocation;
+    for (int index = 0; index < savedCount; index++) {
+        locations[index] = context->savedLocations[index];
+    }
+    lvgl_unlock();
+
+    preferences_put_int32(preferences, "locations.count", savedCount);
+    preferences_put_int32(preferences, "locations.selected", selectedLocation);
     char key[48];
     char value[32];
-    for (int index = 0; index < context->savedCount; index++) {
-        const SavedLocation& location = context->savedLocations[index];
+    for (int index = 0; index < savedCount; index++) {
+        const SavedLocation& location = locations[index];
         std::snprintf(key, sizeof(key), "location.%d.name", index);
         preferences_put_string(preferences, key, location.name);
         std::snprintf(key, sizeof(key), "location.%d.latitude", index);
@@ -188,7 +212,7 @@ void loadSavedLocations(Context* context) {
         }
         if (selectedSlot >= 0) {
             context->selectedLocation = selectedSlot;
-        } else {
+        } else if (context->savedCount > 0) {
             context->selectedLocation = std::clamp<int>(selected, 0, context->savedCount - 1);
         }
     }
@@ -203,7 +227,6 @@ void loadSavedLocations(Context* context) {
         context->selectedLocation = 0;
         saveSavedLocations(context);
     } else {
-        context->selectedLocation = std::clamp<int>(selected, 0, context->savedCount - 1);
         setLocationFromSaved(context);
     }
 }
@@ -218,12 +241,12 @@ int addOrSelectSavedLocation(Context* context, const char* name, double latitude
         }
     }
     if (index < 0) {
-        if (context->savedCount < MAX_SAVED_LOCATIONS) {
-            index = context->savedCount++;
-        } else {
-            index = context->selectedLocation;
+        if (context->savedCount >= MAX_SAVED_LOCATIONS) {
+            return -1;
         }
+        index = context->savedCount++;
     }
+    const bool coordinatesChanged = !sameLocation(context->latitude, context->longitude, latitude, longitude);
     SavedLocation& location = context->savedLocations[index];
     std::snprintf(location.name, sizeof(location.name), "%s", name);
     location.latitude = latitude;
@@ -232,13 +255,17 @@ int addOrSelectSavedLocation(Context* context, const char* name, double latitude
     context->locationName = name;
     context->latitude = latitude;
     context->longitude = longitude;
+    if (coordinatesChanged) {
+        context->hasData = false;
+        context->error.clear();
+    }
     return index;
 }
 
 /* Offline cache ---------------------------------------------------------------------------- */
 
 constexpr uint32_t CACHE_MAGIC = 0x57545231; // "WTR1"
-constexpr uint16_t CACHE_VERSION = 2;
+constexpr uint16_t CACHE_VERSION = 3;
 
 struct CacheBlob {
     uint32_t magic;
@@ -284,8 +311,7 @@ bool loadCache(Context* context) {
         return false;
     }
     if (blob.weather.fetchedAt == 0 ||
-        std::fabs(blob.weather.latitude - context->latitude) > 0.01 ||
-        std::fabs(blob.weather.longitude - context->longitude) > 0.01) {
+        !sameLocation(blob.weather.latitude, blob.weather.longitude, context->latitude, context->longitude)) {
         return false;
     }
     context->data = blob.weather;

@@ -349,3 +349,6 @@ msgstr "OK"
 
 msgid "Wi-Fi"
 msgstr "WLAN"
+
+msgid "Saved locations are full. Delete one first."
+msgstr "Gespeicherte Orte sind voll. Lösche zuerst einen."

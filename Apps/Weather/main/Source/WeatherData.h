@@ -59,6 +59,7 @@ struct WeatherData {
     int hourlyCount = 0;
     double latitude = 0.0;
     double longitude = 0.0;
+    int utcOffsetSeconds = 0;
     time_t fetchedAt = 0;
 };
 

@@ -349,3 +349,6 @@ msgstr "確定"
 
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+msgid "Saved locations are full. Delete one first."
+msgstr "已儲存的地點已滿。請先刪除一個。"

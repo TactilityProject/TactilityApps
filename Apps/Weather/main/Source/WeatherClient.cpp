@@ -377,6 +377,8 @@ bool WeatherClient::fetch(double latitude, double longitude, WeatherData& out, s
                 ok = parseDaily(&reader, result);
             } else if (json_key_equals(key, keyLength, "hourly")) {
                 ok = parseHourly(&reader, result);
+            } else if (json_key_equals(key, keyLength, "utc_offset_seconds")) {
+                ok = readInt(&reader, &result.utcOffsetSeconds);
             } else {
                 ok = json_reader_skip(&reader);
             }

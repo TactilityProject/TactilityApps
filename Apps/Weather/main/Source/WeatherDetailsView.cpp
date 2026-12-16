@@ -7,10 +7,38 @@
 /* Details ---------------------------------------------------------------------------------- */
 
 constexpr int SUN_POINTS = 19;
-constexpr int SUN_WIDTH = 260;
 constexpr int SUN_HEIGHT = 90;
 constexpr int SUN_BASE_Y = 75;
 constexpr int SUN_RADIUS_Y = 60;
+constexpr int SUN_ICON_SIZE = 20;
+
+void updateSunGeometry(Context* context) {
+    if (context->sunCard == nullptr || context->sunContainer == nullptr || context->sunLine == nullptr) {
+        return;
+    }
+    lv_obj_update_layout(context->sunCard);
+    int width = lv_obj_get_content_width(context->sunCard);
+    if (width <= 0) {
+        lv_display_t* display = lv_obj_get_display(context->sunCard);
+        if (display == nullptr) {
+            return;
+        }
+        width = lv_display_get_horizontal_resolution(display) - 4 * layoutPadding(context);
+    }
+    if (width <= 0 || width == context->sunWidth) {
+        return;
+    }
+    context->sunWidth = width;
+    lv_obj_set_size(context->sunContainer, width, SUN_HEIGHT);
+    lv_obj_set_size(context->sunLine, width, SUN_HEIGHT);
+    lv_obj_set_pos(context->sunLine, 0, 0);
+    for (int index = 0; index < SUN_POINTS; index++) {
+        const double fraction = static_cast<double>(index) / (SUN_POINTS - 1);
+        context->sunPoints[index].x = fraction * width;
+        context->sunPoints[index].y = SUN_BASE_Y - std::sin(3.141592653589793 * fraction) * SUN_RADIUS_Y;
+    }
+    lv_line_set_points(context->sunLine, context->sunPoints, SUN_POINTS);
+}
 
 void addValueRow(Context* context, lv_obj_t* parent, const char* caption, lv_obj_t** rowOut, lv_obj_t** valueOut) {
     lv_obj_t* row = createRow(parent, true);
@@ -77,25 +105,20 @@ void createDetailsTile(Context* context, lv_obj_t* parent) {
     lv_obj_set_flex_align(sunRow, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     context->sunContainer = lv_obj_create(sunRow);
     lv_obj_remove_style_all(context->sunContainer);
-    lv_obj_set_size(context->sunContainer, SUN_WIDTH, SUN_HEIGHT);
+    lv_obj_set_height(context->sunContainer, SUN_HEIGHT);
 
     context->sunLine = lv_line_create(context->sunContainer);
-    lv_obj_set_size(context->sunLine, SUN_WIDTH, SUN_HEIGHT);
+    lv_obj_set_height(context->sunLine, SUN_HEIGHT);
     lv_obj_set_pos(context->sunLine, 0, 0);
     lv_obj_set_style_line_width(context->sunLine, 2, 0);
     lv_obj_set_style_line_color(context->sunLine, context->primary, 0);
-    for (int index = 0; index < SUN_POINTS; index++) {
-        const double fraction = static_cast<double>(index) / (SUN_POINTS - 1);
-        context->sunPoints[index].x = fraction * SUN_WIDTH;
-        context->sunPoints[index].y = SUN_BASE_Y - std::sin(3.141592653589793 * fraction) * SUN_RADIUS_Y;
-    }
-    lv_line_set_points(context->sunLine, context->sunPoints, SUN_POINTS);
 
     context->sunIcon = lv_image_create(context->sunContainer);
-    const lv_image_dsc_t* sunAsset = loadIcon(context, "sun", 20);
+    const lv_image_dsc_t* sunAsset = loadIcon(context, "sun", SUN_ICON_SIZE);
     if (sunAsset != nullptr) {
         lv_image_set_src(context->sunIcon, sunAsset);
     }
+    updateSunGeometry(context);
 
     lv_obj_t* sunTimes = createRow(context->sunCard, true);
     context->sunriseLabel = createLabel(sunTimes, "", FONT_SIZE_SMALL);
@@ -124,6 +147,8 @@ void applyDetails(Context* context) {
     if (context->detailsTile == nullptr) {
         return;
     }
+
+    updateSunGeometry(context);
 
     if (!context->hasData) {
         for (auto* row : context->detailRows) {
@@ -207,8 +232,8 @@ void applyDetails(Context* context) {
     time_t sunrise = 0;
     time_t sunset = 0;
     const bool hasSun = data.dayCount > 0 &&
-        parseIsoLocal(data.days[0].sunrise, &sunrise) &&
-        parseIsoLocal(data.days[0].sunset, &sunset) &&
+        parseIsoLocal(data.days[0].sunrise, data.utcOffsetSeconds, &sunrise) &&
+        parseIsoLocal(data.days[0].sunset, data.utcOffsetSeconds, &sunset) &&
         sunset > sunrise;
 
     // Only the solar parts hide without sun times; the moon row stays.
@@ -223,22 +248,20 @@ void applyDetails(Context* context) {
         fraction = std::clamp(fraction, 0.0, 1.0);
         const bool daytime = now >= sunrise && now <= sunset;
 
-        const int center = 10 + static_cast<int>(fraction * (SUN_WIDTH - 20));
+        const int iconHalf = SUN_ICON_SIZE / 2;
+        const int travel = std::max(0, context->sunWidth - SUN_ICON_SIZE);
+        const int center = iconHalf + static_cast<int>(fraction * travel);
         const int y = SUN_BASE_Y - static_cast<int>(std::sin(3.141592653589793 * fraction) * SUN_RADIUS_Y);
-        lv_obj_set_pos(context->sunIcon, center - 10, y - 10);
-        const lv_image_dsc_t* phaseAsset = loadIcon(context, daytime ? "sun" : "moon", 20);
+        lv_obj_set_pos(context->sunIcon, center - iconHalf, y - iconHalf);
+        const lv_image_dsc_t* phaseAsset = loadIcon(context, daytime ? "sun" : "moon", SUN_ICON_SIZE);
         if (phaseAsset != nullptr) {
             lv_image_set_src(context->sunIcon, phaseAsset);
         }
 
-        struct tm rise {};
-        struct tm set {};
-        localtime_r(&sunrise, &rise);
-        localtime_r(&sunset, &set);
         char riseText[16];
         char setText[16];
-        strftime(riseText, sizeof(riseText), "%H:%M", &rise);
-        strftime(setText, sizeof(setText), "%H:%M", &set);
+        formatLocationTime(sunrise, data.utcOffsetSeconds, riseText, sizeof(riseText));
+        formatLocationTime(sunset, data.utcOffsetSeconds, setText, sizeof(setText));
         std::snprintf(text, sizeof(text), tr("Sunrise %s"), riseText);
         lv_label_set_text(context->sunriseLabel, text);
         std::snprintf(text, sizeof(text), tr("Sunset %s"), setText);
@@ -259,12 +282,8 @@ void applyDetails(Context* context) {
         char goldenEnd[16];
         const time_t goldenRiseEnd = std::min(sunrise + 3600, sunset);
         const time_t goldenSetStart = std::max(sunset - 3600, sunrise);
-        struct tm goldenRiseTm {};
-        struct tm goldenSetTm {};
-        localtime_r(&goldenRiseEnd, &goldenRiseTm);
-        localtime_r(&goldenSetStart, &goldenSetTm);
-        strftime(goldenStart, sizeof(goldenStart), "%H:%M", &goldenRiseTm);
-        strftime(goldenEnd, sizeof(goldenEnd), "%H:%M", &goldenSetTm);
+        formatLocationTime(goldenRiseEnd, data.utcOffsetSeconds, goldenStart, sizeof(goldenStart));
+        formatLocationTime(goldenSetStart, data.utcOffsetSeconds, goldenEnd, sizeof(goldenEnd));
         std::snprintf(text, sizeof(text), tr("Golden hour %s-%s, %s-%s"), riseText, goldenStart, goldenEnd, setText);
         lv_label_set_text(context->goldenLabel, text);
     }

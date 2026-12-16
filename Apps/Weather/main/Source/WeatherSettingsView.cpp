@@ -54,26 +54,59 @@ void toggleSettings(Context* context) {
 
 
 
-void applySearchAsync(void* argument) {
-    auto* context = static_cast<Context*>(argument);
-    if (context->root == nullptr) {
-        return;
-    }
+void applySettingsOutcome(Context* context, const SettingsOutcome& outcome) {
     lv_obj_remove_state(context->searchButton, LV_STATE_DISABLED);
-    if (context->searchFound) {
-        lv_textarea_set_text(context->nameField, context->searchName.c_str());
+    if (outcome.found) {
+        lv_textarea_set_text(context->nameField, outcome.name.c_str());
         char coordinate[32];
-        std::snprintf(coordinate, sizeof(coordinate), "%.4f", context->searchLatitude);
+        std::snprintf(coordinate, sizeof(coordinate), "%.4f", outcome.latitude);
         lv_textarea_set_text(context->latitudeField, coordinate);
-        std::snprintf(coordinate, sizeof(coordinate), "%.4f", context->searchLongitude);
+        std::snprintf(coordinate, sizeof(coordinate), "%.4f", outcome.longitude);
         lv_textarea_set_text(context->longitudeField, coordinate);
-        std::snprintf(coordinate, sizeof(coordinate), tr("Found %s"), context->searchName.c_str());
+        std::snprintf(coordinate, sizeof(coordinate), tr("Found %s"), outcome.name.c_str());
         lv_label_set_text(context->settingsStatus, coordinate);
         lv_obj_set_style_text_color(context->settingsStatus, context->primary, 0);
     } else {
-        lv_label_set_text(context->settingsStatus, context->searchError.c_str());
+        lv_label_set_text(context->settingsStatus, outcome.error.c_str());
         lv_obj_set_style_text_color(context->settingsStatus, context->errorColor, 0);
     }
+}
+
+void applySearchAsync(void* argument) {
+    auto* context = static_cast<Context*>(argument);
+    lvgl_lock();
+    const SettingsOutcome outcome = context->searchOutcome;
+    if (context->root == nullptr) {
+        context->searching.store(false, std::memory_order_release);
+        context->locationReady = false;
+        context->locationQueued = false;
+        context->locationPending = false;
+        lvgl_unlock();
+        return;
+    }
+    applySettingsOutcome(context, outcome);
+    context->searching.store(false, std::memory_order_release);
+    const bool applyLocation = context->locationReady && !context->locationQueued;
+    if (applyLocation) {
+        context->locationQueued = true;
+    }
+    lvgl_unlock();
+    if (applyLocation) {
+        queueUi(applyLocationAsync, context);
+    }
+}
+
+void applyLocationAsync(void* argument) {
+    auto* context = static_cast<Context*>(argument);
+    lvgl_lock();
+    const SettingsOutcome outcome = context->locationOutcome;
+    context->locationQueued = false;
+    context->locationReady = false;
+    context->locationPending = false;
+    if (context->root != nullptr) {
+        applySettingsOutcome(context, outcome);
+    }
+    lvgl_unlock();
 }
 
 /* Callbacks -------------------------------------------------------------------------------- */
@@ -187,12 +220,17 @@ void onApplyClicked(lv_event_t* event) {
         return;
     }
     const char* name = lv_textarea_get_text(context->nameField);
-    addOrSelectSavedLocation(
+    const int index = addOrSelectSavedLocation(
         context,
         (name != nullptr && name[0] != '\0') ? name : DEFAULT_NAME,
         latitude,
         longitude
     );
+    if (index < 0) {
+        lv_label_set_text(context->settingsStatus, tr("Saved locations are full. Delete one first."));
+        lv_obj_set_style_text_color(context->settingsStatus, context->errorColor, 0);
+        return;
+    }
     context->settingsDirty.store(true);
     task_event_group_signal(&context->events, context->settingsBit);
 
@@ -292,7 +330,7 @@ void onUseLocationClicked(lv_event_t* event) {
         lv_obj_set_style_text_color(context->settingsStatus, context->errorColor, 0);
         return;
     }
-    if (context->locationSubscribed) {
+    if (context->locationPending || context->locationSubscribed) {
         lv_label_set_text(context->settingsStatus, tr("Waiting for a location fix..."));
         lv_obj_set_style_text_color(context->settingsStatus, context->textColor, 0);
         return;
@@ -306,6 +344,14 @@ void onUseLocationClicked(lv_event_t* event) {
     }
     context->locationBit = context->locationSubscription.bit;
     context->locationSubscribed = true;
+    context->locationPending = true;
+    context->locationReady = false;
+    context->locationQueued = false;
+    // The service may already have a current fix (or may report one before the
+    // bit is stored above). Signal the bit ourselves and wake the app loop,
+    // whose wait mask predates this newly claimed bit.
+    task_event_group_signal(&context->events, context->locationSubscription.bit);
+    task_event_group_signal(&context->events, context->wakeBit);
     lv_label_set_text(context->settingsStatus, tr("Waiting for a location fix..."));
     lv_obj_set_style_text_color(context->settingsStatus, context->textColor, 0);
 }

@@ -21,6 +21,18 @@ void applyData(Context* context) {
         for (auto* value : context->metricValues) {
             lv_label_set_text(value, "--");
         }
+        lv_obj_clean(context->temperatureRow);
+        lv_obj_set_hidden(context->heroIcon, true);
+        for (int index = 0; index < FORECAST_DAYS; index++) {
+            DayRow& row = context->dayRows[index];
+            lv_obj_set_hidden(row.card, true);
+            lv_label_set_text(row.day, "");
+            lv_label_set_text(row.condition, "");
+            lv_obj_set_hidden(row.icon, true);
+            lv_label_set_text(row.high, "");
+            lv_label_set_text(row.low, "");
+        }
+        lv_obj_set_hidden(context->chartCard, true);
         lv_label_set_text(context->updatedLabel, context->error.empty() ? tr("Updating...") : context->error.c_str());
         lv_obj_set_style_text_color(context->updatedLabel, context->error.empty() ? context->secondary : context->errorColor, 0);
         applyDetails(context);
@@ -35,22 +47,36 @@ void applyData(Context* context) {
     lv_label_set_text(context->conditionLabel, weatherConditionText(data.current.code));
     setWeatherIcon(context, context->heroIcon, weatherIconName(data.current.code, data.current.isDay), heroIconSize(context));
 
-    std::snprintf(text, sizeof(text), tr("Feels like %d\u00b0"), displayTemperature(context, data.current.apparent));
-    lv_label_set_text(context->feelsLabel, text);
+    if (hasValue(data.current.apparent)) {
+        std::snprintf(text, sizeof(text), tr("Feels like %d\u00b0"), displayTemperature(context, data.current.apparent));
+        lv_label_set_text(context->feelsLabel, text);
+    } else {
+        lv_label_set_text(context->feelsLabel, "--");
+    }
 
-    if (data.dayCount > 0) {
+    if (data.dayCount > 0 && hasValue(data.days[0].max)) {
         std::snprintf(text, sizeof(text), tr("High %d\u00b0"), displayTemperature(context, data.days[0].max));
         lv_label_set_text(context->highLabel, text);
+    } else {
+        lv_label_set_text(context->highLabel, "--");
+    }
+    if (data.dayCount > 0 && hasValue(data.days[0].min)) {
         std::snprintf(text, sizeof(text), tr("Low %d\u00b0"), displayTemperature(context, data.days[0].min));
         lv_label_set_text(context->lowLabel, text);
+    } else {
+        lv_label_set_text(context->lowLabel, "--");
     }
 
     std::snprintf(text, sizeof(text), "%d%%", data.current.humidity);
     lv_label_set_text(context->metricValues[0], text);
     formatWind(context, data.current.wind, text, sizeof(text));
     lv_label_set_text(context->metricValues[1], text);
-    std::snprintf(text, sizeof(text), "%.1f mm", data.current.precipitation);
-    lv_label_set_text(context->metricValues[2], text);
+    if (hasValue(data.current.precipitation)) {
+        std::snprintf(text, sizeof(text), "%.1f mm", data.current.precipitation);
+        lv_label_set_text(context->metricValues[2], text);
+    } else {
+        lv_label_set_text(context->metricValues[2], "--");
+    }
 
     struct tm timestamp {};
     localtime_r(&data.fetchedAt, &timestamp);
@@ -74,9 +100,9 @@ void applyData(Context* context) {
         lv_label_set_text(row.day, weekday);
         lv_label_set_text(row.condition, weatherConditionText(data.days[index].code));
         setWeatherIcon(context, row.icon, weatherIconName(data.days[index].code, true), forecastIconSize(context));
-        std::snprintf(text, sizeof(text), "%d\u00b0", displayTemperature(context, data.days[index].max));
+        formatTemperature(context, text, sizeof(text), data.days[index].max);
         lv_label_set_text(row.high, text);
-        std::snprintf(text, sizeof(text), "%d\u00b0", displayTemperature(context, data.days[index].min));
+        formatTemperature(context, text, sizeof(text), data.days[index].min);
         lv_label_set_text(row.low, text);
     }
 
@@ -100,6 +126,9 @@ void applyData(Context* context) {
         double maximum = 0.0;
         const int end = std::min(data.hourlyCount, start + chartPoints(context));
         for (int index = start; index < end; index++) {
+            if (!hasValue(data.hourly[index].temperature)) {
+                continue;
+            }
             const double converted = context->fahrenheit ? data.hourly[index].temperature * 9.0 / 5.0 + 32.0 : data.hourly[index].temperature;
             values[count] = roundValueLocal(converted);
             if (count == 0) {
@@ -128,8 +157,9 @@ void applyData(Context* context) {
             lv_label_set_text(context->chartTitle, text);
             char lowText[16];
             char highText[16];
-            formatTemperature(context, lowText, sizeof(lowText), minimum);
-            formatTemperature(context, highText, sizeof(highText), maximum);
+            // minimum/maximum are already in the selected unit.
+            std::snprintf(lowText, sizeof(lowText), "%d\u00b0", roundValueLocal(minimum));
+            std::snprintf(highText, sizeof(highText), "%d\u00b0", roundValueLocal(maximum));
             std::snprintf(text, sizeof(text), tr("Low %s   High %s"), lowText, highText);
             lv_label_set_text(context->chartRange, text);
         }

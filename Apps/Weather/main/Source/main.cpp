@@ -32,20 +32,12 @@ void setIdleAsync(void* argument) {
     setBusy(static_cast<Context*>(argument), false);
 }
 
-/** lv_async_call() touches LVGL's timer list, so it needs the lock off the LVGL task */
-void queueUi(lv_async_cb_t callback, void* argument) {
-    lvgl_lock();
-    lv_async_call(callback, argument);
-    lvgl_unlock();
-}
-
 int32_t fetchThread(void* argument) {
     auto* context = static_cast<Context*>(argument);
     WeatherClient client;
     WeatherData data;
     std::string error;
     if (client.fetch(context->requestLatitude, context->requestLongitude, data, error)) {
-        saveCache(data);
         context->pendingData = std::move(data);
         context->pendingError.clear();
         context->pendingOk = true;
@@ -65,16 +57,16 @@ int32_t searchThread(void* argument) {
     GeoLocation location;
     std::string error;
     if (client.geocode(context->searchQuery.c_str(), location, error)) {
-        context->searchName = std::move(location.name);
-        context->searchLatitude = location.latitude;
-        context->searchLongitude = location.longitude;
-        context->searchFound = true;
-        context->searchError.clear();
+        context->searchOutcome.name = std::move(location.name);
+        context->searchOutcome.latitude = location.latitude;
+        context->searchOutcome.longitude = location.longitude;
+        context->searchOutcome.found = true;
+        context->searchOutcome.error.clear();
     } else {
-        context->searchFound = false;
-        context->searchError = std::move(error);
+        context->searchOutcome.found = false;
+        context->searchOutcome.error = std::move(error);
     }
-    context->searching.store(false, std::memory_order_release);
+    // searching stays set until applySearchAsync() has read this complete result.
     task_event_group_signal(&context->events, context->searchResultBit);
     return 0;
 }
@@ -179,9 +171,9 @@ void startSearch(Context* context) {
     }
     startThread(context, context->searchThread, "weather_search", searchThread);
     if (context->searchThread == nullptr) {
-        context->searching.store(false);
-        context->searchFound = false;
-        context->searchError = tr("Could not start the search");
+        // Keep searching set until applySearchAsync() has consumed this failure.
+        context->searchOutcome.found = false;
+        context->searchOutcome.error = tr("Could not start the search");
         task_event_group_signal(&context->events, context->searchResultBit);
     }
 }
@@ -219,6 +211,7 @@ extern "C" int main(int argc, char* argv[]) {
     check(task_event_group_claim_bit(&context.events, &context.searchRequestBit) == ERROR_NONE);
     check(task_event_group_claim_bit(&context.events, &context.searchResultBit) == ERROR_NONE);
     check(task_event_group_claim_bit(&context.events, &context.selectLocationBit) == ERROR_NONE);
+    check(task_event_group_claim_bit(&context.events, &context.wakeBit) == ERROR_NONE);
 
     Device* wifiDevice = nullptr;
     if (device_get_first_by_type(&WIFI_TYPE, &wifiDevice) == ERROR_NONE) {
@@ -256,16 +249,22 @@ extern "C" int main(int argc, char* argv[]) {
         task_event_group_wait_any(&context.events, &flags, portMAX_DELAY);
 
         if ((flags & context.fetchBit) != 0) {
-            const double latitudeDelta = std::fabs(context.requestLatitude - context.latitude);
-            const double longitudeDelta = std::fabs(context.requestLongitude - context.longitude);
-            const bool sameLocation = latitudeDelta < 0.001 && longitudeDelta < 0.001;
-            if (context.pendingOk && sameLocation) {
+            lvgl_lock();
+            const bool currentLocation = sameLocation(
+                context.requestLatitude,
+                context.requestLongitude,
+                context.latitude,
+                context.longitude
+            );
+            if (context.pendingOk && currentLocation) {
                 context.data = std::move(context.pendingData);
                 context.hasData = true;
                 context.error.clear();
-            } else if (sameLocation) {
+                saveCache(context.data);
+            } else if (currentLocation) {
                 context.error = context.pendingError;
             }
+            lvgl_unlock();
             // A result for another location is discarded, not shown as an error.
             context.pendingOk = false;
             context.fetching.store(false, std::memory_order_release);
@@ -299,17 +298,23 @@ extern "C" int main(int argc, char* argv[]) {
         }
 
         if ((flags & context.selectLocationBit) != 0) {
+            bool selected = false;
+            lvgl_lock();
             if (context.pendingLocationIndex >= 0 && context.pendingLocationIndex < context.savedCount) {
                 context.selectedLocation = context.pendingLocationIndex;
                 setLocationFromSaved(&context);
-                context.settingsDirty.store(true);
-                task_event_group_signal(&context.events, context.settingsBit);
                 context.hasData = false;
                 context.error.clear();
+                context.settingsDirty.store(true);
+                selected = true;
+            }
+            context.pendingLocationIndex = -1;
+            lvgl_unlock();
+            if (selected) {
+                task_event_group_signal(&context.events, context.settingsBit);
                 task_event_group_signal(&context.events, context.refreshBit);
                 queueUi(applyDataAsync, &context);
             }
-            context.pendingLocationIndex = -1;
         }
 
         if (context.wifiBit != 0 && (flags & context.wifiBit) != 0) {
@@ -335,15 +340,31 @@ extern "C" int main(int argc, char* argv[]) {
         if (context.locationBit != 0 && (flags & context.locationBit) != 0) {
             Location location {};
             if (location_get(&location) == ERROR_NONE) {
-                context.searchName = tr("My location");
-                context.searchLatitude = location.latitude;
-                context.searchLongitude = location.longitude;
-                context.searchFound = true;
-                context.searchError.clear();
-                queueUi(applySearchAsync, &context);
-                location_unsubscribe(&context.locationSubscription);
-                context.locationBit = 0;
-                context.locationSubscribed = false;
+                const bool valid = std::isfinite(location.latitude) && std::isfinite(location.longitude) &&
+                    location.latitude >= -90.0 && location.latitude <= 90.0 &&
+                    location.longitude >= -180.0 && location.longitude <= 180.0;
+                if (valid) {
+                    bool queueLocation = false;
+                    lvgl_lock();
+                    context.locationOutcome.found = true;
+                    context.locationOutcome.name = tr("My location");
+                    context.locationOutcome.latitude = location.latitude;
+                    context.locationOutcome.longitude = location.longitude;
+                    context.locationOutcome.error.clear();
+                    context.locationReady = true;
+                    location_unsubscribe(&context.locationSubscription);
+                    context.locationSubscription = {};
+                    context.locationBit = 0;
+                    context.locationSubscribed = false;
+                    queueLocation = !context.searching.load(std::memory_order_acquire);
+                    if (queueLocation) {
+                        context.locationQueued = true;
+                    }
+                    lvgl_unlock();
+                    if (queueLocation) {
+                        queueUi(applyLocationAsync, &context);
+                    }
+                }
             }
         }
 
@@ -396,6 +417,7 @@ extern "C" int main(int argc, char* argv[]) {
     task_event_group_release_bit(&context.events, context.searchRequestBit);
     task_event_group_release_bit(&context.events, context.searchResultBit);
     task_event_group_release_bit(&context.events, context.selectLocationBit);
+    task_event_group_release_bit(&context.events, context.wakeBit);
     task_event_group_destruct(&context.events);
     return 0;
 }

@@ -3,9 +3,10 @@
 
 #include "WeatherContext.h"
 
-/* Settings, saved locations and the search result */
+/* Settings, saved locations and the settings result */
 void createSettingsView(Context* context, lv_obj_t* parent);
 void toggleSettings(Context* context);
 void rebuildSavedList(Context* context);
 void applySearchAsync(void* argument);
+void applyLocationAsync(void* argument);
 void onCityClicked(lv_event_t* event);

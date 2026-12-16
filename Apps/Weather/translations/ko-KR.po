@@ -349,3 +349,6 @@ msgstr "확인"
 
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
+
+msgid "Saved locations are full. Delete one first."
+msgstr "저장된 위치가 가득 찼습니다. 먼저 하나를 삭제하세요."

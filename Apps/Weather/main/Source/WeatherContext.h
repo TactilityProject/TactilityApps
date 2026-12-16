@@ -96,6 +96,14 @@ struct LocationChoice {
     int index = 0;
 };
 
+struct SettingsOutcome {
+    bool found = false;
+    double latitude = 0.0;
+    double longitude = 0.0;
+    std::string name;
+    std::string error;
+};
+
 struct Context {
     AppInstanceId appInstanceId = 0;
     TaskEventGroup events {};
@@ -105,6 +113,7 @@ struct Context {
     uint32_t searchRequestBit = 0;
     uint32_t searchResultBit = 0;
     uint32_t selectLocationBit = 0;
+    uint32_t wakeBit = 0;
 
     Thread* thread = nullptr;
     Thread* searchThread = nullptr;
@@ -124,11 +133,11 @@ struct Context {
     bool hasData = false;
 
     std::string searchQuery;
-    std::string searchName;
-    std::string searchError;
-    double searchLatitude = 0.0;
-    double searchLongitude = 0.0;
-    bool searchFound = false;
+    SettingsOutcome searchOutcome;
+    SettingsOutcome locationOutcome;
+    bool locationReady = false;
+    bool locationQueued = false;
+    bool locationPending = false;
 
     std::string locationName = DEFAULT_NAME;
     double latitude = DEFAULT_LATITUDE;
@@ -194,6 +203,7 @@ struct Context {
     lv_obj_t* sunContainer = nullptr;
     lv_obj_t* sunLine = nullptr;
     lv_point_precise_t sunPoints[19] = {};
+    int sunWidth = 0;
     lv_obj_t* sunIcon = nullptr;
     lv_obj_t* sunriseLabel = nullptr;
     lv_obj_t* sunsetLabel = nullptr;
