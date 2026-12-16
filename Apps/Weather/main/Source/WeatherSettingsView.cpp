@@ -91,8 +91,12 @@ void applySearchAsync(void* argument) {
         context->locationQueued = true;
     }
     lvgl_unlock();
-    if (applyLocation) {
-        queueUi(applyLocationAsync, context);
+    if (applyLocation && queueUi(applyLocationAsync, context) != LV_RESULT_OK) {
+        lvgl_lock();
+        context->locationQueued = false;
+        context->locationPending = false;
+        context->locationReady = false;
+        lvgl_unlock();
     }
 }
 
@@ -231,6 +235,7 @@ void onApplyClicked(lv_event_t* event) {
         lv_obj_set_style_text_color(context->settingsStatus, context->errorColor, 0);
         return;
     }
+    applyData(context);
     context->settingsDirty.store(true);
     task_event_group_signal(&context->events, context->settingsBit);
 
@@ -284,6 +289,7 @@ void onSavedLocationClicked(lv_event_t* event) {
     setLocationFromSaved(context);
     context->hasData = false;
     context->error.clear();
+    applyData(context);
     context->settingsDirty.store(true);
     task_event_group_signal(&context->events, context->settingsBit);
     task_event_group_signal(&context->events, context->refreshBit);
@@ -316,6 +322,7 @@ void onDeleteLocationClicked(lv_event_t* event) {
         setLocationFromSaved(context);
         context->hasData = false;
         context->error.clear();
+        applyData(context);
         task_event_group_signal(&context->events, context->refreshBit);
     }
     context->settingsDirty.store(true);

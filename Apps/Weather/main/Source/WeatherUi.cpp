@@ -6,10 +6,11 @@
 #include "WeatherSettingsView.h"
 
 /** lv_async_call() touches LVGL's timer list, so it needs the lock off the LVGL task */
-void queueUi(lv_async_cb_t callback, void* argument) {
+lv_result_t queueUi(lv_async_cb_t callback, void* argument) {
     lvgl_lock();
-    lv_async_call(callback, argument);
+    const lv_result_t result = lv_async_call(callback, argument);
     lvgl_unlock();
+    return result;
 }
 
 void showPage(Context* context, int page) {

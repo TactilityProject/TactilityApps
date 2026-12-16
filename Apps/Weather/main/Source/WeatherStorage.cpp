@@ -3,8 +3,6 @@
 
 /* Settings --------------------------------------------------------------------------------- */
 
-void saveSettings(Context* context);
-
 bool parseStoredCoordinate(const char* text, double minimum, double maximum, double& value) {
     char* end = nullptr;
     value = std::strtod(text, &end);
@@ -76,14 +74,14 @@ void loadSettings(Context* context) {
     }
 }
 
-void saveSettings(Context* context) {
+bool saveSettings(Context* context) {
     char path[PATH_SIZE];
     if (app_paths_get_user_data_path(APP_ID, "weather.properties", path, sizeof(path)) != ERROR_NONE) {
-        return;
+        return false;
     }
     Preferences* preferences = preferences_open(path);
     if (preferences == nullptr) {
-        return;
+        return false;
     }
     bool fahrenheit = false;
     int refreshMinutes = 10;
@@ -107,6 +105,7 @@ void saveSettings(Context* context) {
     std::snprintf(coordinate, sizeof(coordinate), "%.6f", longitude);
     preferences_put_string(preferences, "longitude", coordinate);
     preferences_close(preferences);
+    return true;
 }
 
 /* Saved locations ------------------------------------------------------------------------- */
@@ -115,14 +114,14 @@ bool sameLocation(double latitudeA, double longitudeA, double latitudeB, double 
     return std::fabs(latitudeA - latitudeB) < 0.001 && std::fabs(longitudeA - longitudeB) < 0.001;
 }
 
-void saveSavedLocations(Context* context) {
+bool saveSavedLocations(Context* context) {
     char path[PATH_SIZE];
     if (app_paths_get_user_data_path(APP_ID, "weather.properties", path, sizeof(path)) != ERROR_NONE) {
-        return;
+        return false;
     }
     Preferences* preferences = preferences_open(path);
     if (preferences == nullptr) {
-        return;
+        return false;
     }
 
     SavedLocation locations[MAX_SAVED_LOCATIONS];
@@ -152,6 +151,7 @@ void saveSavedLocations(Context* context) {
         preferences_put_string(preferences, key, value);
     }
     preferences_close(preferences);
+    return true;
 }
 
 void setLocationFromSaved(Context* context) {
@@ -283,16 +283,24 @@ void saveCache(const WeatherData& weather) {
     if (!cachePath(path, sizeof(path))) {
         return;
     }
+    char temporary[PATH_SIZE + 8];
+    const int temporaryLength = std::snprintf(temporary, sizeof(temporary), "%s.tmp", path);
+    if (temporaryLength < 0 || static_cast<size_t>(temporaryLength) >= sizeof(temporary)) {
+        return;
+    }
     CacheBlob blob {};
     blob.magic = CACHE_MAGIC;
     blob.version = CACHE_VERSION;
     blob.weather = weather;
-    FILE* file = std::fopen(path, "wb");
+    FILE* file = std::fopen(temporary, "wb");
     if (file == nullptr) {
         return;
     }
-    std::fwrite(&blob, sizeof(blob), 1, file);
-    std::fclose(file);
+    const bool written = std::fwrite(&blob, sizeof(blob), 1, file) == 1;
+    const bool closed = std::fclose(file) == 0;
+    if (!written || !closed || std::rename(temporary, path) != 0) {
+        std::remove(temporary);
+    }
 }
 
 bool loadCache(Context* context) {

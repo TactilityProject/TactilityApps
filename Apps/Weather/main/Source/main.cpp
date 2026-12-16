@@ -138,21 +138,27 @@ void showWifiDialog(Context* context) {
 bool startFetch(Context* context) {
     const char* issue = wifiProblem(context);
     if (issue != nullptr) {
+        lvgl_lock();
         context->wifiReady = false;
         context->error.clear();
+        lvgl_unlock();
         queueUi(applyDataAsync, context);
         showWifiDialog(context);
         return false;
     }
+    lvgl_lock();
     context->wifiReady = true;
     context->error.clear();
+    lvgl_unlock();
     if (context->fetching.exchange(true)) {
         context->refreshPending = true;
         return false;
     }
     context->refreshPending = false;
+    lvgl_lock();
     context->requestLatitude = context->latitude;
     context->requestLongitude = context->longitude;
+    lvgl_unlock();
     startThread(context, context->thread, "weather_fetch", fetchThread);
     if (context->thread == nullptr) {
         // Keep fetching set until the handler consumes this failure, so another
@@ -249,6 +255,7 @@ extern "C" int main(int argc, char* argv[]) {
         task_event_group_wait_any(&context.events, &flags, portMAX_DELAY);
 
         if ((flags & context.fetchBit) != 0) {
+            bool cacheAccepted = false;
             lvgl_lock();
             const bool currentLocation = sameLocation(
                 context.requestLatitude,
@@ -257,14 +264,19 @@ extern "C" int main(int argc, char* argv[]) {
                 context.longitude
             );
             if (context.pendingOk && currentLocation) {
-                context.data = std::move(context.pendingData);
+                context.data = context.pendingData;
                 context.hasData = true;
                 context.error.clear();
-                saveCache(context.data);
+                cacheAccepted = true;
             } else if (currentLocation) {
                 context.error = context.pendingError;
             }
             lvgl_unlock();
+            // fetching stays set until the cache write finishes, so pendingData
+            // cannot be replaced before it is persisted.
+            if (cacheAccepted) {
+                saveCache(context.pendingData);
+            }
             // A result for another location is discarded, not shown as an error.
             context.pendingOk = false;
             context.fetching.store(false, std::memory_order_release);
@@ -285,8 +297,11 @@ extern "C" int main(int argc, char* argv[]) {
         }
 
         if ((flags & context.settingsBit) != 0) {
-            saveSettings(&context);
-            saveSavedLocations(&context);
+            const bool settingsSaved = saveSettings(&context);
+            const bool locationsSaved = saveSavedLocations(&context);
+            if (!settingsSaved || !locationsSaved) {
+                context.settingsDirty.store(true);
+            }
         }
 
         if ((flags & context.searchRequestBit) != 0) {
@@ -324,7 +339,9 @@ extern "C" int main(int argc, char* argv[]) {
                 const bool ready = issue == nullptr;
                 if (ready && !context.wifiReady) {
                     context.wifiReady = true;
+                    lvgl_lock();
                     context.error.clear();
+                    lvgl_unlock();
                     if (context.fetching.load()) {
                         context.refreshPending = true;
                     } else {
@@ -361,8 +378,12 @@ extern "C" int main(int argc, char* argv[]) {
                         context.locationQueued = true;
                     }
                     lvgl_unlock();
-                    if (queueLocation) {
-                        queueUi(applyLocationAsync, &context);
+                    if (queueLocation && queueUi(applyLocationAsync, &context) != LV_RESULT_OK) {
+                        lvgl_lock();
+                        context.locationQueued = false;
+                        context.locationPending = false;
+                        context.locationReady = false;
+                        lvgl_unlock();
                     }
                 }
             }

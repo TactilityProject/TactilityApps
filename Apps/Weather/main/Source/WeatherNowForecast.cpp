@@ -122,26 +122,28 @@ void applyData(Context* context) {
 
         int32_t values[48] = {};
         int count = 0;
+        int validCount = 0;
         double minimum = 0.0;
         double maximum = 0.0;
         const int end = std::min(data.hourlyCount, start + chartPoints(context));
         for (int index = start; index < end; index++) {
             if (!hasValue(data.hourly[index].temperature)) {
+                values[count++] = LV_CHART_POINT_NONE;
                 continue;
             }
             const double converted = context->fahrenheit ? data.hourly[index].temperature * 9.0 / 5.0 + 32.0 : data.hourly[index].temperature;
-            values[count] = roundValueLocal(converted);
-            if (count == 0) {
+            values[count++] = roundValueLocal(converted);
+            if (validCount == 0) {
                 minimum = converted;
                 maximum = converted;
             } else {
                 minimum = std::min(minimum, converted);
                 maximum = std::max(maximum, converted);
             }
-            count++;
+            validCount++;
         }
 
-        showChart = count >= 2;
+        showChart = validCount >= 2;
         if (showChart) {
             int low = static_cast<int>(std::floor(minimum - 2.0));
             int high = static_cast<int>(std::ceil(maximum + 2.0));

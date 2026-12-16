@@ -7,7 +7,7 @@
 void createWidgets(lv_obj_t* parent, void* userData);
 void destroyWidgets(void* userData);
 void showPage(Context* context, int page);
-void queueUi(lv_async_cb_t callback, void* argument);
+lv_result_t queueUi(lv_async_cb_t callback, void* argument);
 
 lv_obj_t* createRow(lv_obj_t* parent, bool spaceBetween = false);
 lv_obj_t* createLabel(lv_obj_t* parent, const char* text, LvglFontSize font);
