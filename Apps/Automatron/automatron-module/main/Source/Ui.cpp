@@ -37,10 +37,6 @@ void uiStop() {
     lvgl_listener_remove(&listener);
 }
 
-bool uiIsRunning() {
-    return running;
-}
-
 bool uiLock() {
     if (!running) {
         return false;

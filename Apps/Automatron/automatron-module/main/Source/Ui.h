@@ -8,8 +8,6 @@ error_t uiStart();
 
 void uiStop();
 
-bool uiIsRunning();
-
 /**
  * Locks LVGL. Widgets can only be accessed when this succeeds.
  * @return false when LVGL isn't running, e.g. while a fullscreen app uses the display. It isn't locked then.

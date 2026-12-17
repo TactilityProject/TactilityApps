@@ -578,7 +578,7 @@ bool MapView::isViewComplete() {
                 continue;
             }
             const TileKey tile = { zoom, wrapTileX(x, zoom), y };
-            complete = worker.isSettled(tile);
+            complete = worker.isSettled(tile) || worker.isLeftOut(tile);
         }
     }
     worker.unlock();
