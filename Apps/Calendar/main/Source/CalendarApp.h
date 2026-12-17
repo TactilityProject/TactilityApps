@@ -126,6 +126,7 @@ struct CalendarContext {
     lv_obj_t* passwordInput = nullptr;
 
     lv_obj_t* addEventButton = nullptr;
+    lv_obj_t* settingsButton = nullptr;
     CalendarEventForm eventForm {};
     bool eventFormVisible = false;
     bool eventUploading = false;

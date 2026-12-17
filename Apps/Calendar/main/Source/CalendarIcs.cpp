@@ -694,6 +694,25 @@ bool timeZoneOffsetAt(const std::string& tzid, const IcsDateTime& dateTime,
     return false;
 }
 
+} // namespace
+
+bool calendarIcsZoneOffset(const std::string& unfolded, const std::string& tzid,
+                           int year, int month, int day, int minutes, int& offset) {
+    const std::vector<TimeZoneTransition> transitions = parseTimeZoneTransitions(unfolded);
+    for (const TimeZoneTransition& transition : transitions) {
+        if (transition.tzid == tzid && !transition.recurrenceSupported) return false;
+    }
+    IcsDateTime dateTime {};
+    dateTime.year = year;
+    dateTime.month = month;
+    dateTime.day = day;
+    dateTime.hour = minutes / 60;
+    dateTime.minute = minutes % 60;
+    return timeZoneOffsetAt(tzid, dateTime, transitions, offset);
+}
+
+namespace {
+
 bool getCachedTimeZoneTransitions(const CalendarEvent& event,
                                   std::vector<TimeZoneTransition>& transitions) {
     if (event.timeZoneTransitionsIncomplete || event.timeZoneTransitionCount == 0) return false;

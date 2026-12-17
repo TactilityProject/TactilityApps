@@ -373,3 +373,18 @@ msgstr "{month}{day}日({weekday})"
 
 msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "予定を読み込めませんでした。Wi-Fi、URL、HTTPS 証明書を確認してください。"
+
+msgid "This series has changed or deleted occurrences, so its repeat settings can't be changed."
+msgstr "この繰り返しには変更または削除された予定があるため、繰り返し設定は変更できません。"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "Unsaved changes"
+msgstr "保存されていない変更"
+
+msgid "Are you sure you want to discard your changes?"
+msgstr "変更を破棄してもよろしいですか？"

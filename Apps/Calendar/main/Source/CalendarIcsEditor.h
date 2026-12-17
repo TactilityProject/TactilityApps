@@ -13,6 +13,8 @@ enum class CalendarEditResult {
     NotEditable,
     // Moving the series would leave its changed or removed occurrences behind.
     SeriesCannotMove,
+    // The repeat settings of a series with changed or removed occurrences can't change.
+    SeriesRuleLocked,
     EndBeforeStart,
     // The date that the repeat ends on is before the start.
     UntilBeforeStart,

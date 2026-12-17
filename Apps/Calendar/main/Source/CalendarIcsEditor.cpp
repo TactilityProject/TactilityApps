@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "CalendarIcsEditor.h"
 
+#include "CalendarData.h"
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -330,17 +332,65 @@ bool findOccurrence(const Object& object, const char* localId, const Timing& mas
     return localIdOf(occurrence.start) == localId;
 }
 
-// The last date of the series that an UNTIL value names. untilValue() puts a UTC one half a day after the start.
-bool parseUntil(const std::string& value, const IcsTime& start, CalendarDate& date) {
+int64_t civilSecondsOf(const IcsTime& time) {
+    return daySerial(time.date) * 86400 + time.minutes * 60 + atoi(time.seconds.c_str());
+}
+
+// Seconds since 1970 in UTC. false for a floating time and for a zone that can't be resolved.
+bool instantOf(const Lines& lines, const IcsTime& time, int64_t& instant) {
+    if (time.allDay) return false;
+    instant = civilSecondsOf(time);
+    if (time.utc) return true;
+    if (time.zone.empty()) return false;
+    std::string unfolded;
+    for (const std::string& line : lines) unfolded += line + '\n';
+    int offset = 0;
+    if (!calendarIcsZoneOffset(unfolded, time.zone, time.date.year, time.date.month, time.date.day,
+                               time.minutes, offset)) {
+        return false;
+    }
+    instant -= offset;
+    return true;
+}
+
+// The last date of the series that an UNTIL value names.
+bool parseUntil(const Lines& lines, const std::string& value, const IcsTime& start, CalendarDate& date) {
     IcsTime until;
     if (!parseTime({"UNTIL", "", value}, until)) return false;
     date = until.date;
+    if (!until.allDay && until.utc) {
+        // No offset reaches a whole day, so the last occurrence is at most one date after the UTC date.
+        IcsTime last = start;
+        last.date = calendarAddDays(until.date, 1);
+        for (int i = 0; i < 3; ++i) {
+            int64_t instant = 0;
+            if (!instantOf(lines, last, instant)) break;
+            if (instant <= civilSecondsOf(until)) {
+                date = last.date;
+                return true;
+            }
+            last.date = calendarAddDays(last.date, -1);
+        }
+    }
+    // Without the zone's offset, only the value that untilValue() writes is known.
     const int minutes = start.minutes + 12 * 60;
     if (!until.allDay && until.utc && (start.utc || !start.zone.empty()) && until.seconds == start.seconds &&
         until.minutes == minutes % (24 * 60)) {
         date = calendarAddDays(until.date, -(minutes / (24 * 60)));
     }
     return true;
+}
+
+// The UNTIL value of a rule, empty when it has none.
+std::string untilOf(const std::string& rule) {
+    size_t begin = 0;
+    while (begin < rule.size()) {
+        size_t end = rule.find(';', begin);
+        if (end == std::string::npos) end = rule.size();
+        if (strncasecmp(rule.c_str() + begin, "UNTIL=", 6) == 0) return rule.substr(begin + 6, end - begin - 6);
+        begin = end + 1;
+    }
+    return "";
 }
 
 // Moves the time of UNTIL along with the start, so that the rule keeps the same occurrences.
@@ -371,18 +421,7 @@ void shiftUntil(std::string& rule, int minutes) {
     rule.replace(begin, end - begin, formatTime(until));
 }
 
-bool ruleHasUntil(const std::string& rule) {
-    size_t begin = 0;
-    while (begin < rule.size()) {
-        if (strncasecmp(rule.c_str() + begin, "UNTIL=", 6) == 0) return true;
-        const size_t separator = rule.find(';', begin);
-        if (separator == std::string::npos) break;
-        begin = separator + 1;
-    }
-    return false;
-}
-
-void readRule(const std::string& rule, const IcsTime& start, CalendarEventDraft& draft) {
+void readRule(const Lines& lines, const std::string& rule, const IcsTime& start, CalendarEventDraft& draft) {
     static constexpr const char* CODES[7] = {"MO", "TU", "WE", "TH", "FR", "SA", "SU"};
     bool custom = false;
     int monthDay = 0;
@@ -414,7 +453,7 @@ void readRule(const std::string& rule, const IcsTime& start, CalendarEventDraft&
             custom = custom || draft.count < 1 || draft.count > 99;
         } else if (isSame(key, "UNTIL")) {
             draft.repeatEnd = CalendarRepeatEnd::Until;
-            custom = custom || !parseUntil(value, start, draft.until);
+            custom = custom || !parseUntil(lines, value, start, draft.until);
         } else if (isSame(key, "BYDAY")) {
             size_t item = 0;
             while (item < value.size()) {
@@ -542,6 +581,19 @@ bool untilValue(const Lines& lines, const CalendarEventDraft& draft, const IcsTi
         value = formatDate(draft.until) + "T235959";
         return true;
     }
+    IcsTime last = start;
+    last.date = draft.until;
+    int64_t instant = 0;
+    if (instantOf(lines, last, instant)) {
+        const int64_t day = instant >= 0 ? instant / 86400 : -((-instant + 86399) / 86400);
+        const int shift = static_cast<int>(day - daySerial(draft.until));
+        IcsTime until = start;
+        until.date = calendarAddDays(draft.until, shift);
+        until.minutes = static_cast<int>((instant - day * 86400) / 60);
+        until.utc = true;
+        value = formatTime(until);
+        return true;
+    }
     // UNTIL is UTC here, and the zone's offset isn't known. Half a day after the start on the last date
     // includes that occurrence and excludes the next one for offsets below 12 hours, which the object has to show.
     if (!start.utc && !zoneOffsetsBelowHalfDay(lines, start.zone)) return false;
@@ -623,7 +675,7 @@ CalendarEditResult calendarReadEventDraft(const std::string& ics, const char* ui
     else calendarCopyText(draft.zone, sizeof(draft.zone), timing.start.zone.c_str());
     draft.until = calendarAddDays(date, 30);
     if (readProperty(object.lines, object.master, "RRULE", property)) {
-        readRule(property.value, master.start, draft);
+        readRule(object.lines, property.value, master.start, draft);
         // The start always occurs, so the form shows its weekday as selected.
         if (draft.repeat == CalendarRepeat::Weekly) {
             draft.weekdays |= static_cast<uint8_t>(1U << calendarWeekday(draft.date));
@@ -666,14 +718,30 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
     if (!thisOnly && object.series) {
         const bool hasExceptions = !object.overrides.empty() ||
             findProperty(object.lines, object.master, "EXDATE") != std::string::npos;
-        if (hasExceptions && (dateChanged || startChanged || allDayChanged || ruleChanged)) {
+        if (hasExceptions && (dateChanged || startChanged || allDayChanged)) {
             return CalendarEditResult::SeriesCannotMove;
         }
+        if (hasExceptions && ruleChanged) return CalendarEditResult::SeriesRuleLocked;
         if (dateChanged && draft.repeat == CalendarRepeat::Custom) return CalendarEditResult::SeriesCannotMove;
+        if (dateChanged && draft.repeat == CalendarRepeat::Weekly && original.repeat == CalendarRepeat::Weekly &&
+            original.interval > 1 && draft.interval > 1) {
+            // An interval skips whole weeks, so all days have to cross the start of the week together.
+            const int shift = daysBetween(original.date, draft.date);
+            int crossed = 0;
+            bool first = true;
+            for (int day = 0; day < 7; ++day) {
+                if ((original.weekdays & (1U << day)) == 0) continue;
+                const int moved = day + shift;
+                const int weeks = moved >= 0 ? moved / 7 : -((-moved + 6) / 7);
+                if (!first && weeks != crossed) return CalendarEditResult::NotEditable;
+                crossed = weeks;
+                first = false;
+            }
+        }
         // The UNTIL of a rule has to be a date for an all-day event and a date-time for others.
         Property customRule;
         if (allDayChanged && draft.repeat == CalendarRepeat::Custom &&
-            readProperty(object.lines, object.master, "RRULE", customRule) && ruleHasUntil(customRule.value)) {
+            readProperty(object.lines, object.master, "RRULE", customRule) && !untilOf(customRule.value).empty()) {
             return CalendarEditResult::NotEditable;
         }
     }
@@ -708,6 +776,12 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
         next.start.date = calendarAddDays(next.start.date, delta);
         next.end.date = calendarAddDays(next.end.date, delta);
     }
+    if (!thisOnly && object.series && ruleChanged && draft.repeat == CalendarRepeat::None) {
+        // The remaining event is on the date that the form shows.
+        const int delta = daysBetween(next.start.date, draft.date);
+        next.start.date = calendarAddDays(next.start.date, delta);
+        next.end.date = calendarAddDays(next.end.date, delta);
+    }
     if (allDayChanged) {
         next.start.allDay = next.end.allDay = draft.allDay;
         next.start.utc = next.end.utc = false;
@@ -726,11 +800,23 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
             next.end.minutes = draft.endMinutes;
             next.end.seconds = "00";
         }
+        if (!next.start.allDay && draft.endDayOffset != original.endDayOffset) {
+            next.end.date = calendarAddDays(next.start.date, draft.endDayOffset);
+        }
     }
     const bool timesEdited = startChanged || endChanged || allDayChanged;
-    if (timesEdited && !next.start.allDay && !draft.endZoneDiffers && next.end.date == next.start.date &&
-        next.end.minutes <= next.start.minutes) {
-        return CalendarEditResult::EndBeforeStart;
+    if (timesEdited && !next.start.allDay) {
+        if (next.end.zone == next.start.zone && next.end.utc == next.start.utc) {
+            const int days = daysBetween(next.start.date, next.end.date);
+            if (days * 24 * 60 + next.end.minutes <= next.start.minutes) return CalendarEditResult::EndBeforeStart;
+        } else {
+            int64_t startInstant = 0;
+            int64_t endInstant = 0;
+            if (!instantOf(object.lines, next.start, startInstant) || !instantOf(object.lines, next.end, endInstant)) {
+                return CalendarEditResult::NotEditable;
+            }
+            if (endInstant <= startInstant) return CalendarEditResult::EndBeforeStart;
+        }
     }
 
     // Changed occurrences that still have the title of the series are renamed with it. This comes first, as
@@ -770,10 +856,20 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
         CalendarEventDraft rule = draft;
         rule.date = next.start.date;
         std::string until;
-        if (draft.repeatEnd == CalendarRepeatEnd::Until && !untilValue(object.lines, draft, next.start, until)) {
+        Property existing;
+        if (draft.repeatEnd == CalendarRepeatEnd::Until && original.repeatEnd == CalendarRepeatEnd::Until &&
+            draft.until == original.until && !dateChanged && !allDayChanged &&
+            readProperty(object.lines, target, "RRULE", existing)) {
+            until = untilOf(existing.value);
+        }
+        const bool keepUntil = !until.empty();
+        if (draft.repeatEnd == CalendarRepeatEnd::Until && !keepUntil &&
+            !untilValue(object.lines, draft, next.start, until)) {
             return CalendarEditResult::NotEditable;
         }
-        setProperty(object, target, "RRULE", "", calendarRepeatRule(rule, until));
+        std::string value = calendarRepeatRule(rule, until);
+        if (keepUntil && startChanged) shiftUntil(value, next.start.minutes - current.start.minutes);
+        setProperty(object, target, "RRULE", "", value);
     } else if (!thisOnly && startChanged && !next.start.allDay) {
         Property property;
         if (readProperty(object.lines, target, "RRULE", property)) {

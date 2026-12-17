@@ -5,6 +5,11 @@
 #include <string>
 #include <vector>
 
+// The UTC offset in seconds of a local time, from the VTIMEZONE of tzid. unfolded holds one content line per '\n'.
+// false when the zone is missing or uses rules that aren't supported.
+bool calendarIcsZoneOffset(const std::string& unfolded, const std::string& tzid,
+                           int year, int month, int day, int minutes, int& offset);
+
 struct CalendarTimeZoneTransition {
     char start[16] {};
     int32_t offsetFrom = 0;

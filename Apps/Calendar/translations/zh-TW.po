@@ -373,3 +373,18 @@ msgstr "{month}{day}日 週{weekday}"
 
 msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "無法載入活動。請檢查 Wi-Fi、網址和 HTTPS 憑證。"
+
+msgid "This series has changed or deleted occurrences, so its repeat settings can't be changed."
+msgstr "此系列中有已變更或刪除的活動，因此無法變更其重複設定。"
+
+msgid "No"
+msgstr "否"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "Unsaved changes"
+msgstr "未儲存的變更"
+
+msgid "Are you sure you want to discard your changes?"
+msgstr "確定要捨棄變更嗎？"

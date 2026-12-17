@@ -373,3 +373,18 @@ msgstr "{weekday} {day} {month}"
 
 msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "No se pudo cargar el evento. Comprueba el Wi-Fi, la URL y el certificado HTTPS."
+
+msgid "This series has changed or deleted occurrences, so its repeat settings can't be changed."
+msgstr "Esta serie tiene eventos modificados o eliminados, por lo que no se puede cambiar su repetición."
+
+msgid "No"
+msgstr "No"
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "Unsaved changes"
+msgstr "Cambios sin guardar"
+
+msgid "Are you sure you want to discard your changes?"
+msgstr "¿Seguro que quieres descartar los cambios?"

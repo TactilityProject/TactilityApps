@@ -54,6 +54,11 @@ struct CalendarEventDraft {
     char zone[64] {};
 };
 
+// Sets the start date. The weekdays of a stored event move with it.
+void calendarMoveDraftDate(CalendarEventDraft& draft, const CalendarDate& date);
+// Sets whether an event that ended on the day after its start still does, after its times changed.
+void calendarUpdateDraftEndDay(CalendarEventDraft& draft, const CalendarEventDraft& original);
+
 // Writes a VCALENDAR with one VEVENT in floating local time. Returns false when the draft is not a valid event.
 // stamp is the DTSTAMP in UTC, "YYYYMMDDTHHMMSSZ".
 bool calendarBuildEventIcs(const CalendarEventDraft& draft, const char* uid, const char* stamp, std::string& output);

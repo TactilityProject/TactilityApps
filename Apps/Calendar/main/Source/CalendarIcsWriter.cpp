@@ -38,6 +38,28 @@ bool isValidDraft(const CalendarEventDraft& draft) {
 
 } // namespace
 
+void calendarMoveDraftDate(CalendarEventDraft& draft, const CalendarDate& date) {
+    const int before = calendarWeekday(draft.date);
+    const int after = calendarWeekday(date);
+    draft.date = date;
+    if (draft.editing) {
+        const int shift = (after - before + 7) % 7;
+        draft.weekdays = static_cast<uint8_t>(((draft.weekdays << shift) | (draft.weekdays >> (7 - shift))) & 0x7F);
+    } else if (draft.weekdays == (1U << before)) {
+        draft.weekdays = static_cast<uint8_t>(1U << after);
+    }
+    // The start's weekday is always part of a weekly rule.
+    if (draft.repeat == CalendarRepeat::Weekly) draft.weekdays |= static_cast<uint8_t>(1U << after);
+}
+
+void calendarUpdateDraftEndDay(CalendarEventDraft& draft, const CalendarEventDraft& original) {
+    if (!draft.editing || draft.endZoneDiffers || original.allDay || original.endDayOffset != 1 ||
+        original.endMinutes >= original.startMinutes) {
+        return;
+    }
+    draft.endDayOffset = draft.endMinutes > draft.startMinutes ? 0 : 1;
+}
+
 void calendarCopyText(char* target, size_t size, const char* source) {
     if (size == 0) return;
     size_t length = strlen(source);

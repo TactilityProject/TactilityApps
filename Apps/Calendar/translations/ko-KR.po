@@ -373,3 +373,18 @@ msgstr "{month} {day}일 ({weekday})"
 
 msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
 msgstr "일정을 불러오지 못했습니다. Wi-Fi, URL, HTTPS 인증서를 확인하세요."
+
+msgid "This series has changed or deleted occurrences, so its repeat settings can't be changed."
+msgstr "이 반복 일정에는 변경되거나 삭제된 일정이 있어 반복 설정을 변경할 수 없습니다."
+
+msgid "No"
+msgstr "아니요"
+
+msgid "Yes"
+msgstr "예"
+
+msgid "Unsaved changes"
+msgstr "저장되지 않은 변경 사항"
+
+msgid "Are you sure you want to discard your changes?"
+msgstr "변경 사항을 버리시겠습니까?"

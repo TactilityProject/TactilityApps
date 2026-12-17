@@ -15,6 +15,7 @@
 #include <lvgl/widgets/chip.h>
 #include <lvgl/widgets/sliderbox.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/system_bars.h>
 #include <tactility/error.h>
 #include <tactility/preferences.h>
@@ -38,6 +39,7 @@ constexpr uint32_t REQUEST_SAVE = 1U;
 constexpr uint32_t REQUEST_SYNC = 2U;
 constexpr uint32_t REQUEST_SAVE_EVENT = 4U;
 constexpr uint32_t REQUEST_LOAD_EVENT = 8U;
+constexpr uint32_t REQUEST_DISCARD_EVENT = 16U;
 constexpr int MINUTE_STEP = 5;
 // Times before this are not the device clock, so an event would be stamped with a wrong date.
 constexpr time_t CLOCK_VALID_AFTER = 1735689600;
@@ -78,6 +80,7 @@ void onEventRowClicked(lv_event_t* event);
 void setStatusLocked(CalendarContext* context, const char* status, bool dismissAfterTimeout);
 void refreshEventForm(CalendarContext* context);
 void closeEventForm(CalendarContext* context);
+void closeEventFormOrWarn(CalendarContext* context);
 void setEventFormStatus(CalendarContext* context, const char* text);
 void refreshDatePicker(CalendarContext* context);
 void changePickerMonth(CalendarContext* context, int offset);
@@ -120,6 +123,7 @@ void refreshToolbar(CalendarContext* context) {
         (monthShown && (context->displayYear != today.year || context->displayMonth != today.month));
 
     setToolbarButton(context->todayButton, content && away);
+    setToolbarButton(context->settingsButton, !context->eventFormVisible);
     const bool canAdd = content && !context->eventUploading && !context->eventLoading;
     setToolbarButton(context->nextButton, content && monthShown);
     if (context->splitLayout) {
@@ -226,12 +230,16 @@ void onClose(lv_event_t* event) {
         closeDatePicker(context);
         return;
     }
+    if (context->eventFormVisible) {
+        closeEventFormOrWarn(context);
+        return;
+    }
     app_event_emit_close(context->appInstanceId);
 }
 
 void onOpenSettings(lv_event_t* event) {
     auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
-    context->eventFormVisible = false;
+    if (context->eventFormVisible) return;
     showSettings(context, true);
 }
 
@@ -442,9 +450,9 @@ void onPreviousPage(void* userData) {
         changePickerMonth(context, -1);
         return;
     }
+    if (context->eventFormVisible) return;
     if (context->splitLayout) {
         if (context->settingsVisible) showSettings(context, false);
-        if (context->eventFormVisible) closeEventForm(context);
         changeMonth(context, -1);
     } else {
         setCalendarPage(context, CalendarPage::Month);
@@ -457,9 +465,9 @@ void onNextPage(void* userData) {
         changePickerMonth(context, 1);
         return;
     }
+    if (context->eventFormVisible) return;
     if (context->splitLayout) {
         if (context->settingsVisible) showSettings(context, false);
-        if (context->eventFormVisible) closeEventForm(context);
         changeMonth(context, 1);
     } else {
         setCalendarPage(context, CalendarPage::Agenda);
@@ -609,16 +617,12 @@ const char* eventDraftProblem(const CalendarEventDraft& draft, const CalendarEve
     return nullptr;
 }
 
-void setEventDate(CalendarContext* context, CalendarDate& date, const CalendarDate& value) {
-    CalendarEventDraft& draft = context->eventDraft;
-    const auto before = static_cast<uint8_t>(1U << calendarWeekday(draft.date));
-    date = value;
-    // A rule for the start's weekday alone moves with the start. The start's weekday is always part of it.
-    if (&date == &draft.date) {
-        const auto after = static_cast<uint8_t>(1U << calendarWeekday(draft.date));
-        if (draft.weekdays == before) draft.weekdays = after;
-        else if (draft.repeat == CalendarRepeat::Weekly) draft.weekdays |= after;
-    }
+bool sameEventInput(const CalendarEventDraft& left, const CalendarEventDraft& right) {
+    return strcmp(left.title, right.title) == 0 && left.date == right.date &&
+        left.startMinutes == right.startMinutes && left.endMinutes == right.endMinutes &&
+        left.allDay == right.allDay && left.repeat == right.repeat && left.interval == right.interval &&
+        left.weekdays == right.weekdays && left.repeatEnd == right.repeatEnd &&
+        left.count == right.count && left.until == right.until;
 }
 
 // Shows what the draft implies: which rows are visible, which chips are selected, and the dates.
@@ -743,7 +747,9 @@ void onEventTimeStep(lv_event_t* event) {
         minute = ((minute + MINUTE_STEP - 1) / MINUTE_STEP * MINUTE_STEP + 60 - MINUTE_STEP) % 60;
     }
     minutes = hour * 60 + minute;
+    calendarUpdateDraftEndDay(context->eventDraft, context->originalEvent);
     showEventTimes(context);
+    refreshEventForm(context);
 }
 
 // The width of an hour or minute column. It follows the font, so that two pickers fit on a narrow screen.
@@ -880,8 +886,9 @@ void closeDatePicker(CalendarContext* context) {
 void onPickerDayClicked(lv_event_t* event) {
     auto* context = contextOf(event);
     CalendarEventDraft& draft = context->eventDraft;
-    setEventDate(context, context->dateTarget == CalendarDateTarget::Until ? draft.until : draft.date,
-                 dayButtonDate(lv_event_get_current_target_obj(event)));
+    const CalendarDate date = dayButtonDate(lv_event_get_current_target_obj(event));
+    if (context->dateTarget == CalendarDateTarget::Until) draft.until = date;
+    else calendarMoveDraftDate(draft, date);
     closeDatePicker(context);
 }
 
@@ -972,10 +979,10 @@ void onEventCancel(lv_event_t* event) {
 void openEventForm(CalendarContext* context) {
     const CalendarDate date = selectedDate(context);
     context->eventDraft = CalendarEventDraft {};
-    context->originalEvent = CalendarEventDraft {};
     context->eventDraft.date = date;
     context->eventDraft.weekdays = static_cast<uint8_t>(1U << calendarWeekday(date));
     context->eventDraft.until = calendarAddDays(date, 30);
+    context->originalEvent = context->eventDraft;
     context->settingsVisible = false;
     context->eventFormVisible = true;
     context->dateTarget = CalendarDateTarget::None;
@@ -985,6 +992,21 @@ void openEventForm(CalendarContext* context) {
     loadEventForm(context);
     refreshAll(context);
     lv_group_focus_obj(context->eventForm.titleInput);
+}
+
+void onDiscardDialogResult(int32_t button, void* userData) {
+    if (button == 1) signalRequest(static_cast<CalendarContext*>(userData), REQUEST_DISCARD_EVENT);
+}
+
+void closeEventFormOrWarn(CalendarContext* context) {
+    if (context->eventUploading || sameEventInput(context->eventDraft, context->originalEvent)) {
+        closeEventForm(context);
+        return;
+    }
+    const char* const buttons[] = {tr("No"), tr("Yes")};
+    window_manager_alert_dialog(context->appInstanceId, tr("Unsaved changes"),
+                                tr("Are you sure you want to discard your changes?"), buttons, 2,
+                                onDiscardDialogResult, context);
 }
 
 void closeEventForm(CalendarContext* context) {
@@ -1506,6 +1528,9 @@ void saveCalendarEvent(CalendarContext* context) {
         } else if (result == CalendarEditResult::SeriesCannotMove) {
             copyText(message, sizeof(message),
                      tr("This series has changed occurrences. Move a single event instead."));
+        } else if (result == CalendarEditResult::SeriesRuleLocked) {
+            copyText(message, sizeof(message),
+                     tr("This series has changed or deleted occurrences, so its repeat settings can't be changed."));
         } else if (result == CalendarEditResult::EndBeforeStart) {
             copyText(message, sizeof(message), tr("The end must be after the start."));
         } else if (result == CalendarEditResult::UntilBeforeStart) {
@@ -1668,7 +1693,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     } else {
         context->viewButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CALENDAR_MONTH, onToggleView, context);
     }
-    addToolbarButton(context->toolbar, LVGL_ICON_SHARED_SETTINGS, onOpenSettings, context);
+    context->settingsButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_SETTINGS, onOpenSettings, context);
 
     context->statusLabel = lv_label_create(parent);
     lv_obj_set_width(context->statusLabel, LV_PCT(100));
@@ -1784,6 +1809,7 @@ void calendarDestroyWidgets(void* userData) {
     context->usernameInput = nullptr;
     context->passwordInput = nullptr;
     context->addEventButton = nullptr;
+    context->settingsButton = nullptr;
     context->eventForm = {};
     context->eventRefs.clear();
 }
@@ -1800,6 +1826,11 @@ void calendarProcessRequests(CalendarContext* context) {
     }
     if ((requests & REQUEST_SAVE_EVENT) != 0) {
         saveCalendarEvent(context);
+    }
+    if ((requests & REQUEST_DISCARD_EVENT) != 0) {
+        lvgl_lock();
+        if (context->eventFormVisible && !context->eventUploading) closeEventForm(context);
+        lvgl_unlock();
     }
     if ((requests & REQUEST_SYNC) != 0) {
         setStatus(context, tr("Syncing CalDAV calendar..."));
