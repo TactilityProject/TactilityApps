@@ -117,6 +117,8 @@ struct CalendarContext {
     lv_obj_t* statusLabel = nullptr;
     lv_timer_t* statusTimer = nullptr;
     lv_timer_t* agendaCoverageTimer = nullptr;
+    // Closes the event form after its changes were discarded.
+    lv_timer_t* discardTimer = nullptr;
     bool agendaCoverageExpired = false;
     int64_t agendaWindowStart = 0;
     int64_t agendaNextRefresh = 0;

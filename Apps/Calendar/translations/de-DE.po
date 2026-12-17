@@ -388,3 +388,9 @@ msgstr "Nicht gespeicherte Änderungen"
 
 msgid "Are you sure you want to discard your changes?"
 msgstr "Möchtest du deine Änderungen wirklich verwerfen?"
+
+msgid "This series can't be moved to that date. Move a single event instead."
+msgstr "Diese Serie kann nicht auf dieses Datum verschoben werden. Verschiebe stattdessen einen einzelnen Termin."
+
+msgid "The time zone of this event isn't supported, so this change can't be saved."
+msgstr "Die Zeitzone dieses Termins wird nicht unterstützt, daher kann diese Änderung nicht gespeichert werden."

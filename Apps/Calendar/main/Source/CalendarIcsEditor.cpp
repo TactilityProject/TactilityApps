@@ -359,10 +359,11 @@ bool parseUntil(const Lines& lines, const std::string& value, const IcsTime& sta
     if (!parseTime({"UNTIL", "", value}, until)) return false;
     date = until.date;
     if (!until.allDay && until.utc) {
-        // No offset reaches a whole day, so the last occurrence is at most one date after the UTC date.
+        // No offset reaches a whole day, so UNTIL is at most one local date away from its UTC date.
+        // The occurrence on that local date can be after UNTIL, which makes the one before it the last.
         IcsTime last = start;
         last.date = calendarAddDays(until.date, 1);
-        for (int i = 0; i < 3; ++i) {
+        for (int i = 0; i < 4; ++i) {
             int64_t instant = 0;
             if (!instantOf(lines, last, instant)) break;
             if (instant <= civilSecondsOf(until)) {
@@ -606,6 +607,22 @@ bool untilValue(const Lines& lines, const CalendarEventDraft& draft, const IcsTi
     return true;
 }
 
+// The start of a monthly or yearly series after one of its occurrences moved, which keeps the picked day of the month.
+// false when the month of the start doesn't have that day.
+bool moveSeriesStart(const CalendarDate& from, const CalendarDate& to, CalendarRepeat repeat, CalendarDate& start) {
+    int month = to.month;
+    int year = start.year + to.year - from.year;
+    if (repeat == CalendarRepeat::Monthly) {
+        const CalendarDate target =
+            calendarAddMonths({start.year, start.month, 1}, (to.year - from.year) * 12 + to.month - from.month);
+        year = target.year;
+        month = target.month;
+    }
+    if (to.day > calendarDaysInMonth(year, month)) return false;
+    start = {year, month, to.day};
+    return true;
+}
+
 bool isBefore(const CalendarDate& left, const CalendarDate& right) {
     return daySerial(left) < daySerial(right);
 }
@@ -722,7 +739,7 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
             return CalendarEditResult::SeriesCannotMove;
         }
         if (hasExceptions && ruleChanged) return CalendarEditResult::SeriesRuleLocked;
-        if (dateChanged && draft.repeat == CalendarRepeat::Custom) return CalendarEditResult::SeriesCannotMove;
+        if (dateChanged && draft.repeat == CalendarRepeat::Custom) return CalendarEditResult::SeriesMoveUnsupported;
         if (dateChanged && draft.repeat == CalendarRepeat::Weekly && original.repeat == CalendarRepeat::Weekly &&
             original.interval > 1 && draft.interval > 1) {
             // An interval skips whole weeks, so all days have to cross the start of the week together.
@@ -733,7 +750,7 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
                 if ((original.weekdays & (1U << day)) == 0) continue;
                 const int moved = day + shift;
                 const int weeks = moved >= 0 ? moved / 7 : -((-moved + 6) / 7);
-                if (!first && weeks != crossed) return CalendarEditResult::NotEditable;
+                if (!first && weeks != crossed) return CalendarEditResult::SeriesMoveUnsupported;
                 crossed = weeks;
                 first = false;
             }
@@ -772,7 +789,15 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
 
     Timing next = current;
     if (dateChanged) {
-        const int delta = daysBetween(original.date, draft.date);
+        int delta = daysBetween(original.date, draft.date);
+        if (!thisOnly && object.series && draft.repeat == original.repeat &&
+            (draft.repeat == CalendarRepeat::Monthly || draft.repeat == CalendarRepeat::Yearly)) {
+            CalendarDate start = next.start.date;
+            if (!moveSeriesStart(original.date, draft.date, draft.repeat, start)) {
+                return CalendarEditResult::SeriesMoveUnsupported;
+            }
+            delta = daysBetween(next.start.date, start);
+        }
         next.start.date = calendarAddDays(next.start.date, delta);
         next.end.date = calendarAddDays(next.end.date, delta);
     }
@@ -813,7 +838,7 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
             int64_t startInstant = 0;
             int64_t endInstant = 0;
             if (!instantOf(object.lines, next.start, startInstant) || !instantOf(object.lines, next.end, endInstant)) {
-                return CalendarEditResult::NotEditable;
+                return CalendarEditResult::ZoneUnsupported;
             }
             if (endInstant <= startInstant) return CalendarEditResult::EndBeforeStart;
         }
@@ -865,7 +890,7 @@ CalendarEditResult calendarPatchEventIcs(const std::string& ics, const char* uid
         const bool keepUntil = !until.empty();
         if (draft.repeatEnd == CalendarRepeatEnd::Until && !keepUntil &&
             !untilValue(object.lines, draft, next.start, until)) {
-            return CalendarEditResult::NotEditable;
+            return CalendarEditResult::ZoneUnsupported;
         }
         std::string value = calendarRepeatRule(rule, until);
         if (keepUntil && startChanged) shiftUntil(value, next.start.minutes - current.start.minutes);

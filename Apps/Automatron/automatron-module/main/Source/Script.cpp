@@ -264,7 +264,7 @@ class Interpreter {
             actionCheck(session, count == static_cast<size_t>(expected), description);
         } else if (strcmp(kind, "checked") == 0 || strcmp(kind, "unchecked") == 0) {
             const error_t error = actionFind(session, selector, &info);
-            if (error == ERROR_INVALID_ARGUMENT) {
+            if (error != ERROR_NONE && error != ERROR_NOT_FOUND) {
                 return error;
             }
             const bool wanted = strcmp(kind, "checked") == 0;
@@ -277,7 +277,7 @@ class Interpreter {
             const char* expected = tokens[3].value.c_str();
             bool equal = false;
             const error_t error = actionFindText(session, selector, expected, &info, &equal);
-            if (error == ERROR_INVALID_ARGUMENT) {
+            if (error != ERROR_NONE && error != ERROR_NOT_FOUND) {
                 return error;
             }
             if (error != ERROR_NONE) {

@@ -113,7 +113,7 @@ bool touchGetTouchedPoints(Device* device, uint16_t* x, uint16_t* y, uint16_t* s
     return pressed;
 }
 
-// Coordinates are already in display orientation
+// Coordinates are already in the orientation of the unrotated display
 error_t touchSetAxis(Device*, bool) {
     return ERROR_NONE;
 }

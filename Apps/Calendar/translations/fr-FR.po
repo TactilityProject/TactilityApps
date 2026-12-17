@@ -388,3 +388,9 @@ msgstr "Modifications non enregistrées"
 
 msgid "Are you sure you want to discard your changes?"
 msgstr "Voulez-vous vraiment abandonner vos modifications ?"
+
+msgid "This series can't be moved to that date. Move a single event instead."
+msgstr "Cette série ne peut pas être déplacée à cette date. Déplacez plutôt un seul événement."
+
+msgid "The time zone of this event isn't supported, so this change can't be saved."
+msgstr "Le fuseau horaire de cet événement n'est pas pris en charge, cette modification ne peut donc pas être enregistrée."

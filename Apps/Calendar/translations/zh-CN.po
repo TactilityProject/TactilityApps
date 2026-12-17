@@ -388,3 +388,9 @@ msgstr "未保存的更改"
 
 msgid "Are you sure you want to discard your changes?"
 msgstr "确定要放弃更改吗？"
+
+msgid "This series can't be moved to that date. Move a single event instead."
+msgstr "此系列无法移动到该日期。请改为移动单个事件。"
+
+msgid "The time zone of this event isn't supported, so this change can't be saved."
+msgstr "不支持此事件的时区，因此无法保存此更改。"

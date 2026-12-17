@@ -4,13 +4,14 @@
 #include "Input.h"
 #include "Selector.h"
 #include "Tree.h"
+#include "Ui.h"
 
 #include <app/manager.h>
 #include <tactility/std/vector.hpp>
 #include <app/scheduler.h>
 #include <app/start.h>
 
-#include <lvgl/lvgl.h>
+#include <lvgl.h>
 
 #include <tactility/Memory.hpp>
 #include <tactility/delay.h>
@@ -39,24 +40,47 @@ bool parseSelector(AutomatronSession* session, const char* text, Selector& selec
     return true;
 }
 
-size_t countMatches(const Selector& selector) {
-    ObjectList matches;
-    lvgl_lock();
-    selectorMatch(selector, matches);
-    lvgl_unlock();
-    return matches.size();
+/**
+ * Locks LVGL. It stops for a moment when e.g. a theme is applied, so this waits for it to return.
+ * The timeout counts from start. LVGL isn't locked when this fails.
+ */
+error_t lockUi(AutomatronSession* session, size_t start, uint32_t timeout) {
+    while (!uiLock()) {
+        if (get_millis() - start >= timeout) {
+            return sessionFail(session, ERROR_INVALID_STATE, "the UI isn't running");
+        }
+        delay_millis(POLL_INTERVAL_MS);
+    }
+    return ERROR_NONE;
 }
 
-/** Waits until something matches, so actions work right after the UI changed */
-error_t waitPresent(AutomatronSession* session, const char* text, const Selector& selector) {
-    const size_t start = get_millis();
-    while (countMatches(selector) == 0) {
+/** The timeout counts from start */
+error_t countMatches(AutomatronSession* session, const Selector& selector, size_t start, uint32_t timeout, size_t* outCount) {
+    if (const error_t uiError = lockUi(session, start, timeout); uiError != ERROR_NONE) {
+        return uiError;
+    }
+    ObjectList matches;
+    selectorMatch(selector, matches);
+    uiUnlock();
+    *outCount = matches.size();
+    return ERROR_NONE;
+}
+
+/** Waits until something matches, so actions work right after the UI changed. The timeout of the session counts from start. */
+error_t waitPresent(AutomatronSession* session, const char* text, const Selector& selector, size_t start) {
+    while (true) {
+        size_t count = 0;
+        if (const error_t error = countMatches(session, selector, start, session->timeoutMs, &count); error != ERROR_NONE) {
+            return error;
+        }
+        if (count > 0) {
+            return ERROR_NONE;
+        }
         if (get_millis() - start >= session->timeoutMs) {
             return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", text);
         }
         delay_millis(POLL_INTERVAL_MS);
     }
-    return ERROR_NONE;
 }
 
 /** The center of the shown part of the first match, or of its nearest clickable ancestor */
@@ -65,16 +89,19 @@ error_t findClickPoint(AutomatronSession* session, const char* text, int32_t* x,
     if (!parseSelector(session, text, selector)) {
         return ERROR_INVALID_ARGUMENT;
     }
-    error_t error = waitPresent(session, text, selector);
+    const size_t start = get_millis();
+    error_t error = waitPresent(session, text, selector, start);
     if (error != ERROR_NONE) {
         return error;
     }
 
     ObjectList matches;
-    lvgl_lock();
-    selectorMatch(selector, matches);
     lv_area_t area;
     bool shown = false;
+    if (const error_t uiError = lockUi(session, start, session->timeoutMs); uiError != ERROR_NONE) {
+        return uiError;
+    }
+    selectorMatch(selector, matches);
     if (!matches.empty()) {
         lv_obj_t* target = matches[0];
         while (target != nullptr && !lv_obj_is_clickable(target)) {
@@ -87,7 +114,7 @@ error_t findClickPoint(AutomatronSession* session, const char* text, int32_t* x,
         lv_obj_update_layout(target);
         shown = treeVisibleArea(target, &area);
     }
-    lvgl_unlock();
+    uiUnlock();
 
     if (matches.empty()) {
         return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", text);
@@ -114,14 +141,33 @@ error_t ensureInput(AutomatronSession* session, bool touch) {
     return ERROR_NONE;
 }
 
+// LVGL rotates the points of touch devices with the display, so they are reported for the unrotated display
+void touchSet(Input* input, bool pressed, int32_t x, int32_t y) {
+    lv_display_rotation_t rotation = LV_DISPLAY_ROTATION_0;
+    int32_t right = 0;
+    int32_t bottom = 0;
+    if (uiLock()) {
+        rotation = lv_display_get_rotation(nullptr);
+        right = lv_display_get_horizontal_resolution(nullptr) - 1;
+        bottom = lv_display_get_vertical_resolution(nullptr) - 1;
+        uiUnlock();
+    }
+    switch (rotation) {
+        case LV_DISPLAY_ROTATION_90: inputTouchSet(input, pressed, y, right - x); break;
+        case LV_DISPLAY_ROTATION_180: inputTouchSet(input, pressed, right - x, bottom - y); break;
+        case LV_DISPLAY_ROTATION_270: inputTouchSet(input, pressed, bottom - y, x); break;
+        default: inputTouchSet(input, pressed, x, y); break;
+    }
+}
+
 error_t press(AutomatronSession* session, int32_t x, int32_t y, uint32_t holdMs) {
     const error_t error = ensureInput(session, true);
     if (error != ERROR_NONE) {
         return error;
     }
-    inputTouchSet(session->input, true, x, y);
+    touchSet(session->input, true, x, y);
     delay_millis(holdMs);
-    inputTouchSet(session->input, false, x, y);
+    touchSet(session->input, false, x, y);
     delay_millis(AFTER_RELEASE_MS);
     return ERROR_NONE;
 }
@@ -384,12 +430,14 @@ error_t actionFind(AutomatronSession* session, const char* selectorText, Automat
         return ERROR_INVALID_ARGUMENT;
     }
     ObjectList matches;
-    lvgl_lock();
+    if (const error_t uiError = lockUi(session, get_millis(), session->timeoutMs); uiError != ERROR_NONE) {
+        return uiError;
+    }
     selectorMatch(selector, matches);
     if (!matches.empty()) {
         treeFillInfo(matches[0], outInfo);
     }
-    lvgl_unlock();
+    uiUnlock();
     if (matches.empty()) {
         return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText);
     }
@@ -403,14 +451,16 @@ error_t actionFindText(AutomatronSession* session, const char* selectorText, con
     }
     ObjectList matches;
     char buffer[sizeof(outInfo->text)];
-    lvgl_lock();
+    if (const error_t uiError = lockUi(session, get_millis(), session->timeoutMs); uiError != ERROR_NONE) {
+        return uiError;
+    }
     selectorMatch(selector, matches);
     if (!matches.empty()) {
         treeFillInfo(matches[0], outInfo);
         const char* text = treeText(matches[0], buffer, sizeof(buffer));
         *outEqual = strcmp(text != nullptr ? text : "", expected) == 0;
     }
-    lvgl_unlock();
+    uiUnlock();
     if (matches.empty()) {
         return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText);
     }
@@ -422,8 +472,7 @@ error_t actionCount(AutomatronSession* session, const char* selectorText, size_t
     if (!parseSelector(session, selectorText, selector)) {
         return ERROR_INVALID_ARGUMENT;
     }
-    *outCount = countMatches(selector);
-    return ERROR_NONE;
+    return countMatches(session, selector, get_millis(), session->timeoutMs, outCount);
 }
 
 error_t actionWaitFor(AutomatronSession* session, const char* selectorText, bool present, uint32_t timeoutMs) {
@@ -433,13 +482,19 @@ error_t actionWaitFor(AutomatronSession* session, const char* selectorText, bool
     }
     const uint32_t timeout = sessionTimeout(session, timeoutMs);
     const size_t start = get_millis();
-    while ((countMatches(selector) > 0) != present) {
+    while (true) {
+        size_t count = 0;
+        if (const error_t error = countMatches(session, selector, start, timeout, &count); error != ERROR_NONE) {
+            return error;
+        }
+        if ((count > 0) == present) {
+            return ERROR_NONE;
+        }
         if (get_millis() - start >= timeout) {
             return sessionFail(session, ERROR_TIMEOUT, "'%s' is %s after %u ms", selectorText, present ? "not shown" : "still shown", static_cast<unsigned>(timeout));
         }
         delay_millis(POLL_INTERVAL_MS);
     }
-    return ERROR_NONE;
 }
 
 error_t actionWaitSettled(AutomatronSession* session, uint32_t quietMs, uint32_t timeoutMs) {
@@ -449,11 +504,14 @@ error_t actionWaitSettled(AutomatronSession* session, uint32_t quietMs, uint32_t
     size_t stableSince = start;
     bool first = true;
     while (true) {
+        if (const error_t uiError = lockUi(session, start, timeout); uiError != ERROR_NONE) {
+            return uiError;
+        }
+        uint32_t signature = treeSignature();
+        uiUnlock();
         AppInstanceId topmost = 0;
         app_manager_get_topmost_instance_id(&topmost);
-        lvgl_lock();
-        const uint32_t signature = treeSignature() ^ (topmost * 2654435761u);
-        lvgl_unlock();
+        signature ^= topmost * 2654435761u;
 
         const size_t now = get_millis();
         if (first || signature != previous) {
@@ -497,10 +555,10 @@ error_t actionSwipe(AutomatronSession* session, int32_t x1, int32_t y1, int32_t 
     for (uint32_t step = 0; step <= steps; step++) {
         const int32_t x = x1 + (x2 - x1) * static_cast<int32_t>(step) / static_cast<int32_t>(steps);
         const int32_t y = y1 + (y2 - y1) * static_cast<int32_t>(step) / static_cast<int32_t>(steps);
-        inputTouchSet(session->input, true, x, y);
+        touchSet(session->input, true, x, y);
         delay_millis(SWIPE_STEP_MS);
     }
-    inputTouchSet(session->input, false, x2, y2);
+    touchSet(session->input, false, x2, y2);
     delay_millis(AFTER_RELEASE_MS);
     return ERROR_NONE;
 }
@@ -533,13 +591,16 @@ error_t actionSetText(AutomatronSession* session, const char* selectorText, cons
     if (!parseSelector(session, selectorText, selector)) {
         return ERROR_INVALID_ARGUMENT;
     }
-    error_t error = waitPresent(session, selectorText, selector);
+    const size_t start = get_millis();
+    error_t error = waitPresent(session, selectorText, selector, start);
     if (error != ERROR_NONE) {
         return error;
     }
     ObjectList matches;
     bool isTextarea = false;
-    lvgl_lock();
+    if (const error_t uiError = lockUi(session, start, session->timeoutMs); uiError != ERROR_NONE) {
+        return uiError;
+    }
     selectorMatch(selector, matches);
     if (!matches.empty()) {
         isTextarea = treeIsType(matches[0], "textarea");
@@ -547,7 +608,7 @@ error_t actionSetText(AutomatronSession* session, const char* selectorText, cons
             lv_textarea_set_text(matches[0], text);
         }
     }
-    lvgl_unlock();
+    uiUnlock();
     if (matches.empty()) {
         return sessionFail(session, ERROR_NOT_FOUND, "nothing matches '%s'", selectorText);
     }
@@ -568,7 +629,10 @@ error_t actionDump(AutomatronSession* session, const char* selectorText) {
         return sessionFail(session, ERROR_OUT_OF_MEMORY, "out of memory");
     }
     ObjectList roots;
-    lvgl_lock();
+    if (const error_t uiError = lockUi(session, get_millis(), session->timeoutMs); uiError != ERROR_NONE) {
+        tt::deleteObject(text);
+        return uiError;
+    }
     if (selectorText != nullptr) {
         selectorMatch(selector, roots);
     } else {
@@ -577,7 +641,7 @@ error_t actionDump(AutomatronSession* session, const char* selectorText) {
     for (lv_obj_t* root : roots) {
         treeDump(root, appendLine, text);
     }
-    lvgl_unlock();
+    uiUnlock();
 
     if (session->output != nullptr && !text->empty()) {
         session->output(text->c_str(), session->outputContext);

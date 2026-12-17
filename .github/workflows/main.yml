@@ -17,6 +17,6 @@ jobs:
       id-token: write
     with:
       target: s3
-      # Runs the Automatron tests on the simulator, with the apps of the linux-x86_64 build
-      test_command: bash Scripts/ci-tests.sh
+      # Runs the host tests of Calendar, and the Automatron tests on the simulator with the apps of the linux-x86_64 build
+      test_command: sh Apps/Calendar/tests/run.sh && bash Scripts/ci-tests.sh
     secrets: inherit
