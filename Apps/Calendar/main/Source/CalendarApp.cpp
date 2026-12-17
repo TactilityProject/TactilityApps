@@ -1,7 +1,6 @@
 #include "CalendarApp.h"
 
 #include "DayButton.h"
-#include "EventList.h"
 #include "WeekStrip.h"
 
 #include <AppLocalisation.h>
@@ -11,14 +10,19 @@
 #include <lvgl/lvgl.h>
 #include <lvgl/devices/indev.h>
 #include <lvgl/fonts.h>
+#include <lvgl/grid_navigation.h>
 #include <lvgl/icons/shared.h>
+#include <lvgl/widgets/chip.h>
+#include <lvgl/widgets/sliderbox.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/system_bars.h>
 #include <tactility/error.h>
 #include <tactility/preferences.h>
 #include <esp_random.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
@@ -33,6 +37,12 @@ constexpr const char* APP_ID = "tactility.calendar";
 constexpr const char* SETTINGS_FILE = "settings.properties";
 constexpr uint32_t REQUEST_SAVE = 1U;
 constexpr uint32_t REQUEST_SYNC = 2U;
+constexpr uint32_t REQUEST_SAVE_EVENT = 4U;
+constexpr uint32_t REQUEST_LOAD_EVENT = 8U;
+constexpr uint32_t REQUEST_DISCARD_EVENT = 16U;
+constexpr int MINUTE_STEP = 5;
+// Times before this are not the device clock, so an event would be stamped with a wrong date.
+constexpr time_t CLOCK_VALID_AFTER = 1735689600;
 // Screens of at least this size show the month next to the list.
 constexpr int32_t SPLIT_MIN_LONG_SIDE = 480;
 constexpr int32_t SPLIT_MIN_SHORT_SIDE = 270;
@@ -65,6 +75,16 @@ void signalRequest(CalendarContext* context, uint32_t request) {
 
 void invalidateCalendarData(CalendarContext* context);
 void refreshEventList(CalendarContext* context);
+void refreshAll(CalendarContext* context);
+void onEventRowClicked(lv_event_t* event);
+void setStatusLocked(CalendarContext* context, const char* status, bool dismissAfterTimeout);
+void refreshEventForm(CalendarContext* context);
+void closeEventForm(CalendarContext* context);
+void closeEventFormOrWarn(CalendarContext* context);
+void setEventFormStatus(CalendarContext* context, const char* text);
+void refreshDatePicker(CalendarContext* context);
+void changePickerMonth(CalendarContext* context, int offset);
+void closeDatePicker(CalendarContext* context);
 
 CalendarDate selectedDate(const CalendarContext* context) {
     return context->followToday ? context->shownToday : context->selectedDate;
@@ -95,7 +115,7 @@ void setToolbarButton(lv_obj_t* button, bool visible) {
 
 void refreshToolbar(CalendarContext* context) {
     if (context->toolbar == nullptr) return;
-    const bool content = !context->settingsVisible;
+    const bool content = !context->settingsVisible && !context->eventFormVisible;
     const bool monthPage = !context->splitLayout && context->page == CalendarPage::Month;
     const bool monthShown = context->splitLayout || monthPage;
     const CalendarDate today = context->shownToday;
@@ -103,14 +123,26 @@ void refreshToolbar(CalendarContext* context) {
         (monthShown && (context->displayYear != today.year || context->displayMonth != today.month));
 
     setToolbarButton(context->todayButton, content && away);
-    setToolbarButton(context->previousButton, content && monthShown);
+    setToolbarButton(context->settingsButton, !context->eventFormVisible);
+    const bool canAdd = content && !context->eventUploading && !context->eventLoading;
     setToolbarButton(context->nextButton, content && monthShown);
-    setToolbarButton(context->viewButton, content && !context->splitLayout);
-    lv_label_set_text(lv_obj_get_child(context->viewButton, 0),
-        monthPage ? LVGL_ICON_SHARED_LISTS : LVGL_ICON_SHARED_CALENDAR_MONTH);
+    if (context->splitLayout) {
+        setToolbarButton(context->previousButton, content);
+        setToolbarButton(context->addEventButton, canAdd);
+    } else {
+        // The previous button adds an event on the agenda page.
+        setToolbarButton(context->previousButton, monthPage ? content : canAdd);
+        lv_label_set_text(lv_obj_get_child(context->previousButton, 0),
+            monthPage ? LVGL_ICON_SHARED_KEYBOARD_ARROW_LEFT : LVGL_ICON_SHARED_ADD);
+        setToolbarButton(context->viewButton, content);
+        lv_label_set_text(lv_obj_get_child(context->viewButton, 0),
+            monthPage ? LVGL_ICON_SHARED_LISTS : LVGL_ICON_SHARED_CALENDAR_MONTH);
+    }
 
     std::string title = tr("Calendar");
-    if (content && monthShown) {
+    if (context->eventFormVisible) {
+        title = context->eventDraft.editing ? tr("Edit event") : tr("New event");
+    } else if (content && monthShown) {
         title = calendarMonthLabel(context->displayYear, context->displayMonth);
     } else if (content && context->weekStrip != nullptr) {
         const CalendarDate selected = selectedDate(context);
@@ -125,8 +157,14 @@ void refreshToolbar(CalendarContext* context) {
 
 void refreshVisibility(CalendarContext* context) {
     if (context->contentPanel == nullptr || context->settingsPanel == nullptr) return;
-    lv_obj_set_hidden(context->contentPanel, context->settingsVisible);
+    lv_obj_set_hidden(context->contentPanel, context->settingsVisible || context->eventFormVisible);
     lv_obj_set_hidden(context->settingsPanel, !context->settingsVisible);
+    if (context->eventForm.panel != nullptr) {
+        const bool picking = context->eventFormVisible && context->dateTarget != CalendarDateTarget::None;
+        lv_obj_set_hidden(context->eventForm.panel, !context->eventFormVisible || picking);
+        lv_obj_set_hidden(context->eventForm.picker, !picking);
+        refreshEventForm(context);
+    }
     if (!context->splitLayout) {
         const bool monthPage = context->page == CalendarPage::Month;
         lv_obj_set_hidden(context->monthGrid.panel, !monthPage);
@@ -134,6 +172,7 @@ void refreshVisibility(CalendarContext* context) {
         if (context->weekStrip != nullptr) lv_obj_set_hidden(context->weekStrip, monthPage);
     }
     refreshToolbar(context);
+    refreshDatePicker(context);
 }
 
 void focusContent(CalendarContext* context) {
@@ -186,11 +225,21 @@ CalendarSyncSettings getCalendarSyncSettings(CalendarContext* context,
 
 void onClose(lv_event_t* event) {
     auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    // On the calendar of the event form, the button goes back to the form.
+    if (context->eventFormVisible && context->dateTarget != CalendarDateTarget::None) {
+        closeDatePicker(context);
+        return;
+    }
+    if (context->eventFormVisible) {
+        closeEventFormOrWarn(context);
+        return;
+    }
     app_event_emit_close(context->appInstanceId);
 }
 
 void onOpenSettings(lv_event_t* event) {
     auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
+    if (context->eventFormVisible) return;
     showSettings(context, true);
 }
 
@@ -312,6 +361,7 @@ void setCalendarPage(CalendarContext* context, CalendarPage page) {
     const bool opensMonth = page == CalendarPage::Month && context->page != CalendarPage::Month;
     context->page = page;
     context->settingsVisible = false;
+    context->eventFormVisible = false;
     if (opensMonth) {
         const CalendarDate selected = selectedDate(context);
         context->displayYear = selected.year;
@@ -396,6 +446,11 @@ void onToggleView(lv_event_t* event) {
 
 void onPreviousPage(void* userData) {
     auto* context = static_cast<CalendarContext*>(userData);
+    if (context->eventFormVisible && context->dateTarget != CalendarDateTarget::None) {
+        changePickerMonth(context, -1);
+        return;
+    }
+    if (context->eventFormVisible) return;
     if (context->splitLayout) {
         if (context->settingsVisible) showSettings(context, false);
         changeMonth(context, -1);
@@ -406,6 +461,11 @@ void onPreviousPage(void* userData) {
 
 void onNextPage(void* userData) {
     auto* context = static_cast<CalendarContext*>(userData);
+    if (context->eventFormVisible && context->dateTarget != CalendarDateTarget::None) {
+        changePickerMonth(context, 1);
+        return;
+    }
+    if (context->eventFormVisible) return;
     if (context->splitLayout) {
         if (context->settingsVisible) showSettings(context, false);
         changeMonth(context, 1);
@@ -458,6 +518,644 @@ lv_obj_t* addToolbarButton(lv_obj_t* toolbar, const char* icon, lv_event_cb_t ca
     return button;
 }
 
+CalendarContext* contextOf(lv_event_t* event) {
+    return static_cast<CalendarContext*>(lv_event_get_user_data(event));
+}
+
+// The position of a chip in its row, stored on the chip.
+uint32_t eventChipIndex(lv_event_t* event) {
+    auto* chip = static_cast<lv_obj_t*>(lv_event_get_target(event));
+    return static_cast<uint32_t>(reinterpret_cast<uintptr_t>(lv_obj_get_user_data(chip)));
+}
+
+lv_obj_t* createEventBox(lv_obj_t* parent, lv_flex_flow_t flow) {
+    lv_obj_t* box = lv_obj_create(parent);
+    lv_obj_remove_style_all(box);
+    lv_obj_set_size(box, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_flex_flow(box, flow);
+    lv_obj_set_style_pad_gap(box, LV_DPX(6), LV_PART_MAIN);
+    lv_obj_set_scrollable(box, false);
+    return box;
+}
+
+// A row of widgets that the arrow keys move within.
+lv_obj_t* createEventRow(lv_obj_t* parent) {
+    lv_obj_t* row = createEventBox(parent, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lvgl_grid_navigation_add(row);
+    return row;
+}
+
+lv_obj_t* createFormLabel(lv_obj_t* parent, const char* text) {
+    lv_obj_t* label = lv_label_create(parent);
+    lv_label_set_text(label, text);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_width(label, LV_PCT(100));
+    lv_obj_set_style_text_font(label, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
+    return label;
+}
+
+void createIconButton(lv_obj_t* parent, const char* icon, lv_event_cb_t callback, CalendarContext* context) {
+    lv_obj_t* button = lv_button_create(parent);
+    lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, context);
+    lv_obj_t* label = lv_label_create(button);
+    lv_label_set_text(label, icon);
+    lv_obj_set_style_text_font(label, lvgl_get_shared_icon_default_font(), 0);
+}
+
+lv_obj_t* createEventChip(lv_obj_t* row, const char* text, uint32_t index, lv_event_cb_t callback,
+                          CalendarContext* context) {
+    lv_obj_t* chip = lvgl_chip_create(row);
+    lv_obj_set_user_data(chip, reinterpret_cast<void*>(static_cast<uintptr_t>(index)));
+    lv_obj_t* label = lv_label_create(chip);
+    lv_label_set_text(label, text);
+    lv_obj_center(label);
+    lv_obj_add_event_cb(chip, callback, LV_EVENT_SHORT_CLICKED, context);
+    return chip;
+}
+
+lv_obj_t* createEventSlider(lv_obj_t* parent, const char* label, int32_t min, int32_t max, int32_t step,
+                            lv_event_cb_t callback, CalendarContext* context) {
+    createFormLabel(parent, label);
+    lv_obj_t* box = lvgl_sliderbox_create(parent, min, max, step, min);
+    lv_obj_set_width(box, LV_PCT(100));
+    lvgl_sliderbox_add_value_changed_cb(box, callback, context);
+    return box;
+}
+
+void setEventFormStatus(CalendarContext* context, const char* text) {
+    lv_obj_t* status = context->eventForm.status;
+    if (status == nullptr) return;
+    lv_label_set_text(status, text);
+    lv_obj_set_hidden(status, text[0] == '\0');
+}
+
+// Why the draft can't be uploaded, or nullptr.
+// What a stored event already has is only checked once the user changes it.
+const char* eventDraftProblem(const CalendarEventDraft& draft, const CalendarEventDraft& original) {
+    const bool titleEdited = !draft.editing || strcmp(draft.title, original.title) != 0;
+    const bool timesEdited = !draft.editing || draft.allDay != original.allDay ||
+        draft.startMinutes != original.startMinutes || draft.endMinutes != original.endMinutes;
+    const bool ruleEdited = !draft.editing || draft.date != original.date || draft.repeat != original.repeat ||
+        draft.repeatEnd != original.repeatEnd || draft.until != original.until;
+    const bool thisOnly = draft.partOfSeries && draft.scope == CalendarEventScope::This;
+    if (titleEdited && draft.title[0] == '\0') return tr("Enter a title for the event.");
+    if (timesEdited && !draft.allDay && draft.endDayOffset == 0 && !draft.endZoneDiffers &&
+        draft.endMinutes <= draft.startMinutes) {
+        return tr("The end must be after the start.");
+    }
+    // The end of all events is checked against the start of the series when it is saved.
+    const bool seriesRule = draft.editing && draft.partOfSeries;
+    if (ruleEdited && !thisOnly && !seriesRule && draft.repeat != CalendarRepeat::None &&
+        draft.repeat != CalendarRepeat::Custom && draft.repeatEnd == CalendarRepeatEnd::Until) {
+        char start[11] {};
+        char until[11] {};
+        calendarDateKey(draft.date, start);
+        calendarDateKey(draft.until, until);
+        if (strcmp(until, start) < 0) return tr("The end date must not be before the start.");
+    }
+    return nullptr;
+}
+
+bool sameEventInput(const CalendarEventDraft& left, const CalendarEventDraft& right) {
+    return strcmp(left.title, right.title) == 0 && left.date == right.date &&
+        left.startMinutes == right.startMinutes && left.endMinutes == right.endMinutes &&
+        left.allDay == right.allDay && left.repeat == right.repeat && left.interval == right.interval &&
+        left.weekdays == right.weekdays && left.repeatEnd == right.repeatEnd &&
+        left.count == right.count && left.until == right.until;
+}
+
+// Shows what the draft implies: which rows are visible, which chips are selected, and the dates.
+void refreshEventForm(CalendarContext* context) {
+    CalendarEventForm& form = context->eventForm;
+    // A closed form has no draft, so it has no dates to show.
+    if (form.panel == nullptr || !context->eventFormVisible) return;
+    const CalendarEventDraft& draft = context->eventDraft;
+    const bool thisOnly = draft.partOfSeries && draft.scope == CalendarEventScope::This;
+    const bool repeating = !thisOnly && draft.repeat != CalendarRepeat::None && draft.repeat != CalendarRepeat::Custom;
+
+    lv_obj_set_hidden(form.scopeBox, !draft.partOfSeries);
+    lv_obj_set_hidden(form.repeatBox, thisOnly);
+    lv_obj_set_hidden(form.customChip, context->originalEvent.repeat != CalendarRepeat::Custom || !draft.editing);
+    lv_obj_set_hidden(form.zoneLabel, draft.zone[0] == '\0' || draft.allDay);
+    lv_obj_set_hidden(form.spanLabel, draft.endDayOffset == 0);
+    for (uint32_t i = 0; i < 2; ++i) {
+        lv_obj_set_state(form.scopeChips[i], LV_STATE_CHECKED, i == static_cast<uint32_t>(draft.scope));
+    }
+    lv_obj_set_state(form.customChip, LV_STATE_CHECKED, draft.repeat == CalendarRepeat::Custom);
+    lv_obj_set_hidden(form.timeBox, draft.allDay);
+    lv_obj_set_hidden(form.intervalRow, !repeating);
+    lv_obj_set_hidden(form.weekdayRow, !repeating || draft.repeat != CalendarRepeat::Weekly);
+    lv_obj_set_hidden(form.endRow, !repeating);
+    // Both are inside endRow, which is hidden when nothing repeats.
+    lv_obj_set_hidden(form.countRow, draft.repeatEnd != CalendarRepeatEnd::Count);
+    lv_obj_set_hidden(form.untilRow, draft.repeatEnd != CalendarRepeatEnd::Until);
+
+    lv_label_set_text(form.dateLabel, calendarDayLabel(draft.date, context->shownToday).c_str());
+    lv_label_set_text(form.untilLabel, calendarDayLabel(draft.until, context->shownToday).c_str());
+    lv_obj_set_state(form.allDaySwitch, LV_STATE_CHECKED, draft.allDay);
+    for (uint32_t i = 0; i < 5; ++i) {
+        lv_obj_set_state(form.repeatChips[i], LV_STATE_CHECKED, i == static_cast<uint32_t>(draft.repeat));
+    }
+    for (uint32_t i = 0; i < 7; ++i) {
+        lv_obj_set_state(form.weekdayChips[i], LV_STATE_CHECKED, (draft.weekdays & (1U << i)) != 0);
+    }
+    for (uint32_t i = 0; i < 3; ++i) {
+        lv_obj_set_state(form.endChips[i], LV_STATE_CHECKED, i == static_cast<uint32_t>(draft.repeatEnd));
+    }
+    lv_obj_set_state(form.saveButton, LV_STATE_DISABLED, context->eventUploading);
+}
+
+void showEventTimes(CalendarContext* context) {
+    const CalendarEventDraft& draft = context->eventDraft;
+    const int values[4] = {draft.startMinutes / 60, draft.startMinutes % 60, draft.endMinutes / 60, draft.endMinutes % 60};
+    for (uint32_t i = 0; i < 4; ++i) {
+        lv_label_set_text_fmt(context->eventForm.timeValues[i], "%02d", values[i]);
+    }
+}
+
+// Writes the draft into the widgets that the user edits directly.
+void loadEventForm(CalendarContext* context) {
+    CalendarEventForm& form = context->eventForm;
+    if (form.panel == nullptr) return;
+    const CalendarEventDraft& draft = context->eventDraft;
+    form.loading = true;
+    lv_textarea_set_text(form.titleInput, draft.title);
+    showEventTimes(context);
+    lvgl_sliderbox_set_value(form.intervalBox, draft.interval, LV_ANIM_OFF);
+    lvgl_sliderbox_set_value(form.countBox, draft.count, LV_ANIM_OFF);
+    char text[96] {};
+    snprintf(text, sizeof(text), tr("Time zone: %s"), draft.zone);
+    lv_label_set_text(form.zoneLabel, text);
+    if (draft.endDayOffset == 1) {
+        snprintf(text, sizeof(text), "%s", tr("Ends the day after it starts"));
+    } else {
+        snprintf(text, sizeof(text), tr("Ends %d days after it starts"), draft.endDayOffset);
+    }
+    lv_label_set_text(form.spanLabel, text);
+    form.loading = false;
+    refreshEventForm(context);
+}
+
+// While an event uploads, edits are refused and the widgets show the uploaded draft again.
+bool refuseEditWhileUploading(CalendarContext* context) {
+    if (!context->eventUploading) return false;
+    loadEventForm(context);
+    return true;
+}
+
+void onEventTitleChanged(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (context->eventForm.loading || refuseEditWhileUploading(context)) return;
+    lv_obj_t* input = context->eventForm.titleInput;
+    // The input limits characters, the draft limits bytes. Deleting sends this event again.
+    if (strlen(lv_textarea_get_text(input)) >= sizeof(context->eventDraft.title)) {
+        lv_textarea_delete_char(input);
+        return;
+    }
+    calendarCopyText(context->eventDraft.title, sizeof(context->eventDraft.title), lv_textarea_get_text(input));
+}
+
+void onEventTitleReady(lv_event_t* event) {
+    lv_obj_t* row = contextOf(event)->eventForm.dateRow;
+    lvgl_grid_navigation_focus_without_touch(row, lv_obj_get_child(row, 0));
+}
+
+void onEventAllDayChanged(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
+    context->eventDraft.allDay = lv_obj_has_state(context->eventForm.allDaySwitch, LV_STATE_CHECKED);
+    refreshEventForm(context);
+}
+
+// A time button holds the index of its value times 2, plus 1 when it counts up.
+void onEventTimeStep(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
+    auto* button = static_cast<lv_obj_t*>(lv_event_get_current_target(event));
+    const auto data = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(lv_obj_get_user_data(button)));
+    const bool up = (data & 1U) != 0;
+    int& minutes = data / 2 < 2 ? context->eventDraft.startMinutes : context->eventDraft.endMinutes;
+    int hour = minutes / 60;
+    int minute = minutes % 60;
+    if ((data / 2) % 2 == 0) {
+        hour = (hour + (up ? 1 : 23)) % 24;
+    } else if (up) {
+        // To the next step, also from a loaded time between two steps.
+        minute = (minute / MINUTE_STEP + 1) * MINUTE_STEP % 60;
+    } else {
+        minute = ((minute + MINUTE_STEP - 1) / MINUTE_STEP * MINUTE_STEP + 60 - MINUTE_STEP) % 60;
+    }
+    minutes = hour * 60 + minute;
+    calendarUpdateDraftEndDay(context->eventDraft, context->originalEvent);
+    showEventTimes(context);
+    refreshEventForm(context);
+}
+
+// The width of an hour or minute column. It follows the font, so that two pickers fit on a narrow screen.
+int32_t timeColumnWidth() {
+    return static_cast<int32_t>(lvgl_get_text_font_height(FONT_SIZE_DEFAULT)) * 7 / 4;
+}
+
+void createTimeButton(lv_obj_t* picker, const char* icon, int32_t column, int32_t row, uint32_t data,
+                      CalendarContext* context) {
+    lv_obj_t* button = lv_button_create(picker);
+    // The theme's button padding would make the columns wider than the values need.
+    lv_obj_set_size(button, timeColumnWidth(), LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_all(button, 0, LV_PART_MAIN);
+    lv_obj_set_grid_cell(button, LV_GRID_ALIGN_CENTER, column, 1, LV_GRID_ALIGN_CENTER, row, 1);
+    lv_obj_set_user_data(button, reinterpret_cast<void*>(static_cast<uintptr_t>(data)));
+    // Only the chevron shows, until the button is pressed or focused.
+    lv_obj_set_style_bg_opa(button, LV_OPA_TRANSP, LV_STATE_DEFAULT);
+    lv_obj_set_style_shadow_width(button, 0, LV_STATE_DEFAULT);
+    lv_obj_set_style_text_color(button, lv_obj_get_style_text_color(picker, LV_PART_MAIN), LV_STATE_DEFAULT);
+    lv_obj_set_style_bg_color(button, lv_theme_get_color_primary(picker), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(button, LV_OPA_20, LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(button, lv_theme_get_color_primary(picker), LV_STATE_FOCUS_KEY);
+    lv_obj_set_style_bg_opa(button, LV_OPA_30, LV_STATE_FOCUS_KEY);
+    lv_obj_add_event_cb(button, onEventTimeStep, LV_EVENT_SHORT_CLICKED, context);
+    lv_obj_add_event_cb(button, onEventTimeStep, LV_EVENT_LONG_PRESSED_REPEAT, context);
+    lv_obj_t* label = lv_label_create(button);
+    lv_label_set_text(label, icon);
+    lv_obj_set_style_text_font(label, lvgl_get_shared_icon_default_font(), 0);
+    lv_obj_center(label);
+}
+
+lv_obj_t* createTimeValue(lv_obj_t* picker, int32_t column) {
+    lv_obj_t* box = lv_obj_create(picker);
+    lv_obj_set_size(box, timeColumnWidth(), LV_SIZE_CONTENT);
+    lv_obj_set_grid_cell(box, LV_GRID_ALIGN_CENTER, column, 1, LV_GRID_ALIGN_CENTER, 1, 1);
+    lv_obj_set_style_pad_hor(box, 0, LV_PART_MAIN);
+    lv_obj_set_style_pad_ver(box, LV_DPX(3), LV_PART_MAIN);
+    lv_obj_set_scrollable(box, false);
+    // The arrow keys only stop on the buttons.
+    lv_obj_set_clickable(box, false);
+    lv_obj_t* value = lv_label_create(box);
+    lv_obj_center(value);
+    return value;
+}
+
+// Hour and minute between a button that counts up and one that counts down. firstValue is the hour's index.
+void createTimePicker(CalendarContext* context, lv_obj_t* parent, const char* label, uint32_t firstValue) {
+    static const int32_t COLUMNS[] = {LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
+    static const int32_t ROWS[] = {LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_CONTENT, LV_GRID_TEMPLATE_LAST};
+    lv_obj_t* box = createEventBox(parent, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_width(box, LV_SIZE_CONTENT);
+    lv_obj_set_flex_align(box, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_t* title = lv_label_create(box);
+    lv_label_set_text(title, label);
+
+    lv_obj_t* picker = lv_obj_create(box);
+    lv_obj_remove_style_all(picker);
+    lv_obj_set_size(picker, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_set_grid_dsc_array(picker, COLUMNS, ROWS);
+    lv_obj_set_style_pad_gap(picker, LV_DPX(2), LV_PART_MAIN);
+    lv_obj_set_scrollable(picker, false);
+    lvgl_grid_navigation_add(picker);
+
+    for (uint32_t part = 0; part < 2; ++part) {
+        const uint32_t index = firstValue + part;
+        const auto column = static_cast<int32_t>(part * 2);
+        createTimeButton(picker, LVGL_ICON_SHARED_KEYBOARD_ARROW_UP, column, 0, index * 2 + 1, context);
+        context->eventForm.timeValues[index] = createTimeValue(picker, column);
+        createTimeButton(picker, LVGL_ICON_SHARED_KEYBOARD_ARROW_DOWN, column, 2, index * 2, context);
+    }
+    lv_obj_t* colon = lv_label_create(picker);
+    lv_label_set_text(colon, ":");
+    lv_obj_set_grid_cell(colon, LV_GRID_ALIGN_CENTER, 1, 1, LV_GRID_ALIGN_CENTER, 1, 1);
+}
+
+void onEventIntervalChanged(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (context->eventForm.loading || refuseEditWhileUploading(context)) return;
+    context->eventDraft.interval = lvgl_sliderbox_get_value(context->eventForm.intervalBox);
+}
+
+void onEventCountChanged(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (context->eventForm.loading || refuseEditWhileUploading(context)) return;
+    context->eventDraft.count = lvgl_sliderbox_get_value(context->eventForm.countBox);
+}
+
+void onPickerDayClicked(lv_event_t* event);
+
+// Fills the calendar of the event form, while it is shown.
+void refreshDatePicker(CalendarContext* context) {
+    CalendarEventForm& form = context->eventForm;
+    if (form.picker == nullptr || !context->eventFormVisible || context->dateTarget == CalendarDateTarget::None) return;
+    lv_label_set_text(form.pickerTitle, calendarMonthLabel(context->pickerYear, context->pickerMonth).c_str());
+    std::vector<CalendarEvent> monthEvents;
+    if (const auto* events = knownEvents(context)) {
+        calendarExpandEventsForMonth(*events, context->pickerYear, context->pickerMonth, monthEvents);
+    }
+    const CalendarEventDraft& draft = context->eventDraft;
+    const CalendarDate& picked = context->dateTarget == CalendarDateTarget::Until ? draft.until : draft.date;
+    monthGridFill(form.pickerGrid, context->pickerYear, context->pickerMonth, monthEvents, picked,
+                  context->shownToday, onPickerDayClicked, context);
+}
+
+void changePickerMonth(CalendarContext* context, int offset) {
+    const CalendarDate target = calendarAddMonths({context->pickerYear, context->pickerMonth, 1}, offset);
+    if (target.year < 1000 || target.year > 9999) return;
+    context->pickerYear = target.year;
+    context->pickerMonth = target.month;
+    refreshDatePicker(context);
+}
+
+void openDatePicker(CalendarContext* context, CalendarDateTarget target) {
+    if (context->eventUploading) return;
+    const CalendarDate& date =
+        target == CalendarDateTarget::Until ? context->eventDraft.until : context->eventDraft.date;
+    context->dateTarget = target;
+    context->pickerYear = date.year;
+    context->pickerMonth = date.month;
+    refreshVisibility(context);
+    lv_group_focus_obj(context->eventForm.pickerGrid.days);
+    monthGridFocusSelected(context->eventForm.pickerGrid, date);
+}
+
+// Back to the form, with the focus on the button that opened the calendar.
+void closeDatePicker(CalendarContext* context) {
+    const CalendarEventForm& form = context->eventForm;
+    lv_obj_t* row = context->dateTarget == CalendarDateTarget::Until ? form.untilRow : form.dateRow;
+    context->dateTarget = CalendarDateTarget::None;
+    refreshVisibility(context);
+    lvgl_grid_navigation_focus_without_touch(row, lv_obj_get_child(row, 0));
+}
+
+void onPickerDayClicked(lv_event_t* event) {
+    auto* context = contextOf(event);
+    CalendarEventDraft& draft = context->eventDraft;
+    const CalendarDate date = dayButtonDate(lv_event_get_current_target_obj(event));
+    if (context->dateTarget == CalendarDateTarget::Until) draft.until = date;
+    else calendarMoveDraftDate(draft, date);
+    closeDatePicker(context);
+}
+
+void onPickerPreviousMonth(lv_event_t* event) {
+    changePickerMonth(contextOf(event), -1);
+}
+
+void onPickerNextMonth(lv_event_t* event) {
+    changePickerMonth(contextOf(event), 1);
+}
+
+void onEventDatePressed(lv_event_t* event) {
+    openDatePicker(contextOf(event), CalendarDateTarget::Start);
+}
+
+void onEventUntilPressed(lv_event_t* event) {
+    openDatePicker(contextOf(event), CalendarDateTarget::Until);
+}
+
+// A button that shows a date and opens the calendar for it. Returns its label.
+lv_obj_t* createDateButton(lv_obj_t* row, lv_event_cb_t callback, CalendarContext* context) {
+    lv_obj_t* button = lv_button_create(row);
+    lv_obj_add_event_cb(button, callback, LV_EVENT_CLICKED, context);
+    return lv_label_create(button);
+}
+
+void onEventRepeatPressed(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
+    CalendarEventDraft& draft = context->eventDraft;
+    draft.repeat = static_cast<CalendarRepeat>(eventChipIndex(event));
+    if (draft.repeat == CalendarRepeat::Weekly) {
+        draft.weekdays |= static_cast<uint8_t>(1U << calendarWeekday(draft.date));
+    }
+    refreshEventForm(context);
+}
+
+void onEventWeekdayPressed(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
+    CalendarEventDraft& draft = context->eventDraft;
+    // The start always occurs, so its weekday stays selected.
+    draft.weekdays = static_cast<uint8_t>((draft.weekdays ^ (1U << eventChipIndex(event))) |
+                                          (1U << calendarWeekday(draft.date)));
+    refreshEventForm(context);
+}
+
+void onEventEndPressed(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
+    context->eventDraft.repeatEnd = static_cast<CalendarRepeatEnd>(eventChipIndex(event));
+    refreshEventForm(context);
+}
+
+void onEventScopePressed(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (refuseEditWhileUploading(context)) return;
+    context->eventDraft.scope = static_cast<CalendarEventScope>(eventChipIndex(event));
+    refreshEventForm(context);
+}
+
+void onEventSave(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (context->eventUploading) return;
+    if (const char* problem = eventDraftProblem(context->eventDraft, context->originalEvent)) {
+        setEventFormStatus(context, problem);
+        return;
+    }
+    if (time(nullptr) < CLOCK_VALID_AFTER) {
+        setEventFormStatus(context, tr("Set the device clock to save events."));
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(context->settingsMutex);
+        context->pendingEvent = context->eventDraft;
+        context->pendingEventGeneration = context->settingsGeneration.load();
+    }
+    context->eventUploading = true;
+    setEventFormStatus(context, tr("Uploading event..."));
+    refreshEventForm(context);
+    signalRequest(context, REQUEST_SAVE_EVENT);
+}
+
+void onEventCancel(lv_event_t* event) {
+    closeEventForm(contextOf(event));
+}
+
+void openEventForm(CalendarContext* context) {
+    const CalendarDate date = selectedDate(context);
+    context->eventDraft = CalendarEventDraft {};
+    context->eventDraft.date = date;
+    context->eventDraft.weekdays = static_cast<uint8_t>(1U << calendarWeekday(date));
+    context->eventDraft.until = calendarAddDays(date, 30);
+    context->originalEvent = context->eventDraft;
+    context->settingsVisible = false;
+    context->eventFormVisible = true;
+    context->dateTarget = CalendarDateTarget::None;
+    // A message about another event doesn't belong to the new one.
+    setStatusLocked(context, "", false);
+    setEventFormStatus(context, "");
+    loadEventForm(context);
+    refreshAll(context);
+    lv_group_focus_obj(context->eventForm.titleInput);
+}
+
+void onDiscardDialogResult(int32_t button, void* userData) {
+    if (button == 1) signalRequest(static_cast<CalendarContext*>(userData), REQUEST_DISCARD_EVENT);
+}
+
+void closeEventFormOrWarn(CalendarContext* context) {
+    if (context->eventUploading || sameEventInput(context->eventDraft, context->originalEvent)) {
+        closeEventForm(context);
+        return;
+    }
+    const char* const buttons[] = {tr("No"), tr("Yes")};
+    window_manager_alert_dialog(context->appInstanceId, tr("Unsaved changes"),
+                                tr("Are you sure you want to discard your changes?"), buttons, 2,
+                                onDiscardDialogResult, context);
+}
+
+void closeEventForm(CalendarContext* context) {
+    context->eventFormVisible = false;
+    refreshAll(context);
+    focusContent(context);
+}
+
+void onEventRowClicked(lv_event_t* event) {
+    auto* context = contextOf(event);
+    if (context->eventUploading || context->eventLoading) return;
+    const size_t index = eventListRowIndex(static_cast<lv_obj_t*>(lv_event_get_current_target(event)));
+    if (index >= context->eventRefs.size()) return;
+    const CalendarEventRef& ref = context->eventRefs[index];
+    if (ref.uid[0] == '\0') {
+        setStatusLocked(context, tr("This event can't be edited here."), true);
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(context->settingsMutex);
+        context->pickedEvent = ref;
+    }
+    context->eventLoading = true;
+    setStatusLocked(context, tr("Loading event..."), false);
+    refreshToolbar(context);
+    signalRequest(context, REQUEST_LOAD_EVENT);
+}
+
+void onAddEvent(lv_event_t* event) {
+    openEventForm(contextOf(event));
+}
+
+void onPreviousOrAdd(lv_event_t* event) {
+    const auto* context = contextOf(event);
+    if (!context->splitLayout && context->page == CalendarPage::Agenda) {
+        onAddEvent(event);
+    } else {
+        onPreviousMonth(event);
+    }
+}
+
+void createEventForm(CalendarContext* context, lv_obj_t* parent) {
+    CalendarEventForm& form = context->eventForm;
+    form.panel = lv_obj_create(parent);
+    lv_obj_set_width(form.panel, LV_PCT(100));
+    lv_obj_set_flex_grow(form.panel, 1);
+    lv_obj_set_flex_flow(form.panel, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(form.panel, LV_DPX(8), 0);
+    lv_obj_set_style_pad_gap(form.panel, LV_DPX(6), 0);
+    lv_obj_set_style_border_width(form.panel, 0, LV_PART_MAIN);
+    lv_obj_set_scroll_dir(form.panel, LV_DIR_VER);
+    lv_obj_set_scrollbar_mode(form.panel, LV_SCROLLBAR_MODE_AUTO);
+    lv_obj_set_hidden(form.panel, !context->eventFormVisible);
+
+    createFormLabel(form.panel, tr("Title"));
+    form.titleInput = lv_textarea_create(form.panel);
+    lv_textarea_set_one_line(form.titleInput, true);
+    lv_textarea_set_max_length(form.titleInput, sizeof(context->eventDraft.title) - 1);
+    lv_textarea_set_placeholder_text(form.titleInput, tr("Event title"));
+    lv_obj_set_width(form.titleInput, LV_PCT(100));
+    lv_obj_add_event_cb(form.titleInput, onEventTitleChanged, LV_EVENT_VALUE_CHANGED, context);
+    lv_obj_add_event_cb(form.titleInput, onEventTitleReady, LV_EVENT_READY, context);
+
+    form.dateRow = createEventRow(form.panel);
+    form.dateLabel = createDateButton(form.dateRow, onEventDatePressed, context);
+    form.spanLabel = createFormLabel(form.panel, "");
+    form.zoneLabel = createFormLabel(form.panel, "");
+
+    lv_obj_t* allDayRow = createEventRow(form.panel);
+    lv_label_set_text(lv_label_create(allDayRow), tr("All day"));
+    form.allDaySwitch = lv_switch_create(allDayRow);
+    lv_obj_add_event_cb(form.allDaySwitch, onEventAllDayChanged, LV_EVENT_VALUE_CHANGED, context);
+
+    // Side by side. A very narrow screen puts one below the other.
+    form.timeBox = createEventBox(form.panel, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_flex_align(form.timeBox, LV_FLEX_ALIGN_SPACE_EVENLY, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    createTimePicker(context, form.timeBox, tr("Start"), 0);
+    createTimePicker(context, form.timeBox, tr("End"), 2);
+
+    form.scopeBox = createEventBox(form.panel, LV_FLEX_FLOW_COLUMN);
+    createFormLabel(form.scopeBox, tr("Apply to"));
+    lv_obj_t* scopeRow = createEventRow(form.scopeBox);
+    const char* const scopeNames[2] = {tr("This event"), tr("All events")};
+    for (uint32_t i = 0; i < 2; ++i) {
+        form.scopeChips[i] = createEventChip(scopeRow, scopeNames[i], i, onEventScopePressed, context);
+    }
+
+    form.repeatBox = createEventBox(form.panel, LV_FLEX_FLOW_COLUMN);
+    createFormLabel(form.repeatBox, tr("Repeat"));
+    lv_obj_t* repeatRow = createEventRow(form.repeatBox);
+    const char* const repeatNames[5] = {tr("None"), tr("Daily"), tr("Weekly"), tr("Monthly"), tr("Yearly")};
+    for (uint32_t i = 0; i < 5; ++i) {
+        form.repeatChips[i] = createEventChip(repeatRow, repeatNames[i], i, onEventRepeatPressed, context);
+    }
+    form.customChip = createEventChip(repeatRow, tr("Custom"), static_cast<uint32_t>(CalendarRepeat::Custom),
+                                      onEventRepeatPressed, context);
+    form.intervalRow = createEventBox(form.repeatBox, LV_FLEX_FLOW_COLUMN);
+    form.intervalBox = createEventSlider(form.intervalRow, tr("Repeat every"), 1, 99, 1, onEventIntervalChanged, context);
+
+    form.weekdayRow = createEventRow(form.repeatBox);
+    for (uint32_t i = 0; i < 7; ++i) {
+        form.weekdayChips[i] = createEventChip(form.weekdayRow, calendarWeekdayName(static_cast<int>(i)), i,
+                                               onEventWeekdayPressed, context);
+    }
+
+    form.endRow = createEventBox(form.repeatBox, LV_FLEX_FLOW_COLUMN);
+    createFormLabel(form.endRow, tr("Ends"));
+    lv_obj_t* endChipRow = createEventRow(form.endRow);
+    const char* const endNames[3] = {tr("Never"), tr("After"), tr("On date")};
+    for (uint32_t i = 0; i < 3; ++i) {
+        form.endChips[i] = createEventChip(endChipRow, endNames[i], i, onEventEndPressed, context);
+    }
+    form.countRow = createEventBox(form.endRow, LV_FLEX_FLOW_COLUMN);
+    form.countBox = createEventSlider(form.countRow, tr("Occurrences"), 1, 99, 1, onEventCountChanged, context);
+    form.untilRow = createEventRow(form.endRow);
+    form.untilLabel = createDateButton(form.untilRow, onEventUntilPressed, context);
+
+    form.status = createFormLabel(form.panel, "");
+    lv_obj_set_hidden(form.status, true);
+
+    lv_obj_t* buttons = createEventRow(form.panel);
+    form.saveButton = lv_button_create(buttons);
+    lv_obj_add_event_cb(form.saveButton, onEventSave, LV_EVENT_CLICKED, context);
+    lv_label_set_text(lv_label_create(form.saveButton), tr("Save"));
+    createButton(buttons, tr("Cancel"), onEventCancel, context);
+
+    form.picker = lv_obj_create(parent);
+    lv_obj_set_width(form.picker, LV_PCT(100));
+    lv_obj_set_flex_grow(form.picker, 1);
+    lv_obj_set_flex_flow(form.picker, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_style_pad_all(form.picker, LV_DPX(4), 0);
+    lv_obj_set_style_pad_gap(form.picker, LV_DPX(4), 0);
+    lv_obj_set_style_border_width(form.picker, 0, LV_PART_MAIN);
+    lv_obj_set_scrollable(form.picker, false);
+    lv_obj_set_hidden(form.picker, true);
+    lv_obj_t* monthRow = createEventRow(form.picker);
+    createIconButton(monthRow, LVGL_ICON_SHARED_KEYBOARD_ARROW_LEFT, onPickerPreviousMonth, context);
+    form.pickerTitle = lv_label_create(monthRow);
+    lv_obj_set_flex_grow(form.pickerTitle, 1);
+    lv_obj_set_style_text_align(form.pickerTitle, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+    createIconButton(monthRow, LVGL_ICON_SHARED_KEYBOARD_ARROW_RIGHT, onPickerNextMonth, context);
+    form.pickerGrid = monthGridCreate(form.picker);
+    lv_obj_set_width(form.pickerGrid.panel, LV_PCT(100));
+    lv_obj_set_flex_grow(form.pickerGrid.panel, 1);
+
+    loadEventForm(context);
+    if (context->eventUploading) setEventFormStatus(context, tr("Uploading event..."));
+}
+
 // The list from today: from the full calendar, or else from the cached upcoming report.
 void addUpcomingEvents(CalendarContext* context) {
     const bool covered =
@@ -498,7 +1196,8 @@ void addUpcomingEvents(CalendarContext* context) {
         eventListAddMessage(context->agendaPanel, tr("No events found in the next 30 days."));
         return;
     }
-    eventListAddEvents(context->agendaPanel, *shownEvents, context->shownToday, context->shownToday);
+    eventListAddEvents(context->agendaPanel, *shownEvents, context->shownToday, context->shownToday,
+                       context->eventRefs, onEventRowClicked, context);
 }
 
 // The list from a picked day.
@@ -536,7 +1235,8 @@ void addEventsFrom(CalendarContext* context, const CalendarDate& date) {
         eventListAddMessage(context->agendaPanel, tr("Some recurring events could not be expanded."));
     }
     if (!events.empty()) {
-        eventListAddEvents(context->agendaPanel, events, date, context->shownToday);
+        eventListAddEvents(context->agendaPanel, events, date, context->shownToday,
+                           context->eventRefs, onEventRowClicked, context);
     } else if (hasFullCalendar(context)) {
         eventListAddMessage(context->agendaPanel, tr("No events in the 30 days from this date."));
     }
@@ -553,6 +1253,7 @@ void addEventsFrom(CalendarContext* context, const CalendarDate& date) {
 void refreshEventList(CalendarContext* context) {
     if (context->agendaPanel == nullptr) return;
     lv_obj_clean(context->agendaPanel);
+    context->eventRefs.clear();
     // Without the full calendar, the upcoming report is all there is for today.
     if (context->followToday ||
         (context->selectedDate == context->shownToday && !hasFullCalendar(context))) {
@@ -719,7 +1420,174 @@ void saveSettings(CalendarContext* context) {
     setStatus(context, tr("Calendar settings saved."));
 }
 
+// Fetches the event of the tapped row and opens the form with what the server has.
+void loadCalendarEvent(CalendarContext* context) {
+    CalendarEventRef picked;
+    {
+        std::lock_guard<std::mutex> lock(context->settingsMutex);
+        picked = context->pickedEvent;
+    }
+    uint32_t generation = 0;
+    const CalendarSyncSettings settings = getCalendarSyncSettings(context, &generation);
+    char message[sizeof(context->status)] {};
+    CalendarEventDraft draft {};
+    std::string reply;
+    bool loaded = calendarFetchEvent(settings, picked.uid, context->editObject, reply, message, sizeof(message));
+    char localId[sizeof(picked.localId)] {};
+    copyText(localId, sizeof(localId), picked.localId);
+    if (loaded) {
+        std::vector<CalendarEvent> events;
+        calendarParseResponse(reply, events);
+        const bool series = std::any_of(events.begin(), events.end(), [&picked](const CalendarEvent& event) {
+            return strcmp(event.uid, picked.uid) == 0 &&
+                   (event.recurrenceRule[0] != '\0' || event.recurrenceOverride);
+        });
+        // A rule that changed since the sync may no longer have the occurrence that was tapped.
+        if (series) {
+            events.erase(std::remove_if(events.begin(), events.end(), [&picked](const CalendarEvent& event) {
+                return strcmp(event.uid, picked.uid) != 0;
+            }), events.end());
+            loaded = calendarFindOccurrence(events, picked.startDate, picked.localId, picked.startTime, localId);
+            if (!loaded) {
+                copyText(message, sizeof(message), tr("The event changed on the server. Sync and try again."));
+            }
+        }
+    }
+    if (loaded) {
+        const CalendarEditResult result =
+            calendarReadEventDraft(context->editObject.ics, picked.uid, localId, draft);
+        if (result == CalendarEditResult::NotFound) {
+            copyText(message, sizeof(message), tr("The event changed on the server. Sync and try again."));
+        } else if (result != CalendarEditResult::Ok) {
+            copyText(message, sizeof(message), tr("This event can't be edited here."));
+        }
+        loaded = result == CalendarEditResult::Ok;
+    }
+    if (loaded) {
+        copyText(context->editUid, sizeof(context->editUid), picked.uid);
+        copyText(context->editLocalId, sizeof(context->editLocalId), localId);
+    }
 
+    lvgl_lock();
+    context->eventLoading = false;
+    if (context->settingsGeneration.load() != generation) {
+        loaded = false;
+        copyText(message, sizeof(message), tr("Calendar changed. Sync to load its events."));
+    }
+    // The user may have gone to another page while the event was loading.
+    if (loaded && !context->settingsVisible && !context->eventFormVisible && context->window != 0) {
+        context->originalEvent = draft;
+        context->eventDraft = draft;
+        context->eventFormVisible = true;
+        context->dateTarget = CalendarDateTarget::None;
+        setStatusLocked(context, "", false);
+        if (context->eventForm.panel != nullptr) {
+            setEventFormStatus(context, "");
+            loadEventForm(context);
+            refreshAll(context);
+            lv_group_focus_obj(context->eventForm.titleInput);
+        }
+    } else {
+        setStatusLocked(context, message, true);
+        refreshAll(context);
+    }
+    lvgl_unlock();
+}
+
+// Uploads the draft as a new event, or as a change of the loaded one.
+void saveCalendarEvent(CalendarContext* context) {
+    CalendarEventDraft draft {};
+    CalendarEventDraft original {};
+    uint32_t draftGeneration = 0;
+    {
+        std::lock_guard<std::mutex> lock(context->settingsMutex);
+        draft = context->pendingEvent;
+        original = context->originalEvent;
+        draftGeneration = context->pendingEventGeneration;
+    }
+    char message[sizeof(context->status)] {};
+    bool saved = false;
+    bool changed = true;
+    uint32_t settingsGeneration = 0;
+    const CalendarSyncSettings settings = getCalendarSyncSettings(context, &settingsGeneration);
+    const time_t now = time(nullptr);
+    char stamp[17] {};
+    tm utc {};
+    gmtime_r(&now, &utc);
+    strftime(stamp, sizeof(stamp), "%Y%m%dT%H%M%SZ", &utc);
+    std::string ics;
+
+    if (settingsGeneration != draftGeneration) {
+        copyText(message, sizeof(message), tr("Event not uploaded: calendar settings changed."));
+    } else if (draft.editing) {
+        const CalendarEditResult result = calendarPatchEventIcs(context->editObject.ics, context->editUid,
+                                                                context->editLocalId, original, draft, stamp, ics);
+        if (result == CalendarEditResult::Ok) {
+            changed = ics != context->editObject.ics;
+            saved = !changed || calendarUpdateEvent(settings, context->editObject, ics, message, sizeof(message));
+        } else if (result == CalendarEditResult::SeriesCannotMove) {
+            copyText(message, sizeof(message),
+                     tr("This series has changed occurrences. Move a single event instead."));
+        } else if (result == CalendarEditResult::SeriesRuleLocked) {
+            copyText(message, sizeof(message),
+                     tr("This series has changed or deleted occurrences, so its repeat settings can't be changed."));
+        } else if (result == CalendarEditResult::EndBeforeStart) {
+            copyText(message, sizeof(message), tr("The end must be after the start."));
+        } else if (result == CalendarEditResult::UntilBeforeStart) {
+            copyText(message, sizeof(message), tr("The end date must not be before the start."));
+        } else {
+            copyText(message, sizeof(message), tr("The event could not be saved."));
+        }
+    } else {
+        // The same draft is sent again under the same ID, as the server may have stored the last attempt.
+        char uid[40] {};
+        bool resend = false;
+        if (context->sentUid[0] != '\0' && calendarBuildEventIcs(draft, context->sentUid, context->sentStamp, ics) &&
+            ics == context->sentIcs) {
+            copyText(uid, sizeof(uid), context->sentUid);
+            resend = true;
+        } else {
+            snprintf(uid, sizeof(uid), "%08x%08x@tactility",
+                     static_cast<unsigned>(esp_random()), static_cast<unsigned>(esp_random()));
+        }
+        if (resend || calendarBuildEventIcs(draft, uid, stamp, ics)) {
+            if (!resend) {
+                copyText(context->sentUid, sizeof(context->sentUid), uid);
+                copyText(context->sentStamp, sizeof(context->sentStamp), stamp);
+                context->sentIcs = ics;
+            }
+            bool exists = false;
+            saved = calendarCreateEvent(settings, uid, ics, message, sizeof(message), &exists) || (resend && exists);
+            if (saved) {
+                context->sentUid[0] = '\0';
+                context->sentIcs.clear();
+            }
+        } else {
+            copyText(message, sizeof(message), tr("The event could not be saved."));
+        }
+    }
+
+    lvgl_lock();
+    context->eventUploading = false;
+    const bool formOpen = context->eventFormVisible;
+    if (saved && formOpen) {
+        closeEventForm(context);
+    } else if (formOpen) {
+        setEventFormStatus(context, message);
+        refreshEventForm(context);
+        // A buried window has no form to show the message in.
+        if (context->eventForm.panel == nullptr) setStatusLocked(context, message, true);
+    } else {
+        refreshAll(context);
+    }
+    lvgl_unlock();
+
+    if (saved) {
+        if (changed) signalRequest(context, REQUEST_SYNC);
+    } else if (!formOpen) {
+        setTransientStatus(context, message);
+    }
+}
 } // namespace
 
 void calendarLoadSettings(CalendarContext* context) {
@@ -817,10 +1685,15 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_align(context->toolbar, LV_ALIGN_TOP_MID, 0, 0);
     lvgl_toolbar_set_nav_action(context->toolbar, LV_SYMBOL_CLOSE, onClose, context);
     context->todayButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CIRCLE, onToday, context);
-    context->previousButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_KEYBOARD_ARROW_LEFT, onPreviousMonth, context);
+    context->previousButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_KEYBOARD_ARROW_LEFT, onPreviousOrAdd, context);
     context->nextButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_KEYBOARD_ARROW_RIGHT, onNextMonth, context);
-    context->viewButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CALENDAR_MONTH, onToggleView, context);
-    addToolbarButton(context->toolbar, LVGL_ICON_SHARED_SETTINGS, onOpenSettings, context);
+    // A toolbar holds at most TOOLBAR_ACTION_LIMIT (5) actions.
+    if (context->splitLayout) {
+        context->addEventButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_ADD, onAddEvent, context);
+    } else {
+        context->viewButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CALENDAR_MONTH, onToggleView, context);
+    }
+    context->settingsButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_SETTINGS, onOpenSettings, context);
 
     context->statusLabel = lv_label_create(parent);
     lv_obj_set_width(context->statusLabel, LV_PCT(100));
@@ -896,8 +1769,15 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
 
     createButton(context->settingsPanel, tr("Save"), onSaveSettings, context);
     createButton(context->settingsPanel, tr("Cancel"), onCancelSettings, context);
+    createEventForm(context, parent);
     refreshAll(context);
-    if (!context->settingsVisible) focusContent(context);
+    if (context->eventFormVisible && context->dateTarget != CalendarDateTarget::None) {
+        lv_group_focus_obj(context->eventForm.pickerGrid.days);
+    } else if (context->eventFormVisible) {
+        lv_group_focus_obj(context->eventForm.titleInput);
+    } else if (!context->settingsVisible) {
+        focusContent(context);
+    }
 }
 
 void calendarDestroyWidgets(void* userData) {
@@ -928,6 +1808,10 @@ void calendarDestroyWidgets(void* userData) {
     context->urlInput = nullptr;
     context->usernameInput = nullptr;
     context->passwordInput = nullptr;
+    context->addEventButton = nullptr;
+    context->settingsButton = nullptr;
+    context->eventForm = {};
+    context->eventRefs.clear();
 }
 
 void calendarProcessRequests(CalendarContext* context) {
@@ -936,6 +1820,17 @@ void calendarProcessRequests(CalendarContext* context) {
 
     if ((requests & REQUEST_SAVE) != 0) {
         saveSettings(context);
+    }
+    if ((requests & REQUEST_LOAD_EVENT) != 0) {
+        loadCalendarEvent(context);
+    }
+    if ((requests & REQUEST_SAVE_EVENT) != 0) {
+        saveCalendarEvent(context);
+    }
+    if ((requests & REQUEST_DISCARD_EVENT) != 0) {
+        lvgl_lock();
+        if (context->eventFormVisible && !context->eventUploading) closeEventForm(context);
+        lvgl_unlock();
     }
     if ((requests & REQUEST_SYNC) != 0) {
         setStatus(context, tr("Syncing CalDAV calendar..."));

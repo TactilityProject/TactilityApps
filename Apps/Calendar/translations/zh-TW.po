@@ -11,6 +11,9 @@ msgstr "；快取未儲存。"
 msgid "A calendar entry is too large to load."
 msgstr "行事曆項目過大，無法載入。"
 
+msgid "After"
+msgstr "依次數"
+
 msgid "Agenda incomplete"
 msgstr "行程不完整"
 
@@ -26,8 +29,20 @@ msgstr "行程已更新；完整重新整理失敗：%s%s"
 msgid "Agenda uses previous report"
 msgstr "行程沿用上次結果"
 
+msgid "All day"
+msgstr "整天"
+
+msgid "All events"
+msgstr "所有行程"
+
+msgid "An event with this ID already exists on the server."
+msgstr "伺服器上已有此 ID 的活動。"
+
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "應用程式儲存空間無法使用；無法儲存設定。"
+
+msgid "Apply to"
+msgstr "套用至"
 
 msgid "Apr"
 msgstr "4月"
@@ -101,14 +116,44 @@ msgstr "無法讀取裝置時鐘。"
 msgid "Could not start the Agenda coverage timer."
 msgstr "無法啟動行程計時器。"
 
+msgid "Custom"
+msgstr "自訂"
+
+msgid "Daily"
+msgstr "每天"
+
 msgid "Dec"
 msgstr "12月"
 
 msgid "Downloaded %zu calendar events."
 msgstr "已下載 %zu 個行程。"
 
+msgid "Edit event"
+msgstr "編輯行程"
+
+msgid "End"
+msgstr "結束"
+
+msgid "Ends"
+msgstr "重複結束"
+
+msgid "Ends %d days after it starts"
+msgstr "開始後第 %d 天結束"
+
+msgid "Ends the day after it starts"
+msgstr "開始後次日結束"
+
+msgid "Enter a title for the event."
+msgstr "請輸入活動標題。"
+
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "請在設定中輸入有效的 HTTPS 行事曆網址。"
+
+msgid "Event not uploaded: calendar settings changed."
+msgstr "活動未上傳：行事曆設定已變更。"
+
+msgid "Event title"
+msgstr "活動標題"
 
 msgid "Events are synced up to {date}."
 msgstr "行程已同步至{date}。"
@@ -134,6 +179,9 @@ msgstr "6月"
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "已載入 %zu 個快取行程。同步以更新。"
 
+msgid "Loading event..."
+msgstr "正在載入行程..."
+
 msgid "Mar"
 msgstr "3月"
 
@@ -143,23 +191,47 @@ msgstr "5月"
 msgid "Mon"
 msgstr "一"
 
+msgid "Monthly"
+msgstr "每月"
+
+msgid "Never"
+msgstr "永不"
+
+msgid "New event"
+msgstr "新增活動"
+
 msgid "No events found in the next 30 days."
 msgstr "未來 30 天沒有行程。"
 
 msgid "No events in the 30 days from this date."
 msgstr "自該日期起的30天內沒有行程。"
 
+msgid "None"
+msgstr "無"
+
 msgid "Nov"
 msgstr "11月"
 
+msgid "Occurrences"
+msgstr "次數"
+
 msgid "Oct"
 msgstr "10月"
+
+msgid "On date"
+msgstr "依日期"
 
 msgid "Password"
 msgstr "密碼"
 
 msgid "Ready to sync the full calendar."
 msgstr "可以同步完整行事曆。"
+
+msgid "Repeat"
+msgstr "重複"
+
+msgid "Repeat every"
+msgstr "重複間隔"
 
 msgid "Sat"
 msgstr "六"
@@ -176,6 +248,9 @@ msgstr "9月"
 msgid "Set the device clock before syncing."
 msgstr "同步前請設定裝置時鐘。"
 
+msgid "Set the device clock to save events."
+msgstr "請先設定裝置時鐘再儲存行程。"
+
 msgid "Set the device clock to view the Agenda."
 msgstr "請設定裝置時鐘以檢視行程。"
 
@@ -184,6 +259,9 @@ msgstr "部分快取行程無法計算，可能需要同步。"
 
 msgid "Some recurring events could not be expanded."
 msgstr "部分重複行程無法展開。"
+
+msgid "Start"
+msgstr "開始"
 
 msgid "Sun"
 msgstr "日"
@@ -200,20 +278,59 @@ msgstr "同步後即可檢視其他日期。"
 msgid "Syncing CalDAV calendar..."
 msgstr "正在同步行事曆..."
 
+msgid "The calendar does not accept new events."
+msgstr "此行事曆不接受新活動。"
+
 msgid "The calendar has too many events for the memory of this device."
 msgstr "行程過多，超出本裝置記憶體。"
+
+msgid "The end date must not be before the start."
+msgstr "結束日期不可早於開始日期。"
+
+msgid "The end must be after the start."
+msgstr "結束時間必須晚於開始時間。"
+
+msgid "The event changed on the server. Sync and try again."
+msgstr "伺服器上的行程已變更。請同步後再試。"
+
+msgid "The event could not be saved."
+msgstr "無法儲存活動。"
+
+msgid "The event was not found on the server. Sync and try again."
+msgstr "伺服器上找不到該行程。請同步後再試。"
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "完整行事曆回應不完整或無效。"
 
+msgid "The server sent no version of the event, so it can't be changed safely."
+msgstr "伺服器未傳送行程版本，無法安全修改。"
+
 msgid "The upcoming-events response is incomplete or invalid."
 msgstr "近期行程回應不完整或無效。"
+
+msgid "This event"
+msgstr "此行程"
+
+msgid "This event can't be edited here."
+msgstr "無法在此編輯該行程。"
+
+msgid "This event is too large to edit."
+msgstr "此行程過大，無法編輯。"
 
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "此韌體不含 HTTPS 憑證包。"
 
+msgid "This series has changed occurrences. Move a single event instead."
+msgstr "此重複行程含有已修改的單次行程。請改為移動單一行程。"
+
 msgid "Thu"
 msgstr "四"
+
+msgid "Time zone: %s"
+msgstr "時區：%s"
+
+msgid "Title"
+msgstr "標題"
 
 msgid "Today, {date}"
 msgstr "今天，{date}"
@@ -224,6 +341,12 @@ msgstr "明天，{date}"
 msgid "Tue"
 msgstr "二"
 
+msgid "Upload failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "上傳失敗。請檢查 Wi-Fi、URL 和 HTTPS 憑證。"
+
+msgid "Uploading event..."
+msgstr "正在上傳活動..."
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "請使用 CalDAV 行事曆集合網址。"
 
@@ -233,6 +356,12 @@ msgstr "使用者名稱"
 msgid "Wed"
 msgstr "三"
 
+msgid "Weekly"
+msgstr "每週"
+
+msgid "Yearly"
+msgstr "每年"
+
 msgid "all day"
 msgstr "全天"
 
@@ -241,3 +370,21 @@ msgstr "{year}年{month}"
 
 msgid "{weekday} {day} {month}"
 msgstr "{month}{day}日 週{weekday}"
+
+msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "無法載入活動。請檢查 Wi-Fi、網址和 HTTPS 憑證。"
+
+msgid "This series has changed or deleted occurrences, so its repeat settings can't be changed."
+msgstr "此系列中有已變更或刪除的活動，因此無法變更其重複設定。"
+
+msgid "No"
+msgstr "否"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "Unsaved changes"
+msgstr "未儲存的變更"
+
+msgid "Are you sure you want to discard your changes?"
+msgstr "確定要捨棄變更嗎？"

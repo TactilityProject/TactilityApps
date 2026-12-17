@@ -11,6 +11,9 @@ msgstr " (캐시 저장 안 됨)"
 msgid "A calendar entry is too large to load."
 msgstr "캘린더 항목이 너무 커서 불러올 수 없습니다."
 
+msgid "After"
+msgstr "횟수 지정"
+
 msgid "Agenda incomplete"
 msgstr "일정이 불완전함"
 
@@ -26,8 +29,20 @@ msgstr "일정 갱신됨. 전체 새로 고침 실패: %s%s"
 msgid "Agenda uses previous report"
 msgstr "이전 결과를 사용하는 일정"
 
+msgid "All day"
+msgstr "종일"
+
+msgid "All events"
+msgstr "모든 일정"
+
+msgid "An event with this ID already exists on the server."
+msgstr "이 ID의 일정이 이미 서버에 있습니다."
+
 msgid "App storage is unavailable; settings cannot be saved."
 msgstr "앱 저장소가 없어 설정을 저장할 수 없습니다."
+
+msgid "Apply to"
+msgstr "적용 대상"
 
 msgid "Apr"
 msgstr "4월"
@@ -101,14 +116,44 @@ msgstr "기기 시계를 읽을 수 없습니다."
 msgid "Could not start the Agenda coverage timer."
 msgstr "일정 타이머를 시작할 수 없습니다."
 
+msgid "Custom"
+msgstr "사용자 지정"
+
+msgid "Daily"
+msgstr "매일"
+
 msgid "Dec"
 msgstr "12월"
 
 msgid "Downloaded %zu calendar events."
 msgstr "일정 %zu개를 내려받았습니다."
 
+msgid "Edit event"
+msgstr "일정 편집"
+
+msgid "End"
+msgstr "종료"
+
+msgid "Ends"
+msgstr "반복 종료"
+
+msgid "Ends %d days after it starts"
+msgstr "시작 %d일 후 종료"
+
+msgid "Ends the day after it starts"
+msgstr "시작 다음 날 종료"
+
+msgid "Enter a title for the event."
+msgstr "일정 제목을 입력하세요."
+
 msgid "Enter a valid HTTPS calendar collection URL in Settings."
 msgstr "설정에서 올바른 HTTPS 캘린더 URL을 입력하세요."
+
+msgid "Event not uploaded: calendar settings changed."
+msgstr "일정을 업로드하지 않았습니다: 캘린더 설정이 변경되었습니다."
+
+msgid "Event title"
+msgstr "일정 제목"
 
 msgid "Events are synced up to {date}."
 msgstr "{date}까지의 일정이 동기화되었습니다."
@@ -134,6 +179,9 @@ msgstr "6월"
 msgid "Loaded %zu cached events. Sync to update."
 msgstr "저장된 일정 %zu개를 불러왔습니다. 동기화해 갱신하세요."
 
+msgid "Loading event..."
+msgstr "일정 불러오는 중..."
+
 msgid "Mar"
 msgstr "3월"
 
@@ -143,23 +191,47 @@ msgstr "5월"
 msgid "Mon"
 msgstr "월"
 
+msgid "Monthly"
+msgstr "매월"
+
+msgid "Never"
+msgstr "안 함"
+
+msgid "New event"
+msgstr "새 일정"
+
 msgid "No events found in the next 30 days."
 msgstr "앞으로 30일 동안 일정이 없습니다."
 
 msgid "No events in the 30 days from this date."
 msgstr "이 날짜부터 30일 동안 일정이 없습니다."
 
+msgid "None"
+msgstr "없음"
+
 msgid "Nov"
 msgstr "11월"
 
+msgid "Occurrences"
+msgstr "횟수"
+
 msgid "Oct"
 msgstr "10월"
+
+msgid "On date"
+msgstr "날짜 지정"
 
 msgid "Password"
 msgstr "비밀번호"
 
 msgid "Ready to sync the full calendar."
 msgstr "전체 캘린더를 동기화할 준비가 되었습니다."
+
+msgid "Repeat"
+msgstr "반복"
+
+msgid "Repeat every"
+msgstr "반복 간격"
 
 msgid "Sat"
 msgstr "토"
@@ -176,6 +248,9 @@ msgstr "9월"
 msgid "Set the device clock before syncing."
 msgstr "동기화 전에 기기 시계를 설정하세요."
 
+msgid "Set the device clock to save events."
+msgstr "일정을 저장하려면 기기 시계를 설정하세요."
+
 msgid "Set the device clock to view the Agenda."
 msgstr "일정을 보려면 기기 시계를 설정하세요."
 
@@ -184,6 +259,9 @@ msgstr "일부 일정을 계산할 수 없습니다. 동기화가 필요할 수 
 
 msgid "Some recurring events could not be expanded."
 msgstr "일부 반복 일정을 펼칠 수 없었습니다."
+
+msgid "Start"
+msgstr "시작"
 
 msgid "Sun"
 msgstr "일"
@@ -200,20 +278,59 @@ msgstr "다른 날짜를 보려면 동기화하세요."
 msgid "Syncing CalDAV calendar..."
 msgstr "캘린더 동기화 중..."
 
+msgid "The calendar does not accept new events."
+msgstr "이 캘린더는 새 일정을 받지 않습니다."
+
 msgid "The calendar has too many events for the memory of this device."
 msgstr "일정이 너무 많아 이 기기의 메모리에 담을 수 없습니다."
+
+msgid "The end date must not be before the start."
+msgstr "종료 날짜는 시작일보다 빠를 수 없습니다."
+
+msgid "The end must be after the start."
+msgstr "종료는 시작보다 늦어야 합니다."
+
+msgid "The event changed on the server. Sync and try again."
+msgstr "서버의 일정이 변경되었습니다. 동기화한 후 다시 시도하세요."
+
+msgid "The event could not be saved."
+msgstr "일정을 저장할 수 없습니다."
+
+msgid "The event was not found on the server. Sync and try again."
+msgstr "서버에서 일정을 찾을 수 없습니다. 동기화한 후 다시 시도하세요."
 
 msgid "The full-calendar response is incomplete or invalid."
 msgstr "전체 캘린더 응답이 불완전하거나 잘못되었습니다."
 
+msgid "The server sent no version of the event, so it can't be changed safely."
+msgstr "서버가 일정의 버전을 보내지 않아 안전하게 변경할 수 없습니다."
+
 msgid "The upcoming-events response is incomplete or invalid."
 msgstr "예정된 일정 응답이 불완전하거나 잘못되었습니다."
+
+msgid "This event"
+msgstr "이 일정"
+
+msgid "This event can't be edited here."
+msgstr "이 일정은 여기에서 편집할 수 없습니다."
+
+msgid "This event is too large to edit."
+msgstr "이 일정은 너무 커서 편집할 수 없습니다."
 
 msgid "This firmware has no HTTPS certificate bundle."
 msgstr "이 펌웨어에는 HTTPS 인증서 묶음이 없습니다."
 
+msgid "This series has changed occurrences. Move a single event instead."
+msgstr "이 반복 일정에는 변경된 회차가 있습니다. 개별 일정을 옮기세요."
+
 msgid "Thu"
 msgstr "목"
+
+msgid "Time zone: %s"
+msgstr "시간대: %s"
+
+msgid "Title"
+msgstr "제목"
 
 msgid "Today, {date}"
 msgstr "오늘, {date}"
@@ -224,6 +341,12 @@ msgstr "내일, {date}"
 msgid "Tue"
 msgstr "화"
 
+msgid "Upload failed. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "업로드에 실패했습니다. Wi-Fi, URL, HTTPS 인증서를 확인하세요."
+
+msgid "Uploading event..."
+msgstr "일정 업로드 중..."
+
 msgid "Use your CalDAV calendar collection URL."
 msgstr "CalDAV 캘린더 URL을 사용하세요."
 
@@ -233,6 +356,12 @@ msgstr "사용자 이름"
 msgid "Wed"
 msgstr "수"
 
+msgid "Weekly"
+msgstr "매주"
+
+msgid "Yearly"
+msgstr "매년"
+
 msgid "all day"
 msgstr "종일"
 
@@ -241,3 +370,21 @@ msgstr "{year}년 {month}"
 
 msgid "{weekday} {day} {month}"
 msgstr "{month} {day}일 ({weekday})"
+
+msgid "Could not load the event. Check Wi-Fi, URL and HTTPS certificate."
+msgstr "일정을 불러오지 못했습니다. Wi-Fi, URL, HTTPS 인증서를 확인하세요."
+
+msgid "This series has changed or deleted occurrences, so its repeat settings can't be changed."
+msgstr "이 반복 일정에는 변경되거나 삭제된 일정이 있어 반복 설정을 변경할 수 없습니다."
+
+msgid "No"
+msgstr "아니요"
+
+msgid "Yes"
+msgstr "예"
+
+msgid "Unsaved changes"
+msgstr "저장되지 않은 변경 사항"
+
+msgid "Are you sure you want to discard your changes?"
+msgstr "변경 사항을 버리시겠습니까?"

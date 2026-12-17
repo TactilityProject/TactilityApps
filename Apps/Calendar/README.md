@@ -1,6 +1,6 @@
 # Calendar
 
-Read-only CalDAV calendar viewer for Tactility.
+CalDAV calendar for Tactility.
 
 ## Features
 
@@ -10,6 +10,8 @@ Read-only CalDAV calendar viewer for Tactility.
 - Shows next 30 days from cached event times and recurring events
 - Lets you configure a calendar collection URL, username and password
 - Stores account settings using Tactility preferences
+- Creates events with the plus button: title, date, times or all day, and daily, weekly, monthly or yearly repetition
+- Edits an event when its row is tapped, for a repeating event either one occurrence or all of them
 - Lists the next 30 days of events, grouped by day, from today or from any selected date
 - Small screens show the list, with a week strip on touch devices (swipe to change week) and a full-screen month view
 - Larger screens show the month next to the list
