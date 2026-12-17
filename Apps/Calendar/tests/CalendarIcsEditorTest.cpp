@@ -70,7 +70,7 @@ void weekdays() {
     Edit split(calendar("", "DTSTART:20261207T090000\nDTEND:20261207T100000\nRRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,SU\n"),
                "L20261207T090000");
     calendarMoveDraftDate(split.draft, {2026, 12, 8});
-    expect(split.save() == Result::NotEditable, "a move that would regroup the weeks of an interval is refused",
+    expect(split.save() == Result::SeriesMoveUnsupported, "a move that would regroup the weeks of an interval is refused",
            split.output);
 }
 
@@ -80,6 +80,13 @@ void until() {
         "RRULE:FREQ=DAILY;UNTIL=20270101T045959Z\n");
     Edit west(newYork, "L20261201T090000");
     expect(west.original.until == CalendarDate {2026, 12, 31}, "UNTIL west of UTC is read as the local date", "");
+
+    // One second before the occurrence on 31 December, which is on the next date in UTC.
+    Edit evening(calendar(zone("America/New_York", "-0500"),
+        "DTSTART;TZID=America/New_York:20261201T200000\nDTEND;TZID=America/New_York:20261201T210000\n"
+        "RRULE:FREQ=DAILY;UNTIL=20270101T005959Z\n"), "L20261201T200000");
+    expect(evening.original.until == CalendarDate {2026, 12, 30},
+           "UNTIL just before an evening occurrence is read as the date before it", "");
 
     const std::string tokyo = calendar(zone("Asia/Tokyo", "+0900"),
         "DTSTART;TZID=Asia/Tokyo:20261201T080000\nDTEND;TZID=Asia/Tokyo:20261201T090000\n"
@@ -118,7 +125,7 @@ void until() {
            "an unknown zone keeps an UNTIL that wasn't changed", kept.output);
     Edit refused(unknown, "L20261201T090000");
     refused.draft.until = {2026, 12, 20};
-    expect(refused.save() == Result::NotEditable, "an unknown zone refuses a new end date", refused.output);
+    expect(refused.save() == Result::ZoneUnsupported, "an unknown zone refuses a new end date", refused.output);
 }
 
 void daylightSaving() {
@@ -196,7 +203,7 @@ void mixedZones() {
 
     Edit unknown(calendar("", "DTSTART:20261217T100000Z\nDTEND;TZID=Nowhere:20261217T120000\n"), "");
     unknown.draft.startMinutes = 10 * 60 + 30;
-    expect(unknown.save() == Result::NotEditable, "times are refused when a zone is unknown", unknown.output);
+    expect(unknown.save() == Result::ZoneUnsupported, "times are refused when a zone is unknown", unknown.output);
 }
 
 void exceptions() {
@@ -211,6 +218,38 @@ void exceptions() {
     expect(move.save() == Result::SeriesCannotMove, "a move with exceptions is refused as a move", move.output);
 }
 
+void monthsAndYears() {
+    const std::string monthly = calendar("",
+        "DTSTART:20260110T090000\nDTEND:20260111T100000\nRRULE:FREQ=MONTHLY\n");
+    Edit month(monthly, "L20260210T090000");
+    calendarMoveDraftDate(month.draft, {2026, 3, 10});
+    expect(month.save() == Result::Ok && month.wrote("DTSTART:20260210T090000") && month.wrote("DTEND:20260211T100000"),
+           "moving a monthly series to another month keeps the picked day", month.output);
+
+    Edit day(monthly, "L20260210T090000");
+    calendarMoveDraftDate(day.draft, {2026, 2, 12});
+    expect(day.save() == Result::Ok && day.wrote("DTSTART:20260112T090000"),
+           "moving a monthly series within the month moves its start by the same days", day.output);
+
+    Edit missing(calendar("", "DTSTART:20260210T090000\nDTEND:20260210T100000\nRRULE:FREQ=MONTHLY\n"),
+                 "L20260310T090000");
+    calendarMoveDraftDate(missing.draft, {2026, 3, 31});
+    expect(missing.save() == Result::SeriesMoveUnsupported,
+           "a monthly series can't move to a day that its first month doesn't have", missing.output);
+
+    const std::string yearly = calendar("",
+        "DTSTART:20230110T090000\nDTEND:20230110T100000\nRRULE:FREQ=YEARLY\n");
+    Edit year(yearly, "L20240110T090000");
+    calendarMoveDraftDate(year.draft, {2024, 3, 10});
+    expect(year.save() == Result::Ok && year.wrote("DTSTART:20230310T090000"),
+           "moving a yearly series across a leap day keeps the picked date", year.output);
+
+    Edit leap(yearly, "L20240110T090000");
+    calendarMoveDraftDate(leap.draft, {2024, 2, 29});
+    expect(leap.save() == Result::SeriesMoveUnsupported,
+           "a yearly series can't move to a leap day that its first year doesn't have", leap.output);
+}
+
 } // namespace
 
 int main() {
@@ -221,6 +260,7 @@ int main() {
     repeatNone();
     mixedZones();
     exceptions();
+    monthsAndYears();
     printf("%d failure(s)\n", failures);
     return failures == 0 ? 0 : 1;
 }

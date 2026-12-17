@@ -15,6 +15,10 @@ enum class CalendarEditResult {
     SeriesCannotMove,
     // The repeat settings of a series with changed or removed occurrences can't change.
     SeriesRuleLocked,
+    // The repeat rule can't express the series after the move.
+    SeriesMoveUnsupported,
+    // The change needs the UTC offset of a time zone that the object doesn't describe in a supported way.
+    ZoneUnsupported,
     EndBeforeStart,
     // The date that the repeat ends on is before the start.
     UntilBeforeStart,

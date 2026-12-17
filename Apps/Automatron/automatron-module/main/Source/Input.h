@@ -29,6 +29,7 @@ void inputFree(Input* input);
 error_t inputEnsureTouch(Input* input);
 error_t inputEnsureKeyboard(Input* input);
 
+/** @a x and @a y are coordinates of the unrotated display */
 void inputTouchSet(Input* input, bool pressed, int32_t x, int32_t y);
 /** @return false when the queue is full */
 bool inputKeyQueue(Input* input, uint32_t codepoint, bool pressed);

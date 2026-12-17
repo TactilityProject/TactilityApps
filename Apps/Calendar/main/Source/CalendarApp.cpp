@@ -39,7 +39,6 @@ constexpr uint32_t REQUEST_SAVE = 1U;
 constexpr uint32_t REQUEST_SYNC = 2U;
 constexpr uint32_t REQUEST_SAVE_EVENT = 4U;
 constexpr uint32_t REQUEST_LOAD_EVENT = 8U;
-constexpr uint32_t REQUEST_DISCARD_EVENT = 16U;
 constexpr int MINUTE_STEP = 5;
 // Times before this are not the device clock, so an event would be stamped with a wrong date.
 constexpr time_t CLOCK_VALID_AFTER = 1735689600;
@@ -618,11 +617,15 @@ const char* eventDraftProblem(const CalendarEventDraft& draft, const CalendarEve
 }
 
 bool sameEventInput(const CalendarEventDraft& left, const CalendarEventDraft& right) {
-    return strcmp(left.title, right.title) == 0 && left.date == right.date &&
-        left.startMinutes == right.startMinutes && left.endMinutes == right.endMinutes &&
-        left.allDay == right.allDay && left.repeat == right.repeat && left.interval == right.interval &&
+    if (strcmp(left.title, right.title) != 0 || left.date != right.date ||
+        left.startMinutes != right.startMinutes || left.endMinutes != right.endMinutes ||
+        left.allDay != right.allDay || left.repeat != right.repeat) {
+        return false;
+    }
+    // Without repetition, the form hides the other repeat settings.
+    return left.repeat == CalendarRepeat::None || (left.interval == right.interval &&
         left.weekdays == right.weekdays && left.repeatEnd == right.repeatEnd &&
-        left.count == right.count && left.until == right.until;
+        left.count == right.count && left.until == right.until);
 }
 
 // Shows what the draft implies: which rows are visible, which chips are selected, and the dates.
@@ -994,8 +997,22 @@ void openEventForm(CalendarContext* context) {
     lv_group_focus_obj(context->eventForm.titleInput);
 }
 
+void onDiscardTimer(lv_timer_t* timer) {
+    auto* context = static_cast<CalendarContext*>(lv_timer_get_user_data(timer));
+    context->discardTimer = nullptr;
+    if (context->eventFormVisible && !context->eventUploading) closeEventForm(context);
+}
+
+// Runs on the dialog's task. Its stack is too small to refresh the calendar, so the LVGL task closes the form.
 void onDiscardDialogResult(int32_t button, void* userData) {
-    if (button == 1) signalRequest(static_cast<CalendarContext*>(userData), REQUEST_DISCARD_EVENT);
+    if (button != 1) return;
+    auto* context = static_cast<CalendarContext*>(userData);
+    lvgl_lock();
+    if (context->eventForm.panel != nullptr && context->discardTimer == nullptr) {
+        context->discardTimer = lv_timer_create(onDiscardTimer, 1, context);
+        if (context->discardTimer != nullptr) lv_timer_set_repeat_count(context->discardTimer, 1);
+    }
+    lvgl_unlock();
 }
 
 void closeEventFormOrWarn(CalendarContext* context) {
@@ -1531,6 +1548,12 @@ void saveCalendarEvent(CalendarContext* context) {
         } else if (result == CalendarEditResult::SeriesRuleLocked) {
             copyText(message, sizeof(message),
                      tr("This series has changed or deleted occurrences, so its repeat settings can't be changed."));
+        } else if (result == CalendarEditResult::SeriesMoveUnsupported) {
+            copyText(message, sizeof(message),
+                     tr("This series can't be moved to that date. Move a single event instead."));
+        } else if (result == CalendarEditResult::ZoneUnsupported) {
+            copyText(message, sizeof(message),
+                     tr("The time zone of this event isn't supported, so this change can't be saved."));
         } else if (result == CalendarEditResult::EndBeforeStart) {
             copyText(message, sizeof(message), tr("The end must be after the start."));
         } else if (result == CalendarEditResult::UntilBeforeStart) {
@@ -1790,6 +1813,10 @@ void calendarDestroyWidgets(void* userData) {
         lv_timer_delete(context->agendaCoverageTimer);
         context->agendaCoverageTimer = nullptr;
     }
+    if (context->discardTimer != nullptr) {
+        lv_timer_delete(context->discardTimer);
+        context->discardTimer = nullptr;
+    }
     context->agendaCoverageExpired = false;
     system_bars_set_main_action(nullptr, nullptr, nullptr);
     system_bars_set_page_button_callbacks(nullptr, nullptr, nullptr);
@@ -1826,11 +1853,6 @@ void calendarProcessRequests(CalendarContext* context) {
     }
     if ((requests & REQUEST_SAVE_EVENT) != 0) {
         saveCalendarEvent(context);
-    }
-    if ((requests & REQUEST_DISCARD_EVENT) != 0) {
-        lvgl_lock();
-        if (context->eventFormVisible && !context->eventUploading) closeEventForm(context);
-        lvgl_unlock();
     }
     if ((requests & REQUEST_SYNC) != 0) {
         setStatus(context, tr("Syncing CalDAV calendar..."));

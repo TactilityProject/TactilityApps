@@ -2,6 +2,7 @@
 #include "Actions.h"
 #include "Input.h"
 #include "Script.h"
+#include "Ui.h"
 
 #include <automatron.h>
 
@@ -49,16 +50,19 @@ static error_t start() {
     const error_t error = inputRegisterDrivers();
     if (error != ERROR_NONE) {
         LOG_E(TAG, "Could not register the input drivers: %s", error_to_string(error));
+        return error;
     }
-    return error;
+    return uiStart();
 }
 
 static error_t stop() {
     const error_t error = inputUnregisterDrivers();
     if (error != ERROR_NONE) {
         LOG_E(TAG, "Could not remove the virtual keyboard: %s", error_to_string(error));
+        return error;
     }
-    return error;
+    uiStop();
+    return ERROR_NONE;
 }
 
 static const ModuleSymbol symbols[] = {

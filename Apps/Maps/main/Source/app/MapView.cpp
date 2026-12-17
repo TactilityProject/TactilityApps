@@ -34,6 +34,8 @@ namespace {
 
 /** The tile cache takes at most this share of the PSRAM that is free when the map starts. */
 constexpr size_t TILE_CACHE_MAX_SHARE_PERCENT = 40;
+/** When that share can't hold the tiles of the screen, the cache takes more, but leaves this much for the renderers. */
+constexpr size_t TILE_CACHE_KEEP_FREE = 1600 * 1024;
 
 /** The density the map's pixel sizes were made for: the T-Deck's display. */
 constexpr float REFERENCE_DPI = 143.0f;
@@ -42,7 +44,7 @@ constexpr float REFERENCE_DPI = 143.0f;
  * Rendered tiles (128 KB each) for this screen: every tile that a view turned any way can show (the box around the
  * screen's diagonal, tiles not aligned with it), the spare slots for the magnified ancestors while tiles render, and a
  * few of the ring around the screen, for panning. 17 on the T-Deck (was a fixed 20: 2.5 MB), 35 on 800 x 480, 47 on 1024 x 600.
- * Limited by the PSRAM that is free, but never below what the screen shows, or tiles are drawn again and again.
+ * Limited by the PSRAM that is free. With fewer slots than the screen needs, only the tiles nearest to its centre are drawn.
  */
 int tileCacheSlots(int width, int height, size_t freePsram) {
     const double diagonal = std::sqrt(static_cast<double>(width) * width + static_cast<double>(height) * height);
@@ -51,10 +53,15 @@ int tileCacheSlots(int width, int height, size_t freePsram) {
     const int wanted = std::max(TileWorker::MIN_CACHE_SLOTS, visible + TileWorker::CACHE_SPARE_SLOTS + span - 1);
     const int affordable = static_cast<int>(freePsram / 100 * TILE_CACHE_MAX_SHARE_PERCENT / TileCache::TILE_BYTES);
     const int floor = std::max(TileWorker::MIN_CACHE_SLOTS, visible + TileWorker::CACHE_SPARE_SLOTS);
-    if (affordable < floor) {
-        logError("Tile cache: %d slots wanted for %dx%d, PSRAM allows %d", floor, width, height, affordable);
+    if (affordable >= floor) {
+        return std::min(wanted, affordable);
     }
-    return std::max(floor, std::min(wanted, affordable));
+    const int available = freePsram > TILE_CACHE_KEEP_FREE ? static_cast<int>((freePsram - TILE_CACHE_KEEP_FREE) / TileCache::TILE_BYTES) : 0;
+    const int slots = std::clamp(available, TileWorker::MIN_CACHE_SLOTS, floor);
+    if (slots < floor) {
+        logInfo("Tile cache: %d slots wanted for %dx%d, PSRAM (%u KB free) allows %d", floor, width, height, static_cast<unsigned>(freePsram / 1024), slots);
+    }
+    return slots;
 }
 constexpr uint32_t LOOP_INTERVAL_MS = 15;
 constexpr uint32_t POINTER_HIDE_MS = 3000;

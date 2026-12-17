@@ -183,6 +183,11 @@ inline uint8_t luma565(uint16_t c) {
     return (uint8_t)((77u * r + 150u * g + 29u * b) >> 8);
 }
 
+// Whole cache lines: esp_cache_msync() rejects other sizes, and no other data shares the last line
+size_t getFrameBytes(int width, int height) {
+    return ((size_t)width * height * 2 + 63) & ~(size_t)63;
+}
+
 uint16_t* allocateFrame(size_t bytes) {
     const MemoryPolicy policy = { .required = 0, .desired = MEMORY_CAPABILITY_EXTERNAL, .alignment = 64 };
     return (uint16_t*)memory_alloc_with_policy(bytes, &policy);
@@ -221,7 +226,7 @@ bool DisplayOutput::init(Device* displayDevice, const ScreenInfo& info) {
 
     // In PSRAM: internal RAM is too small for a frame on most devices and, measured, makes little
     // difference (see PERFORMANCE.md). 64-byte aligned, as it's also the PPA's input.
-    const size_t frameBytes = (size_t)frameWidth * frameHeight * 2;
+    const size_t frameBytes = getFrameBytes(frameWidth, frameHeight);
     frames[0] = allocateFrame(frameBytes);
     backFrame = 0;
     xMap = (uint16_t*)memory_alloc(uw * sizeof(uint16_t));
@@ -323,7 +328,7 @@ void DisplayOutput::startPresentTask() {
     if (portNUM_PROCESSORS < 2) {
         return;
     }
-    const size_t frameBytes = (size_t)frameWidth * frameHeight * 2;
+    const size_t frameBytes = getFrameBytes(frameWidth, frameHeight);
     frames[1] = allocateFrame(frameBytes);
     if (frames[1] == nullptr) {
         LOG_W(TAG, "No memory for a second frame: frames are sent on the game's core");
@@ -436,7 +441,7 @@ void DisplayOutput::present(const uint8_t* uiMask) {
 #if HD_USE_PPA
     // Write the frame back from the CPU caches for the PPA, on the core that drew it: each core has
     // its own L1 data cache, and a write-back from the display task's core may miss this core's lines.
-    esp_cache_msync(frames[backFrame], (size_t)frameWidth * frameHeight * 2, ESP_CACHE_MSYNC_FLAG_DIR_C2M);
+    esp_cache_msync(frames[backFrame], getFrameBytes(frameWidth, frameHeight), ESP_CACHE_MSYNC_FLAG_DIR_C2M);
 #endif
 #ifdef ESP_PLATFORM
     if (presentTask != nullptr) {

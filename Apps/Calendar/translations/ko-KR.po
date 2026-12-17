@@ -388,3 +388,9 @@ msgstr "저장되지 않은 변경 사항"
 
 msgid "Are you sure you want to discard your changes?"
 msgstr "변경 사항을 버리시겠습니까?"
+
+msgid "This series can't be moved to that date. Move a single event instead."
+msgstr "이 반복 일정은 해당 날짜로 옮길 수 없습니다. 대신 일정 하나만 옮기세요."
+
+msgid "The time zone of this event isn't supported, so this change can't be saved."
+msgstr "이 일정의 시간대가 지원되지 않아 변경 사항을 저장할 수 없습니다."
