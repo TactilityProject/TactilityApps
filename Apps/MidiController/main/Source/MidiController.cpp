@@ -13,6 +13,7 @@
 #include <tactility/preferences.h>
 #include <lvgl.h>
 #include <cstring>
+#include <initializer_list>
 #include <cstdio>
 #include <esp_timer.h>
 #include <esp_log.h>
@@ -22,7 +23,7 @@ static constexpr auto* TAG = "MidiController";
 // App-scoped settings: only which transport was chosen, never whether it was running.
 static constexpr auto* APP_ID          = "tactility.midicontroller";
 static constexpr auto* SETTINGS_FILE   = "settings.properties";
-static constexpr auto* PREF_TRANSPORT  = "transport"; // 0 = BLE, 1 = USB
+static constexpr auto* PREF_TRANSPORT  = "transport"; // 0 = BLE, 1 = USB, 2 = local sound
 // BLE advertised name. It is also the default BLE identity, whose hash selects the address and
 // bond slot, so it must stay stable across releases or hosts have to pair again.
 static constexpr auto* BLE_DEVICE_NAME = "Tactility MIDI";
@@ -67,9 +68,9 @@ static void styleContainer(lv_obj_t* obj, lv_color_t bg = {}, bool transparent =
 }
 
 // ---------------------------------------------------------------------------
-// MIDI transport - BLE (MediaKeys-style radio management) or USB, chosen from the transport
-// selector overlay before the toolbar switch is turned on. sendMidi() dispatches to whichever
-// one is currently running (only one of bleRunning_/usbRunning_ is ever true).
+// MIDI transport - BLE (MediaKeys-style radio management), USB or local sound, chosen from the
+// transport selector overlay before the toolbar switch is turned on. sendMidi() dispatches to
+// whichever one is currently running (only one of them is ever true).
 // ---------------------------------------------------------------------------
 
 // Only reached via handleTransportToggle() (radio already on) or handleBtEvent() (radio just
@@ -147,6 +148,24 @@ void MidiController::stopUsbMidi() {
             device_put(dev);
         }
         usbRunning_ = false;
+    }
+}
+
+void MidiController::startLocalSound() {
+    const error_t err = localSynth_.start(eventGroup_, transportRequestBit_);
+    if (err != ERROR_NONE) {
+        ESP_LOGW(TAG, "Local sound start failed: %d", (int)err);
+        failTransportStart();
+        return;
+    }
+    localRunning_ = true;
+    ESP_LOGI(TAG, "Local sound started");
+}
+
+void MidiController::stopLocalSound() {
+    if (localRunning_) {
+        localRunning_ = false;
+        localSynth_.stop();  // releases the playing notes
     }
 }
 
@@ -242,6 +261,10 @@ void MidiController::applyTransport(bool enabled) {
             startUsbMidi();
             return;
         }
+        if (activeTransport_ == MidiTransport::LOCAL) {
+            startLocalSound();
+            return;
+        }
 
         // bluetooth_find_first_ready_device() only finds an already-started device, so it can't
         // be used here: on a cold boot the BT device may not be started yet so this toggle would silently do nothing.
@@ -275,6 +298,8 @@ void MidiController::applyTransport(bool enabled) {
     } else {
         if (activeTransport_ == MidiTransport::USB) {
             stopUsbMidi();
+        } else if (activeTransport_ == MidiTransport::LOCAL) {
+            stopLocalSound();
         } else {
             stopBleMidi();
             if (btDevice_) {
@@ -299,6 +324,11 @@ void MidiController::processEvents() {
     if (request >= 0) {
         applyTransport(request == 1);
     }
+    // The audio output went away or was disabled
+    if (localRunning_ && !localSynth_.isRunning()) {
+        localRunning_ = false;
+        failTransportStart();
+    }
     pollBtEvents();
 }
 
@@ -316,6 +346,8 @@ void MidiController::sendMidi(uint8_t cmd, uint8_t d1, uint8_t d2) {
             usb_midi_device_send(dev, msg, 3);
             device_put(dev);
         }
+    } else if (localRunning_) {
+        localSynth_.send(cmd, d1, d2);
     }
 }
 
@@ -331,13 +363,14 @@ void MidiController::stopAllNotes() {
 
 void MidiController::updateTransportButton() {
     if (!transportIconLbl_) return;
-    lv_label_set_text(transportIconLbl_,
-        activeTransport_ == MidiTransport::USB
-            ? LVGL_ICON_SHARED_USB : LVGL_ICON_SHARED_BLUETOOTH);
+    const char* icon = LVGL_ICON_SHARED_BLUETOOTH;
+    if (activeTransport_ == MidiTransport::USB) icon = LVGL_ICON_SHARED_USB;
+    else if (activeTransport_ == MidiTransport::LOCAL) icon = LVGL_ICON_SHARED_VOLUME_UP;
+    lv_label_set_text(transportIconLbl_, icon);
 }
 
 void MidiController::showTransportSelect() {
-    if (transportOverlay_ || bleRunning_ || usbRunning_) return;
+    if (transportOverlay_ || bleRunning_ || usbRunning_ || localRunning_) return;
     transportOverlay_ = buildTransportSelectOverlay(contentArea_);
 }
 
@@ -377,13 +410,20 @@ lv_obj_t* MidiController::buildTransportSelectOverlay(lv_obj_t* parent) {
     static const CardSpec CARDS[] = {
         { "BLUETOOTH LE", "Wireless MIDI", MidiTransport::BLE },
         { "USB", "Wired MIDI device", MidiTransport::USB },
+        { "SOUND", "Play on this device", MidiTransport::LOCAL },
     };
 
     for (const CardSpec& spec : CARDS) {
+        if (spec.transport == MidiTransport::LOCAL && !localSoundAvailable_) continue;
         bool selected = (activeTransport_ == spec.transport);
 
+        // Cards share the row, so a third one still fits on small displays
         lv_obj_t* card = mcButton(row);
-        mcSetCtrlSize(card, 420, 260);
+        lv_obj_set_width(card, 0);
+        lv_obj_set_flex_grow(card, 1);
+        lv_obj_set_style_max_width(card, mcX(420), 0);
+        lv_obj_set_height(card, LV_SIZE_CONTENT);
+        lv_obj_set_style_min_height(card, mcCtrlH(260), 0);
         lv_obj_set_style_bg_color(card, selected ? MC_SURFACE() : MC_PANEL(), 0);
         lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
         lv_obj_set_style_radius(card, mcS(20), 0);
@@ -393,11 +433,16 @@ lv_obj_t* MidiController::buildTransportSelectOverlay(lv_obj_t* parent) {
         lv_obj_set_style_pad_gap(card, mcY(10), 0);
         lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_flex_align(card, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-        lv_obj_set_user_data(card, (void*)(intptr_t)(spec.transport == MidiTransport::USB ? 1 : 0));
+        lv_obj_set_user_data(card, (void*)(intptr_t)spec.transport);
         lv_obj_add_event_cb(card, cbTransportCard, LV_EVENT_CLICKED, this);
 
-        mcLabel(card, spec.title, mcCompact() ? fontDefault : fontLarge, selected ? MC_PRIMARY() : MC_TEXT());
-        mcLabel(card, spec.subtitle, fontSmall, MC_LABEL());
+        lv_obj_t* title = mcLabel(card, spec.title, mcCompact() ? fontDefault : fontLarge, selected ? MC_PRIMARY() : MC_TEXT());
+        lv_obj_t* subtitle = mcLabel(card, spec.subtitle, fontSmall, MC_LABEL());
+        for (lv_obj_t* label : { title, subtitle }) {
+            lv_obj_set_width(label, LV_PCT(100));
+            lv_label_set_long_mode(label, LV_LABEL_LONG_WRAP);
+            lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+        }
         if (selected) mcLabel(card, "CURRENT", fontSmall, MC_PRIMARY());
     }
     lv_obj_set_style_outline_width(row, 0, LV_STATE_FOCUS_KEY);
@@ -441,7 +486,7 @@ void MidiController::saveTransportSelection() {
         delete job;
         return;
     }
-    job->transport = (activeTransport_ == MidiTransport::USB) ? 1 : 0;
+    job->transport = (int32_t)activeTransport_;
     if (file_ops_queue(saveTransportTask, job, nullptr) != ERROR_NONE) {
         ESP_LOGE(TAG, "Failed to queue transport selection save");
         delete job;
@@ -453,8 +498,7 @@ void MidiController::cbTransportCard(lv_event_t* e) {
     lv_obj_t* card = lv_event_get_target_obj(e);
     if (!mc || !card) return;
 
-    intptr_t id = (intptr_t)lv_obj_get_user_data(card);
-    MidiTransport selected = (id == 1) ? MidiTransport::USB : MidiTransport::BLE;
+    auto selected = (MidiTransport)(intptr_t)lv_obj_get_user_data(card);
     // Persist an explicit choice - including the very first one, even when it's the default BLE,
     // so the chooser doesn't come back on the next launch.
     bool shouldSave = (selected != mc->activeTransport_) || !mc->hasSavedTransport_;
@@ -831,6 +875,10 @@ void MidiController::cbUiTimer(lv_timer_t* t) {
 // App lifecycle
 // ---------------------------------------------------------------------------
 
+void MidiController::detectLocalSound() {
+    localSoundAvailable_ = LocalSynth::isAvailable();
+}
+
 void MidiController::loadSettings() {
     char path[192];
     if (app_paths_get_user_data_path(APP_ID, SETTINGS_FILE, path, sizeof(path)) != ERROR_NONE) {
@@ -839,14 +887,20 @@ void MidiController::loadSettings() {
     Preferences* prefs = preferences_open(path);
     if (!prefs) return;
     int32_t value = 0;
-    if (preferences_opt_int32(prefs, PREF_TRANSPORT, &value) && (value == 0 || value == 1)) {
-        activeTransport_ = (value == 1) ? MidiTransport::USB : MidiTransport::BLE;
+    // A saved local sound choice without an audio output opens the chooser
+    if (preferences_opt_int32(prefs, PREF_TRANSPORT, &value) &&
+        (value == (int32_t)MidiTransport::BLE || value == (int32_t)MidiTransport::USB ||
+         (value == (int32_t)MidiTransport::LOCAL && localSoundAvailable_))) {
+        activeTransport_ = (MidiTransport)value;
         hasSavedTransport_ = true;
     }
     preferences_close(prefs);
 }
 
 void MidiController::detectBleState() {
+    // A saved USB or local sound choice must not be replaced by BLE just because the radio is on
+    if (activeTransport_ != MidiTransport::BLE) return;
+
     // Check if BLE MIDI is already active (e.g. system BT was on before app launched).
     // If so, mark bleRunning_ so the app is ready to send. No USB
     // equivalent - unlike BLE's system-wide radio, USB device mode has no "already running from
@@ -999,6 +1053,7 @@ void MidiController::teardown() {
     radioEnabling_ = false;
     stopBleMidi();
     stopUsbMidi();
+    stopLocalSound();
     if (btDevice_) {
         unsubscribeBtEvents();
         if (radioWasOff_) bluetooth_set_radio_enabled(btDevice_, false);

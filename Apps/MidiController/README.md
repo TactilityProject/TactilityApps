@@ -5,7 +5,7 @@ Sends standard 3-byte MIDI over Bluetooth LE MIDI or USB MIDI to any DAW, synth,
 
 ## Quick start
 
-1. Pick **BLUETOOTH LE** or **USB** on the transport screen shown at launch (unless BLE MIDI is already running). You can change it later with the `USB`/`BLE` button in the toolbar while sending is stopped.
+1. Pick **BLUETOOTH LE**, **USB** or **SOUND** on the transport screen shown at the first launch. **SOUND** plays the notes on the device's own audio output with a built-in synth, and is only offered when the device has one. The choice is remembered. You can change it later with the transport button in the toolbar while sending is stopped.
 2. Flip the toolbar switch to start sending. For BLE, pair with your DAW/synth - the device advertises as **Tactility MIDI**.
 3. Tap any mode tile on the home screen to begin.
 
