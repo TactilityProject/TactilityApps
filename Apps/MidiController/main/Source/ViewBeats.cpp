@@ -3,6 +3,7 @@
 #include <lvgl/fonts.h>
 #include <lvgl.h>
 #include <cstdio>
+#include <algorithm>
 
 // ---------------------------------------------------------------------------
 // BEATS view - 4-track 16-step drum sequencer
@@ -26,9 +27,6 @@ static lv_color_t trackColor(int t) {
     }
 }
 
-static inline lv_coord_t dispW() {
-    return (lv_coord_t)lv_display_get_horizontal_resolution(nullptr);
-}
 
 // Beat group separator: every 4 steps gets a slightly different shade
 static bool isBeatBoundary(int step) { return (step % 4) == 0; }
@@ -150,18 +148,12 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
     auto& bs = mc->beats_;
     if (mc->seq_) mc->seq_->setBpm((float)bs.bpm);
 
-    lv_coord_t W  = dispW();
     const lv_font_t* fontSmall = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
-    int labelW  = 152;  // track label column width
+    int labelW  = mcX(152);  // track label column width
     int ctrlH   = 88;  // transport row height (matches KEYS)
-    int btnH    = MC_BTN_H;
-
-    // Available width for step grid (excluding track label and row padding)
-    lv_coord_t gridW = W - labelW - 8 * 2;  // row has pad_all=4 each side
-    // Step button width: account for 15 gaps between 16 steps (pad_gap=4)
-    int stepW = (gridW - 4 * 15) / Sequencer::NUM_STEPS;
+    int gridPad = mcX(4);
+    int stepGap = std::max(1, (int)mcX(4));
 
     // Root
     lv_obj_t* root = mcContainer(parent);
@@ -181,15 +173,11 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
     // Back button
     mcBackBtn(transport, cbBack, mc, MC_W_S);
 
-    lv_obj_t* titleLbl = lv_label_create(transport);
-    lv_label_set_text(titleLbl, "BEATS");
-    lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-    lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x44BBFF), 0);
-    lv_obj_set_flex_grow(titleLbl, 1);
+    mcTitle(transport, "BEATS", lv_color_hex(0x44BBFF));
 
     // PLAY/STOP
     lv_obj_t* playBtn = mcButton(transport);
-    lv_obj_set_size(playBtn, 176, btnH);
+    mcSetCtrlSize(playBtn, 176, MC_BTN_H);
     lv_obj_set_style_bg_color(playBtn, lv_color_hex(0x00AA44), 0);
     lv_obj_add_event_cb(playBtn, cbPlayStop, LV_EVENT_CLICKED, mc);
     bs.playBtn = playBtn;
@@ -201,7 +189,7 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
 
     // CLEAR
     lv_obj_t* clearBtn = mcButton(transport);
-    lv_obj_set_size(clearBtn, 144, btnH);
+    mcSetCtrlSize(clearBtn, 144, MC_BTN_H);
     lv_obj_set_style_bg_color(clearBtn, lv_color_hex(0x331A00), 0);
     lv_obj_add_event_cb(clearBtn, cbClear, LV_EVENT_CLICKED, mc);
     lv_obj_t* clearLbl = lv_label_create(clearBtn);
@@ -211,7 +199,7 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
 
     // BPM -
     lv_obj_t* bpmDown = mcButton(transport);
-    lv_obj_set_size(bpmDown, 80, btnH);
+    mcSetCtrlSize(bpmDown, 80, MC_BTN_H);
     lv_obj_add_event_cb(bpmDown, cbBpmDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* bdLbl = lv_label_create(bpmDown);
     lv_label_set_text(bdLbl, "-");
@@ -224,12 +212,12 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(bs.bpmLbl, bpmBuf);
     lv_obj_set_style_text_font(bs.bpmLbl, fontSmall, 0);
     lv_obj_set_style_text_color(bs.bpmLbl, lv_color_hex(0xFFE000), 0);
-    lv_obj_set_width(bs.bpmLbl, 128);
+    mcSetW(bs.bpmLbl, 128);
     lv_obj_set_style_text_align(bs.bpmLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     // BPM +
     lv_obj_t* bpmUp = mcButton(transport);
-    lv_obj_set_size(bpmUp, 80, btnH);
+    mcSetCtrlSize(bpmUp, 80, MC_BTN_H);
     lv_obj_add_event_cb(bpmUp, cbBpmUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* buLbl = lv_label_create(bpmUp);
     lv_label_set_text(buLbl, "+");
@@ -244,19 +232,21 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
 
     // -- Track header row (step markers only) --------------------------------
     lv_obj_t* hdrRow = mcContainer(root);
-    lv_obj_set_size(hdrRow, LV_PCT(100), 64);
+    lv_obj_set_size(hdrRow, LV_PCT(100), mcY(64));
     lv_obj_set_flex_flow(hdrRow, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(hdrRow, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_bg_color(hdrRow, lv_color_hex(0x0A0C14), 0);
     lv_obj_set_style_bg_opa(hdrRow, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(hdrRow, 0, 0);
-    lv_obj_set_style_pad_all(hdrRow, 4, 0);
-    lv_obj_set_style_pad_gap(hdrRow, 0, 0);
+    lv_obj_set_style_pad_ver(hdrRow, 0, 0);
+    lv_obj_set_style_pad_hor(hdrRow, gridPad, 0);
+    lv_obj_set_style_pad_gap(hdrRow, stepGap, 0);
     lv_obj_set_scrollable(hdrRow, false);
 
-    // Spacer to align step markers with step buttons below
+    // Spacer to align step markers with step buttons below. Each marker spans four steps
+    // and the gaps between them, as it has the same gap as the steps.
     lv_obj_t* hdrSpacer = mcContainer(hdrRow);
-    lv_obj_set_size(hdrSpacer, labelW + 4, 1);
+    lv_obj_set_size(hdrSpacer, labelW, 1);
     lv_obj_set_style_bg_opa(hdrSpacer, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(hdrSpacer, 0, 0);
 
@@ -266,7 +256,8 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
             lv_obj_t* marker = lv_label_create(hdrRow);
             char buf[4]; snprintf(buf, sizeof(buf), "%d", s + 1);
             lv_label_set_text(marker, buf);
-            lv_obj_set_width(marker, stepW * 4 + 4 * 3);
+            lv_obj_set_width(marker, 0);
+            lv_obj_set_flex_grow(marker, 1);
             lv_obj_set_style_text_font(marker, fontSmall, 0);
             lv_obj_set_style_text_color(marker, lv_color_hex(0x666688), 0);
             lv_obj_set_style_text_align(marker, LV_TEXT_ALIGN_LEFT, 0);
@@ -295,8 +286,9 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
         lv_obj_set_style_bg_color(trackRow, lv_color_hex(0x080C12), 0);
         lv_obj_set_style_bg_opa(trackRow, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(trackRow, 0, 0);
-        lv_obj_set_style_pad_all(trackRow, 4, 0);
-        lv_obj_set_style_pad_gap(trackRow, 4, 0);
+        lv_obj_set_style_pad_ver(trackRow, mcY(4), 0);
+        lv_obj_set_style_pad_hor(trackRow, gridPad, 0);
+        lv_obj_set_style_pad_gap(trackRow, stepGap, 0);
         lv_obj_set_scrollable(trackRow, false);
 
         // Track label
@@ -304,10 +296,10 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
         lv_obj_set_size(trackLbl, labelW, LV_PCT(100));
         lv_obj_set_style_bg_color(trackLbl, lv_color_hex(0x0A0C14), 0);
         lv_obj_set_style_bg_opa(trackLbl, LV_OPA_COVER, 0);
-        lv_obj_set_style_border_width(trackLbl, 2, 0);
+        lv_obj_set_style_border_width(trackLbl, mcS(2), 0);
         lv_obj_set_style_border_side(trackLbl, LV_BORDER_SIDE_RIGHT, 0);
         lv_obj_set_style_border_color(trackLbl, trackColor(t), 0);
-        lv_obj_set_style_pad_all(trackLbl, 8, 0);
+        lv_obj_set_style_pad_all(trackLbl, 0, 0);
         lv_obj_set_scrollable(trackLbl, false);
 
         lv_obj_t* tNameLbl = lv_label_create(trackLbl);
@@ -319,7 +311,8 @@ void buildBeatsView(MidiController* mc, lv_obj_t* parent) {
         // 16 step buttons
         for (int s = 0; s < Sequencer::NUM_STEPS; s++) {
             lv_obj_t* btn = mcButton(trackRow);
-            lv_obj_set_size(btn, stepW, LV_PCT(90));
+            lv_obj_set_size(btn, 0, LV_PCT(90));
+            lv_obj_set_flex_grow(btn, 1);
             lv_obj_set_style_bg_color(btn, lv_color_hex(0x1A2A40), 0);
             lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
             lv_obj_set_style_radius(btn, 2, 0);

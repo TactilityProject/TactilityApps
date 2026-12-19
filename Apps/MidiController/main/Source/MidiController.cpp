@@ -51,19 +51,6 @@ static lv_color_t TRACK_COLOR(int t) {
 }
 
 // ---------------------------------------------------------------------------
-// Scaling helper - always based on display width, never parent
-// ---------------------------------------------------------------------------
-
-
-static inline lv_coord_t dispW() {
-    return (lv_coord_t)lv_display_get_horizontal_resolution(nullptr);
-}
-
-static inline lv_coord_t dispH() {
-    return (lv_coord_t)lv_display_get_vertical_resolution(nullptr);
-}
-
-// ---------------------------------------------------------------------------
 // Style helpers
 // ---------------------------------------------------------------------------
 
@@ -365,20 +352,22 @@ lv_obj_t* MidiController::buildTransportSelectOverlay(lv_obj_t* parent) {
     lv_obj_set_flex_align(root, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_bg_color(root, MC_BG(), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
-    lv_obj_set_style_pad_all(root, 32, 0);
-    lv_obj_set_style_pad_gap(root, 18, 0);
+    lv_obj_set_style_pad_hor(root, mcX(32), 0);
+    lv_obj_set_style_pad_ver(root, mcY(32), 0);
+    lv_obj_set_style_pad_gap(root, mcY(18), 0);
     lv_obj_set_scrollable(root, false);
     lv_obj_set_clickable(root, true);  // swallow taps on empty space
     lv_obj_move_foreground(root);
 
-    mcLabel(root, "SELECT MIDI TRANSPORT", fontLarge, MC_PRIMARY());
-    mcLabel(root, "Choose how this app sends MIDI.", fontDefault, MC_LABEL());
+    mcLabel(root, "SELECT MIDI TRANSPORT", mcCompact() ? fontDefault : fontLarge, MC_PRIMARY());
+    mcHideCompact(mcLabel(root, "Choose how this app sends MIDI.", fontDefault, MC_LABEL()));
 
     lv_obj_t* row = mcContainer(root);
-    lv_obj_set_size(row, LV_PCT(100), 280);
+    lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
+    lv_obj_set_style_min_height(row, mcY(280), 0);
     lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(row, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_gap(row, 24, 0);
+    lv_obj_set_style_pad_gap(row, mcX(24), 0);
 
     struct CardSpec {
         const char* title;
@@ -394,20 +383,20 @@ lv_obj_t* MidiController::buildTransportSelectOverlay(lv_obj_t* parent) {
         bool selected = (activeTransport_ == spec.transport);
 
         lv_obj_t* card = mcButton(row);
-        lv_obj_set_size(card, 420, 260);
+        mcSetCtrlSize(card, 420, 260);
         lv_obj_set_style_bg_color(card, selected ? MC_SURFACE() : MC_PANEL(), 0);
         lv_obj_set_style_bg_opa(card, LV_OPA_COVER, 0);
-        lv_obj_set_style_radius(card, 20, 0);
-        lv_obj_set_style_border_width(card, selected ? 3 : 1, 0);
+        lv_obj_set_style_radius(card, mcS(20), 0);
+        lv_obj_set_style_border_width(card, selected ? mcS(3) : 1, 0);
         lv_obj_set_style_border_color(card, selected ? MC_PRIMARY() : lv_color_hex(0x223344), 0);
-        lv_obj_set_style_pad_all(card, 20, 0);
-        lv_obj_set_style_pad_gap(card, 10, 0);
+        lv_obj_set_style_pad_all(card, mcS(20), 0);
+        lv_obj_set_style_pad_gap(card, mcY(10), 0);
         lv_obj_set_flex_flow(card, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_flex_align(card, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
         lv_obj_set_user_data(card, (void*)(intptr_t)(spec.transport == MidiTransport::USB ? 1 : 0));
         lv_obj_add_event_cb(card, cbTransportCard, LV_EVENT_CLICKED, this);
 
-        mcLabel(card, spec.title, fontLarge, selected ? MC_PRIMARY() : MC_TEXT());
+        mcLabel(card, spec.title, mcCompact() ? fontDefault : fontLarge, selected ? MC_PRIMARY() : MC_TEXT());
         mcLabel(card, spec.subtitle, fontSmall, MC_LABEL());
         if (selected) mcLabel(card, "CURRENT", fontSmall, MC_PRIMARY());
     }
@@ -415,7 +404,7 @@ lv_obj_t* MidiController::buildTransportSelectOverlay(lv_obj_t* parent) {
     lvgl_grid_navigation_add(row);
 
     if (currentViewRoot_ != nullptr) {
-        mcLabel(root, "The toolbar switch starts and stops sending.", fontSmall, MC_LABEL());
+        mcHideCompact(mcLabel(root, "The toolbar switch starts and stops sending.", fontSmall, MC_LABEL()));
         mcBtn(root, "CANCEL", 160, MC_BTN_H, cbTransportCancel, this);
     } else {
         mcLabel(root, "Choose a transport to open the controller.", fontSmall, MC_LABEL());
@@ -712,25 +701,21 @@ void MidiController::cbModeBtn(lv_event_t* e) {
 }
 
 void MidiController::buildHomeView(lv_obj_t* parent) {
-    lv_coord_t W = dispW();
-    lv_coord_t H = dispH();
-
     lv_obj_t* root = mcContainer(parent);
     lv_obj_set_size(root, LV_PCT(100), LV_PCT(100));
     styleContainer(root);
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_bg_color(root, MC_BG(), 0);
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
-    lv_obj_set_style_pad_all(root, 16, 0);
-    lv_obj_set_style_pad_gap(root, 16, 0);
+    lv_obj_set_style_pad_hor(root, mcX(16), 0);
+    lv_obj_set_style_pad_ver(root, mcY(16), 0);
+    lv_obj_set_style_pad_gap(root, mcY(16), 0);
     currentViewRoot_ = root;
 
     // Button grid - 3 rows of 5, each row flex_grow=1 so buttons always fill height
-    lv_coord_t gap  = 8;
-    // Root has pad_all 16 on each side; 5 buttons share the rest minus 4 gaps.
-    lv_coord_t btnW = (W - 16 * 2 - gap * 4) / 5;
-    const lv_font_t* btnFont = W < 400 ? lvgl_get_text_font(FONT_SIZE_SMALL)
-                                       : lvgl_get_text_font(FONT_SIZE_DEFAULT);
+    lv_coord_t gap  = mcX(8);
+    const lv_font_t* btnFont = mcCompact() ? lvgl_get_text_font(FONT_SIZE_SMALL)
+                                           : lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
     for (int row = 0; row < 3; row++) {
         lv_obj_t* rowObj = mcContainer(root);
@@ -750,19 +735,20 @@ void MidiController::buildHomeView(lv_obj_t* parent) {
         for (int col = 0; col < 5; col++) {
             int i = row * 5 + col;
             lv_obj_t* btn = mcButton(rowObj);
-            lv_obj_set_size(btn, btnW, LV_PCT(100));
+            lv_obj_set_size(btn, 0, LV_PCT(100));
+            lv_obj_set_flex_grow(btn, 1);
             lv_obj_set_style_bg_color(btn, MC_SURFACE(), 0);
             lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
             lv_obj_set_style_border_color(btn, MODE_COLOR(i), 0);
-            lv_obj_set_style_border_width(btn, 8, 0);
-            lv_obj_set_style_radius(btn, 24, 0);
-            lv_obj_set_style_pad_all(btn, 8, 0);
+            lv_obj_set_style_border_width(btn, mcS(8), 0);
+            lv_obj_set_style_radius(btn, mcS(24), 0);
+            lv_obj_set_style_pad_all(btn, mcS(8), 0);
             lv_obj_add_event_cb(btn, cbModeBtn, LV_EVENT_CLICKED,
                                 (void*)(intptr_t)i);
 
             // Color accent bar at top of button
             lv_obj_t* bar = mcContainer(btn);
-            lv_obj_set_size(bar, LV_PCT(100), 16);
+            lv_obj_set_size(bar, LV_PCT(100), mcY(16));
             lv_obj_set_style_bg_color(bar, MODE_COLOR(i), 0);
             lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
             lv_obj_set_style_border_width(bar, 0, 0);
@@ -779,7 +765,6 @@ void MidiController::buildHomeView(lv_obj_t* parent) {
             lv_obj_set_clickable(lbl, false);
         }
     }
-    (void)H;
 }
 
 // ---------------------------------------------------------------------------
@@ -824,7 +809,7 @@ void MidiController::cbUiTimer(lv_timer_t* t) {
                     lv_obj_t* btn = mc->beats_.stepBtn[t][step];
                     if (btn) {
                         lv_obj_set_style_bg_color(btn, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
-                        lv_obj_set_style_border_width(btn, 4, LV_PART_MAIN);
+                        lv_obj_set_style_border_width(btn, mcS(4), LV_PART_MAIN);
                         lv_obj_set_style_border_color(btn, MC_PRIMARY(), LV_PART_MAIN);
                     }
                 }
@@ -962,6 +947,7 @@ void MidiController::createWidgetsImpl(lv_obj_t* parent) {
     styleContainer(contentArea_);
     lv_obj_set_style_bg_color(contentArea_, MC_BG(), 0);
     lv_obj_set_style_bg_opa(contentArea_, LV_OPA_COVER, 0);
+    mcLayoutInit(contentArea_);
 
     // Create Sequencer
     seq_ = std::make_unique<Sequencer>();
