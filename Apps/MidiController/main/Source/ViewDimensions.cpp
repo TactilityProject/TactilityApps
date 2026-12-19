@@ -380,7 +380,6 @@ static void cbDimBpmUp(lv_event_t* e) {
 void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
     auto& ds = mc->dim_;
 
-    const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
     const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
     int smallBtnW = 88;
@@ -393,7 +392,7 @@ void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(root, 0, 0);
     lv_obj_set_style_pad_all(root, 0, 0);
-    lv_obj_set_style_pad_gap(root, 8, 0);
+    lv_obj_set_style_pad_gap(root, mcY(8), 0);
     lv_obj_set_scrollable(root, false);
     mc->currentViewRoot_ = root;
 
@@ -407,27 +406,17 @@ void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
         return mcValue(par, txt, w, col);
     };
 
-    auto makeSepLbl = [&](lv_obj_t* par) {
-        lv_obj_t* sep = lv_label_create(par);
-        lv_label_set_text(sep, "|");
-        lv_obj_set_style_text_font(sep, fontSmall, 0);
-        lv_obj_set_style_text_color(sep, lv_color_hex(0x334455), 0);
-    };
 
     // -- Row 1: [<] [EQ-] [Eq:N] [EQ+] | [PLAY] [RESET] -----------------------
     {
         lv_obj_t* row = makeRow();
         mcBackBtn(row, cbDimBack, mc, MC_W_S);
-        lv_obj_t* titleLbl = lv_label_create(row);
-        lv_label_set_text(titleLbl, "DIMENSIONS");
-        lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-        lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x44BBFF), 0);
-        lv_obj_set_flex_grow(titleLbl, 1);
+        mcTitle(row, "DIMENSIONS", lv_color_hex(0x44BBFF));
         makeBtn(row, "<", smallBtnW, cbDimEqDown, mc);
         char buf[16]; snprintf(buf, sizeof(buf), "Eq:%d", ds.equation);
         ds.eqLbl = makeLbl(row, buf, 144, lv_color_hex(0xFF8844));
         makeBtn(row, ">", smallBtnW, cbDimEqUp, mc);
-        makeSepLbl(row);
+        mcSep(row);
         lv_obj_t* playBtn = makeBtn(row, ds.playing ? "STOP" : "PLAY", 176, cbDimPlay, mc);
         ds.playLbl = lv_obj_get_child(playBtn, 0);
         makeBtn(row, "RESET", 192, cbDimReset, mc);
@@ -443,7 +432,7 @@ void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
         char bufA[12]; snprintf(bufA, sizeof(bufA), "A:%.0f", ds.a);
         ds.aLbl = makeLbl(row, bufA, valW, lv_color_hex(0x88DDFF));
         makeBtn(row, "A+", smallBtnW, cbDimParam, &s_paramEvt[1]);
-        makeSepLbl(row);
+        mcSep(row);
         // B
         s_paramEvt[2] = {mc, 1, -1};
         s_paramEvt[3] = {mc, 1, +1};
@@ -463,7 +452,7 @@ void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
         char bufC[12]; snprintf(bufC, sizeof(bufC), "C:%.0f", ds.c);
         ds.cLbl = makeLbl(row, bufC, valW, lv_color_hex(0xFFCC88));
         makeBtn(row, "C+", smallBtnW, cbDimParam, &s_paramEvt[5]);
-        makeSepLbl(row);
+        mcSep(row);
         // D
         s_paramEvt[6] = {mc, 3, -1};
         s_paramEvt[7] = {mc, 3, +1};
@@ -481,7 +470,7 @@ void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
         lv_obj_set_style_bg_color(outArea, lv_color_hex(0x05080F), 0);
         lv_obj_set_style_bg_opa(outArea, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(outArea, 0, 0);
-        lv_obj_set_style_pad_all(outArea, 24, 0);
+        lv_obj_set_style_pad_all(outArea, mcS(24), 0);
         lv_obj_set_scrollable(outArea, false);
         lv_obj_set_flex_flow(outArea, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_flex_align(outArea, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
@@ -502,13 +491,13 @@ void buildDimensionsView(MidiController* mc, lv_obj_t* parent) {
         char bufOct[10]; snprintf(bufOct, sizeof(bufOct), "Oct%+d", ds.octave);
         ds.octLbl = makeLbl(row, bufOct, 168, lv_color_hex(0xAAFF88));
         makeBtn(row, ">", smallBtnW, cbDimOctUp, mc);
-        makeSepLbl(row);
+        mcSep(row);
         // Rnd
         makeBtn(row, "<", smallBtnW, cbDimRndDown, mc);
         char bufRnd[10]; snprintf(bufRnd, sizeof(bufRnd), "R:%.0f", ds.rnd);
         ds.rndLbl = makeLbl(row, bufRnd, 144, lv_color_hex(0xFFAA44));
         makeBtn(row, ">", smallBtnW, cbDimRndUp, mc);
-        makeSepLbl(row);
+        mcSep(row);
         // BPM
         makeBtn(row, "<", smallBtnW, cbDimBpmDown, mc);
         char bufBpm[8]; snprintf(bufBpm, sizeof(bufBpm), "%d", ds.bpm);

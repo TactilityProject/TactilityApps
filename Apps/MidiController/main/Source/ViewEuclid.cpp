@@ -11,8 +11,6 @@
 // ---------------------------------------------------------------------------
 // EUCLID view - 8-voice Euclidean rhythm sequencer
 //
-// (toolbar ~40px, statusbar ~20px → content ~1280×660)
-//
 // Layout (flex column, fills content area):
 //   TOP ROW  (88px, full width):  < | PLAY | BPM- N BPM+ | TRIP ON/OFF
 //   BODY     (flex_grow, flex row):
@@ -23,10 +21,9 @@
 //       └ param rows (flex_grow each): Steps / Events / Rotation / Note
 // ---------------------------------------------------------------------------
 
-// Fixed pixel constants
+// Design pixel constants (see UiKit.h)
 static constexpr int ROW_H    = 88;   // matches ViewKeys rowH
 static constexpr int COL_W    = 500;
-static constexpr int CHROME_H = 60;   // toolbar (~40px) + statusbar (~20px)
 static constexpr int BTN_H    = 64;   // matches ViewKeys btnH (rowH-24)
 static constexpr int BTN_W_SM = 88;   // small button (< >)
 static constexpr int BTN_W_MD = 144;  // medium button (PLAY)
@@ -98,9 +95,10 @@ static void cbEuclidCanvasDraw(lv_event_t* e) {
 
     int cx = W / 2;
     int cy = H / 2;
-    int maxR = std::min(cx, cy) - 8;
+    int maxR = std::min(cx, cy) - mcS(8);
     if (maxR < 20) return;
     int ringSpacing = maxR / 9;  // 8 rings + small gap from center
+    int ringMargin  = ringSpacing / 7;
 
     lv_draw_rect_dsc_t dot;
     lv_draw_rect_dsc_init(&dot);
@@ -112,7 +110,7 @@ static void cbEuclidCanvasDraw(lv_event_t* e) {
     lv_draw_rect_dsc_init(&ring);
     ring.radius       = LV_RADIUS_CIRCLE;
     ring.bg_opa       = LV_OPA_TRANSP;
-    ring.border_width = 2;
+    ring.border_width = mcS(2);
     ring.border_opa   = LV_OPA_50;
 
     for (int vi = 0; vi < 8; vi++) {
@@ -124,10 +122,10 @@ static void cbEuclidCanvasDraw(lv_event_t* e) {
         // Selected voice: subtle ring outline behind the dots
         if (vi == es.selectedVoice) {
             lv_area_t ringArea = {
-                (lv_coord_t)(ox + cx - r - 4),
-                (lv_coord_t)(oy + cy - r - 4),
-                (lv_coord_t)(ox + cx + r + 4),
-                (lv_coord_t)(oy + cy + r + 4),
+                (lv_coord_t)(ox + cx - r - ringMargin),
+                (lv_coord_t)(oy + cy - r - ringMargin),
+                (lv_coord_t)(ox + cx + r + ringMargin),
+                (lv_coord_t)(oy + cy + r + ringMargin),
             };
             ring.border_color = lv_color_hex(VOICE_COLORS[vi]);
             lv_draw_rect(layer, &ring, &ringArea);
@@ -147,7 +145,7 @@ static void cbEuclidCanvasDraw(lv_event_t* e) {
             else if (active)           col = VOICE_COLORS[vi];
             else                       col = 0x1A2030;
 
-            int dotR = active ? 7 : 4;
+            int dotR = active ? std::max(2, ringSpacing / 4) : std::max(1, ringSpacing / 7);
             lv_area_t dotArea = {
                 (lv_coord_t)(ox + px - dotR),
                 (lv_coord_t)(oy + py - dotR),
@@ -170,7 +168,7 @@ static void cbEuclidCanvasDraw(lv_event_t* e) {
         lv_draw_line_dsc_init(&line);
         line.color = lv_color_hex(0x2244AA);
         line.opa   = LV_OPA_60;
-        line.width = 2;
+        line.width = mcS(2);
         line.p1.x  = (lv_value_precise_t)(ox + cx);
         line.p1.y  = (lv_value_precise_t)(oy + cy);
         line.p2.x  = (lv_value_precise_t)(ox + ex);
@@ -356,6 +354,25 @@ static void cbEuclidVoiceTab(lv_event_t* e) {
     lcdUpdate(mc);
 }
 
+// Voice stepper of small displays, which have no room for the tabs
+static void euclidSelectVoice(MidiController* mc, int delta) {
+    auto& es = mc->euclid_;
+    es.selectedVoice = (es.selectedVoice + delta + 8) % 8;
+    euclidUpdateParamLabels(es);
+    euclidDrawCanvas(es);
+    lcdUpdate(mc);
+}
+
+static void cbEuclidVoicePrev(lv_event_t* e) {
+    auto* mc = static_cast<MidiController*>(lv_event_get_user_data(e));
+    if (mc) euclidSelectVoice(mc, -1);
+}
+
+static void cbEuclidVoiceNext(lv_event_t* e) {
+    auto* mc = static_cast<MidiController*>(lv_event_get_user_data(e));
+    if (mc) euclidSelectVoice(mc, +1);
+}
+
 static void cbEuclidStepsDown(lv_event_t* e) {
     auto* mc = static_cast<MidiController*>(lv_event_get_user_data(e));
     if (!mc) return;
@@ -481,10 +498,14 @@ void buildEuclidView(MidiController* mc, lv_obj_t* parent) {
         lv_label_set_text(lbl, txt);
         lv_obj_set_style_text_font(lbl, font ? font : fontSmall, 0);
         lv_obj_set_style_text_color(lbl, col, 0);
-        lv_obj_set_width(lbl, w);
+        mcSetW(lbl, w);
         lv_obj_set_style_text_align(lbl, LV_TEXT_ALIGN_CENTER, 0);
         return lbl;
     };
+
+    // The controls take half of the width on small displays
+    const int32_t colW = mcCompact() ? mcLayout.contentW / 2 : mcX(COL_W);
+    const int32_t pad  = mcS(PAD);
 
     // -- Row 1: Full-width transport (ROW_H) ----------------------------------
     //   < | PLAY | BPM- N BPM+ | TRIP ON/OFF
@@ -493,30 +514,20 @@ void buildEuclidView(MidiController* mc, lv_obj_t* parent) {
 
         mcBackBtn(topRow, cbEuclidBack, mc, BTN_W_LG);
 
-        lv_obj_t* title = lv_label_create(topRow);
-        lv_label_set_text(title, "EUCLID");
-        lv_obj_set_style_text_font(title, fontNormal, 0);
-        lv_obj_set_style_text_color(title, lv_color_hex(0x44BBFF), 0);
-        lv_obj_set_flex_grow(title, 1);
+        mcTitle(topRow, "EUCLID", lv_color_hex(0x44BBFF));
 
         lv_obj_t* playBtn = makeBtn(topRow, es.playing ? "STOP" : "PLAY",
                                     BTN_W_MD, cbEuclidPlay, mc);
         es.playLbl = lv_obj_get_child(playBtn, 0);
 
-        lv_obj_t* sep = lv_label_create(topRow);
-        lv_label_set_text(sep, "|");
-        lv_obj_set_style_text_font(sep, fontSmall, 0);
-        lv_obj_set_style_text_color(sep, lv_color_hex(0x334455), 0);
+        mcSep(topRow);
 
         makeBtn(topRow, "<", BTN_W_SM, cbEuclidBpmDown, mc);
         char bpmBuf[8]; snprintf(bpmBuf, sizeof(bpmBuf), "%d", es.bpm);
         es.bpmLbl = makeLbl(topRow, bpmBuf, LBL_W, lv_color_hex(0xFFE000));
         makeBtn(topRow, ">", BTN_W_SM, cbEuclidBpmUp, mc);
 
-        sep = lv_label_create(topRow);
-        lv_label_set_text(sep, "|");
-        lv_obj_set_style_text_font(sep, fontSmall, 0);
-        lv_obj_set_style_text_color(sep, lv_color_hex(0x334455), 0);
+        mcSep(topRow);
 
         lv_obj_t* tripBtn = makeBtn(topRow, es.triplet ? "TRIP ON" : "TRIP OFF",
                                     120, cbEuclidTrip, mc);
@@ -550,45 +561,46 @@ void buildEuclidView(MidiController* mc, lv_obj_t* parent) {
             lv_obj_add_event_cb(canvasArea, cbEuclidCanvasDraw, LV_EVENT_DRAW_MAIN, mc);
             es.canvas = canvasArea;
             // Estimates for first draw before layout settles
-            es.canvasW = lv_display_get_horizontal_resolution(nullptr) - COL_W;
-            es.canvasH = lv_display_get_vertical_resolution(nullptr) - CHROME_H - ROW_H;
+            es.canvasW = mcLayout.contentW - colW;
+            es.canvasH = mcLayout.contentH - mcY(ROW_H);
         }
 
         // -- RIGHT: controls column (500px wide) ------------------------------
         {
 
             lv_obj_t* rightCol = mcContainer(body);
-            lv_obj_set_size(rightCol, COL_W, LV_PCT(100));
+            lv_obj_set_size(rightCol, colW, LV_PCT(100));
             lv_obj_set_flex_flow(rightCol, LV_FLEX_FLOW_COLUMN);
             lv_obj_set_flex_align(rightCol, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
             lv_obj_set_style_bg_color(rightCol, MC_PANEL(), 0);
             lv_obj_set_style_bg_opa(rightCol, LV_OPA_COVER, 0);
             lv_obj_set_style_border_width(rightCol, 0, 0);
-            lv_obj_set_style_pad_all(rightCol, PAD, 0);
-            lv_obj_set_style_pad_gap(rightCol, PAD, 0);
+            lv_obj_set_style_pad_all(rightCol, pad, 0);
+            lv_obj_set_style_pad_gap(rightCol, pad, 0);
             lv_obj_set_scrollable(rightCol, false);
 
             auto makeRow = [&](int h) -> lv_obj_t* {
                 lv_obj_t* row = mcContainer(rightCol);
-                lv_obj_set_size(row, LV_PCT(100), h);
+                lv_obj_set_size(row, LV_PCT(100), LV_SIZE_CONTENT);
+                lv_obj_set_style_min_height(row, mcY(h), 0);
                 lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
                 lv_obj_set_flex_align(row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
                 lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
                 lv_obj_set_style_border_width(row, 0, 0);
                 lv_obj_set_style_pad_all(row, 0, 0);
-                lv_obj_set_style_pad_gap(row, PAD, 0);
+                lv_obj_set_style_pad_gap(row, pad, 0);
                 lv_obj_set_scrollable(row, false);
                 return row;
             };
 
-            // -- Voice tabs (8 equal, full width) ----------------------------
-            {
+            // -- Voice tabs (8 equal, full width), larger displays only ------
+            if (!mcCompact()) {
                 lv_obj_t* row = makeRow(ROW_H);
                 es.voiceTabRow = row;
-                int tabW = (COL_W - PAD * 2 - PAD * 7) / 8;
                 for (int i = 0; i < 8; i++) {
                     lv_obj_t* tab = mcButton(row);
-                    lv_obj_set_size(tab, tabW, BTN_H);
+                    lv_obj_set_size(tab, 0, mcCtrlH(BTN_H));
+                    lv_obj_set_flex_grow(tab, 1);
                     lv_obj_set_user_data(tab, mc);
                     lv_obj_add_event_cb(tab, cbEuclidVoiceTab, LV_EVENT_CLICKED, (void*)(intptr_t)i);
                     lv_obj_set_style_bg_color(tab, lv_color_hex(VOICE_COLORS[i]), 0);
@@ -601,12 +613,18 @@ void buildEuclidView(MidiController* mc, lv_obj_t* parent) {
                 }
             }
 
-            // -- Voice name (large, colored) ----------------------------------
+            // -- Voice name (large, colored), between < > on small displays ----
             {
                 lv_obj_t* row = makeRow(ROW_H);
+                if (mcCompact()) makeBtn(row, "<", BTN_W_SM, cbEuclidVoicePrev, mc);
                 char vbuf[24]; snprintf(vbuf, sizeof(vbuf), "Voice %d", es.selectedVoice + 1);
-                es.voiceLbl = makeLbl(row, vbuf, COL_W - PAD * 2,
-                                      lv_color_hex(VOICE_COLORS[es.selectedVoice]), fontLarge);
+                es.voiceLbl = makeLbl(row, vbuf, mcCompact() ? 0 : COL_W - PAD * 2,
+                                      lv_color_hex(VOICE_COLORS[es.selectedVoice]),
+                                      mcCompact() ? fontNormal : fontLarge);
+                if (mcCompact()) {
+                    lv_obj_set_flex_grow(es.voiceLbl, 1);
+                    makeBtn(row, ">", BTN_W_SM, cbEuclidVoiceNext, mc);
+                }
             }
 
             // Helper: param row with colored header + < value > buttons
@@ -621,14 +639,17 @@ void buildEuclidView(MidiController* mc, lv_obj_t* parent) {
                 lv_obj_set_style_bg_opa(row, LV_OPA_COVER, 0);
                 lv_obj_set_style_border_width(row, 1, 0);
                 lv_obj_set_style_border_color(row, lv_color_hex(0x1A2030), 0);
-                lv_obj_set_style_pad_all(row, PAD, 0);
-                lv_obj_set_style_pad_gap(row, PAD, 0);
+                lv_obj_set_style_pad_hor(row, pad, 0);
+                lv_obj_set_style_pad_ver(row, mcCompact() ? 0 : pad, 0);
+                lv_obj_set_style_pad_gap(row, pad, 0);
                 lv_obj_set_scrollable(row, false);
+                // Small displays leave out the name: the values speak for themselves
                 lv_obj_t* hdr = lv_label_create(row);
                 lv_label_set_text(hdr, name);
                 lv_obj_set_style_text_font(hdr, fontSmall, 0);
                 lv_obj_set_style_text_color(hdr, col, 0);
-                lv_obj_set_width(hdr, 120);
+                mcSetW(hdr, 120);
+                mcHideCompact(hdr);
                 return row;
             };
 

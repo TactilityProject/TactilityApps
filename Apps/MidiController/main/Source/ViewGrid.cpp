@@ -13,9 +13,6 @@
 // Base note = (octave + 1) * 12 - at oct=3: baseNote=48 (C3).
 // ---------------------------------------------------------------------------
 
-static inline lv_coord_t dispW() {
-    return (lv_coord_t)lv_display_get_horizontal_resolution(nullptr);
-}
 // Whether a semitone class is a "black" key
 static bool isBlackKey(int semitone) {
     semitone = ((semitone % 12) + 12) % 12;
@@ -172,12 +169,9 @@ void buildGridView(MidiController* mc, lv_obj_t* parent) {
     auto& gs = mc->grid_;
     for (auto& n : gs.pressedNote) n = -1;  // Ensure clean state when entering grid view
 
-    lv_coord_t W = dispW();
     const lv_font_t* fontSmall = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
     int ctrlH = 88;
-    int btnH  = MC_BTN_H;
 
     lv_obj_t* root = mcContainer(parent);
     lv_obj_set_size(root, LV_PCT(100), LV_PCT(100));
@@ -194,14 +188,10 @@ void buildGridView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_t* ctrl = mcRow(root, ctrlH);
 
     mcBackBtn(ctrl, cbBack, mc, MC_W_S);
-    lv_obj_t* titleLbl = lv_label_create(ctrl);
-    lv_label_set_text(titleLbl, "GRID KEYS");
-    lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-    lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x44BBFF), 0);
-    lv_obj_set_flex_grow(titleLbl, 1);
+    mcTitle(ctrl, "GRID KEYS", lv_color_hex(0x44BBFF));
 
     lv_obj_t* octDown = mcButton(ctrl);
-    lv_obj_set_size(octDown, 112, btnH);
+    mcSetCtrlSize(octDown, 112, MC_BTN_H);
     lv_obj_add_event_cb(octDown, cbOctDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* odl = lv_label_create(octDown); lv_label_set_text(odl, "OCT-");
     lv_obj_set_style_text_font(odl, fontSmall, 0); lv_obj_center(odl);
@@ -210,11 +200,11 @@ void buildGridView(MidiController* mc, lv_obj_t* parent) {
     refreshOctLabel(mc);
     lv_obj_set_style_text_font(gs.octLbl, fontSmall, 0);
     lv_obj_set_style_text_color(gs.octLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_width(gs.octLbl, 176);
+    mcSetW(gs.octLbl, 176);
     lv_obj_set_style_text_align(gs.octLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     lv_obj_t* octUp = mcButton(ctrl);
-    lv_obj_set_size(octUp, 112, btnH);
+    mcSetCtrlSize(octUp, 112, MC_BTN_H);
     lv_obj_add_event_cb(octUp, cbOctUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* oul = lv_label_create(octUp); lv_label_set_text(oul, "OCT+");
     lv_obj_set_style_text_font(oul, fontSmall, 0); lv_obj_center(oul);
@@ -223,7 +213,7 @@ void buildGridView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(gs.noteLbl, "");
     lv_obj_set_style_text_font(gs.noteLbl, fontSmall, 0);
     lv_obj_set_style_text_color(gs.noteLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_flex_grow(gs.noteLbl, 1);
+    mcGrowLine(gs.noteLbl, fontSmall);
     lv_obj_set_style_text_align(gs.noteLbl, LV_TEXT_ALIGN_RIGHT, 0);
 
     // -- Grid (5 rows × 8 cols, fills available space) -----------------------
@@ -233,15 +223,13 @@ void buildGridView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_color(gridArea, lv_color_hex(0x050508), 0);
     lv_obj_set_style_bg_opa(gridArea, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(gridArea, 0, 0);
-    lv_obj_set_style_pad_top(gridArea, 8, 0);
-    lv_obj_set_style_pad_bottom(gridArea, 16, 0);
-    lv_obj_set_style_pad_left(gridArea, 16, 0);
-    lv_obj_set_style_pad_right(gridArea, 16, 0);
-    lv_obj_set_style_pad_gap(gridArea, 4, 0);
+    lv_obj_set_style_pad_top(gridArea, mcY(8), 0);
+    lv_obj_set_style_pad_bottom(gridArea, mcY(16), 0);
+    lv_obj_set_style_pad_left(gridArea, mcX(16), 0);
+    lv_obj_set_style_pad_right(gridArea, mcX(16), 0);
+    lv_obj_set_style_pad_gap(gridArea, mcS(4), 0);
     lv_obj_set_scrollable(gridArea, false);
     lv_obj_set_flex_flow(gridArea, LV_FLEX_FLOW_COLUMN);
-
-    int cellW = ((int)W - 16 * 2) / 8;
 
     // Build rows top to bottom: row 4 (highest) at top, row 0 at bottom
     for (int r = 4; r >= 0; r--) {
@@ -253,15 +241,16 @@ void buildGridView(MidiController* mc, lv_obj_t* parent) {
         lv_obj_set_style_bg_opa(rowObj, LV_OPA_TRANSP, 0);
         lv_obj_set_style_border_width(rowObj, 0, 0);
         lv_obj_set_style_pad_all(rowObj, 0, 0);
-        lv_obj_set_style_pad_gap(rowObj, 4, 0);
+        lv_obj_set_style_pad_gap(rowObj, mcS(4), 0);
         lv_obj_set_scrollable(rowObj, false);
 
         for (int c = 0; c < 8; c++) {
             lv_obj_t* btn = mcButton(rowObj);
-            lv_obj_set_size(btn, cellW - 4, LV_PCT(100));
+            lv_obj_set_size(btn, 0, LV_PCT(100));
+            lv_obj_set_flex_grow(btn, 1);
             lv_obj_set_style_bg_color(btn, lv_color_hex(0x2A3A50), 0);
             lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
-            lv_obj_set_style_radius(btn, 8, 0);
+            lv_obj_set_style_radius(btn, mcS(8), 0);
             lv_obj_set_style_pad_all(btn, 0, 0);
             lv_obj_set_style_border_width(btn, 0, 0);
             lv_obj_add_event_cb(btn, cbCellPressed,  LV_EVENT_PRESSED,  mc);

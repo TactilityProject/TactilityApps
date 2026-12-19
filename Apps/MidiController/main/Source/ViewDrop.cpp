@@ -62,8 +62,8 @@ static void refreshPlatformLabel(MidiController* mc, int p) {
         lv_obj_set_style_bg_color(lbl, lv_color_hex(0x000000), 0);
         lv_obj_set_style_bg_opa(lbl, LV_OPA_70, 0);
         lv_obj_set_style_border_width(lbl, 0, 0);
-        lv_obj_set_style_pad_all(lbl, 4, 0);
-        lv_obj_set_style_radius(lbl, 8, 0);
+        lv_obj_set_style_pad_all(lbl, mcS(4), 0);
+        lv_obj_set_style_radius(lbl, mcS(8), 0);
         lv_obj_set_scrollable(lbl, false);
         lv_obj_set_clickable(lbl, false);
         dr.platLbl[p] = lbl;
@@ -162,7 +162,7 @@ static void cbDropTimer(lv_timer_t* t) {
     float gravity = GRAVITY_BASE * speedScale;
     // Platform half-thickness scales with display so balls hit reliably
     float platH = PLATFORM_HALF_H * speedScale;
-    int   ballR = 16;
+    int   ballR = mcS(16);
     uint32_t nowMs = lv_tick_get();
 
     for (int b = 0; b < MidiController::DropState::MAX_BALLS; b++) {
@@ -308,7 +308,7 @@ static void cbCanvasTouch(lv_event_t* e) {
         lv_obj_invalidate(dr.canvas);
     } else {
         // Spawn a ball at touch point
-        int ballR = 16;
+        int ballR = mcS(16);
         for (int b = 0; b < MidiController::DropState::MAX_BALLS; b++) {
             if (!dr.balls[b].active) {
                 dr.balls[b].x = lx;
@@ -476,7 +476,7 @@ void buildDropView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(dr.octLbl, octBuf);
     lv_obj_set_style_text_font(dr.octLbl, fontSmall, 0);
     lv_obj_set_style_text_color(dr.octLbl, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_width(dr.octLbl, 64);
+    mcSetW(dr.octLbl, 64);
     lv_obj_set_style_text_align(dr.octLbl, LV_TEXT_ALIGN_CENTER, 0);
     makeBtn("OCT+", 96, cbOctUp);
 
@@ -485,7 +485,7 @@ void buildDropView(MidiController* mc, lv_obj_t* parent) {
 
     // SCALE | KEY- | KEY+
     lv_obj_t* scaleBtn = mcButton(ctrl);
-    lv_obj_set_size(scaleBtn, 208, MC_BTN_H);
+    mcSetCtrlSize(scaleBtn, 208, MC_BTN_H);
     lv_obj_add_event_cb(scaleBtn, cbScaleCycle, LV_EVENT_CLICKED, mc);
     dr.statusLbl = lv_label_create(scaleBtn);
     lv_label_set_text(dr.statusLbl, MIDI_SCALES[dr.scale].name);

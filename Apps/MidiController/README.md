@@ -1,6 +1,6 @@
 # MidiController - Documentation
 
-MIDI controller app for the M5Stack Tab5 (ESP32-P4) built on the Tactility SDK.
+MIDI controller app for Tactility devices with Bluetooth LE or USB (ESP32-S3, ESP32-P4), built on the Tactility SDK. The layout is designed for the M5Stack Tab5 and scales down to displays of 320x240.
 Sends standard 3-byte MIDI over Bluetooth LE MIDI or USB MIDI to any DAW, synth, or hardware.
 
 ## Quick start
