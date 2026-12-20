@@ -42,6 +42,7 @@ private:
     int gamepadCount = 0;
     uint32_t gamepadScanMs = 0;
     uint32_t gamepadHeld = 0;
+    bool gamepadSteering = false;
 
     // Keys currently down, with the actions they had when pressed. Per action, when it was last
     // pressed: some keyboards only send a quick press/release pair (or a stream of them while

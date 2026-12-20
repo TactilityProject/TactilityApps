@@ -104,9 +104,10 @@ void PlatformInput::pollGamepads(InputState& state) {
             steer = x;
         }
     }
-    // A new press hides the touch controls, like a key does
-    if ((held & ~gamepadHeld) != 0) state.keyPressed = true;
+    // A new press or a stick leaving its dead zone hides the touch controls, like a key does
+    if ((held & ~gamepadHeld) != 0 || (steer != 0 && !gamepadSteering)) state.keyPressed = true;
     gamepadHeld = held;
+    gamepadSteering = steer != 0;
     state.held |= held;
     if (steer != 0) {
         const float range = 32767.0f - STICK_DEAD_ZONE;
