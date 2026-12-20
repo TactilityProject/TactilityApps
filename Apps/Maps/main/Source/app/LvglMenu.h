@@ -89,6 +89,8 @@ public:
     /** A short message over whatever is shown, until it is set to null or empty. */
     void setToast(const char* text);
     bool takeEvent(LvglMenuEvent& event);
+    /** Drops the queued events, e.g. when a dialog opens over the menu. */
+    void dropEvents();
 
 private:
     enum class Kind : uint8_t { None, Grid, List, Text };

@@ -323,6 +323,12 @@ bool LvglMenu::takeEvent(LvglMenuEvent& event) {
     return any;
 }
 
+void LvglMenu::dropEvents() {
+    lvgl_lock();
+    queueCount = 0;
+    lvgl_unlock();
+}
+
 void LvglMenu::push(LvglMenuEvent::Kind eventKind, uint16_t value, int16_t row) {
     if (queueCount < QUEUE_SIZE) {
         queue[queueCount++] = { eventKind, value, row };

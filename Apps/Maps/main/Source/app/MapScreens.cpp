@@ -306,9 +306,17 @@ void MapView::syncLvgl() {
 }
 
 void MapView::pollLvglMenu() {
+    // Events queued behind the one that opened a dialog were meant for the page under it: the dialog's target stays
+    if (dialog.isOpen()) {
+        lvglMenu->dropEvents();
+        return;
+    }
     LvglMenuEvent event;
-    while (lvglView != LvglView::None && lvglMenu->takeEvent(event)) {
+    while (lvglView != LvglView::None && !dialog.isOpen() && lvglMenu->takeEvent(event)) {
         dispatchLvglEvent(event);
+    }
+    if (dialog.isOpen()) {
+        lvglMenu->dropEvents();
     }
 }
 

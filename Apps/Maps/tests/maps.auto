@@ -13,7 +13,7 @@ wait list_button[text="Choose region"]
 check exists list_button[text="Choose area"]
 key esc
 wait gone list_button[text="Choose area"]
-check exists obj[text="Download"]
+wait obj[text="Download"]
 # The region search is a text input dialog over the region list
 click obj[text="Download"]
 click list_button[text="Choose region"]

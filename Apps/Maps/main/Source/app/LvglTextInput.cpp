@@ -20,6 +20,10 @@ void LvglTextInput::attach(lv_obj_t* parent, lv_obj_t* mapImage) {
 }
 
 void LvglTextInput::detach() {
+    // What was typed since the last poll is kept for the textarea that is built again
+    if (textarea != nullptr) {
+        snprintf(text, sizeof(text), "%s", lv_textarea_get_text(textarea));
+    }
     // The window manager deletes the textarea with the window: the keyboard must not type into it
     lv_obj_t* keyboard = keyboardLocked();
     if (textarea != nullptr && keyboard != nullptr && lv_keyboard_get_textarea(keyboard) == textarea) {

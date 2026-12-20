@@ -8,6 +8,7 @@
 
 #include <atomic>
 #include <cstdio>
+#include <cstring>
 #include <new>
 
 namespace maps {
@@ -18,6 +19,20 @@ constexpr int OPEN = 0;
 constexpr int ANSWERED = 1;
 /** The owner is gone: the dialog's answer frees the state */
 constexpr int ABANDONED = 2;
+
+/** Copies text, cut at a character boundary when it doesn't fit, so the copy stays valid UTF-8 */
+void copyText(char* out, size_t size, const char* text) {
+    size_t length = strlen(text);
+    if (length >= size) {
+        length = size - 1;
+        // Back to the first byte of the character that was cut, which goes too
+        while (length > 0 && (static_cast<uint8_t>(text[length]) & 0xC0) == 0x80) {
+            length--;
+        }
+    }
+    memcpy(out, text, length);
+    out[length] = '\0';
+}
 
 } // namespace
 
@@ -106,7 +121,7 @@ void WindowDialog::answer(Pending* state) {
 void WindowDialog::onInput(bool confirmed, const char* text, void* userData) {
     auto* state = static_cast<Pending*>(userData);
     state->result.confirmed = confirmed;
-    snprintf(state->result.text, sizeof(state->result.text), "%s", text != nullptr ? text : "");
+    copyText(state->result.text, sizeof(state->result.text), text != nullptr ? text : "");
     answer(state);
 }
 
