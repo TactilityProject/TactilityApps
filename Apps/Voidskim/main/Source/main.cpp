@@ -19,6 +19,7 @@
 #include <tactility/check.h>
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
+#include <tactility/drivers/gamepad.h>
 #include <tactility/drivers/keyboard.h>
 #include <tactility/drivers/touch.h>
 #include <tactility/drivers/trackball.h>
@@ -211,8 +212,9 @@ int main(int argc, char* argv[]) {
         showErrorAndWait(appInstanceId, tr("No display device was found."));
         return 0;
     }
-    if (!device_exists_of_type(&KEYBOARD_TYPE) && !device_exists_of_type(&TOUCH_TYPE) && !device_exists_of_type(&TRACKBALL_TYPE)) {
-        showErrorAndWait(appInstanceId, tr("Voidskim needs a keyboard, trackball or touch screen."));
+    if (!device_exists_of_type(&KEYBOARD_TYPE) && !device_exists_of_type(&TOUCH_TYPE) && !device_exists_of_type(&TRACKBALL_TYPE) &&
+        !device_exists_of_type(&GAMEPAD_TYPE)) {
+        showErrorAndWait(appInstanceId, tr("Voidskim needs a keyboard, trackball, gamepad or touch screen."));
         device_put(display);
         return 0;
     }

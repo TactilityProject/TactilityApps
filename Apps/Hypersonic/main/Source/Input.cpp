@@ -6,6 +6,7 @@
 
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
+#include <tactility/drivers/gamepad.h>
 #include <tactility/drivers/grove.h>
 #include <tactility/drivers/i2c_controller.h>
 #include <tactility/drivers/keyboard.h>
@@ -37,6 +38,22 @@ constexpr float UNIT_NAV_ON = 0.55f;
 constexpr float UNIT_NAV_OFF = 0.30f;
 constexpr uint32_t UNIT_NAV_REPEAT_FIRST_MS = 380;
 constexpr uint32_t UNIT_NAV_REPEAT_MS = 140;
+constexpr float GAMEPAD_STICK_RANGE = 32767.0f;
+constexpr float GAMEPAD_DEAD_ZONE = 0.15f;
+
+/** Scales a stick to -1..1 per axis with a round dead zone, so the drift of a stick at rest is ignored. */
+void applyDeadZone(float nx, float ny, float deadZone, float& outX, float& outY) {
+    const float magnitude = std::sqrt(nx * nx + ny * ny);
+    if (magnitude <= deadZone) {
+        outX = 0;
+        outY = 0;
+        return;
+    }
+    const float clamped = std::min(magnitude, 1.0f);
+    const float scaled = (clamped - deadZone) / (1.0f - deadZone);
+    outX = nx / magnitude * scaled;
+    outY = ny / magnitude * scaled;
+}
 
 /** Finds the I2C controller exposed by the first Grove port that is in I2C mode. */
 [[maybe_unused]] Device* findGroveI2cDevice() {
@@ -196,21 +213,11 @@ void GameInputReader::pollUnitJoystick(uint32_t now) {
         // The unit reports screen-left/up as positive, so negate both axes.
         const float nx = -static_cast<float>(x) / UNIT_JOYSTICK_RANGE;
         const float ny = -static_cast<float>(y) / UNIT_JOYSTICK_RANGE;
-        const float magnitude = std::sqrt(nx * nx + ny * ny);
-        if (magnitude <= UNIT_JOYSTICK_DEAD_ZONE) {
-            stickX_ = 0;
-            stickY_ = 0;
-        } else {
-            const float clamped = std::min(magnitude, 1.0f);
-            const float scaled = (clamped - UNIT_JOYSTICK_DEAD_ZONE) /
-                                 (1.0f - UNIT_JOYSTICK_DEAD_ZONE);
-            stickX_ = nx / magnitude * scaled;
-            stickY_ = ny / magnitude * scaled;
-        }
+        applyDeadZone(nx, ny, UNIT_JOYSTICK_DEAD_ZONE, unitStickX_, unitStickY_);
     } else {
         // A disconnected or unresponsive unit must not leave the ship drifting.
-        stickX_ = 0;
-        stickY_ = 0;
+        unitStickX_ = 0;
+        unitStickY_ = 0;
     }
 
     if (unitButtonPoll_++ % UNIT_JOYSTICK_BUTTON_EVERY == 0) {
@@ -221,6 +228,61 @@ void GameInputReader::pollUnitJoystick(uint32_t now) {
         }
         unitButton_ = pressed;
     }
+#else
+    (void)now;
+#endif
+}
+
+void GameInputReader::pollGamepads() {
+    struct Combined {
+        uint32_t buttons = 0;
+        float stickX = 0;
+        float stickY = 0;
+    } combined;
+
+    device_for_each_of_type(&GAMEPAD_TYPE, &combined, [](Device* device, void* context) -> bool {
+        auto* c = static_cast<Combined*>(context);
+        GamepadState state = {};
+        if (!device_is_ready(device) || gamepad_get_state(device, &state) != ERROR_NONE) {
+            return true;
+        }
+        c->buttons |= state.buttons;
+        float x = 0;
+        float y = 0;
+        applyDeadZone(state.axes[GAMEPAD_AXIS_LEFT_X] / GAMEPAD_STICK_RANGE,
+                      state.axes[GAMEPAD_AXIS_LEFT_Y] / GAMEPAD_STICK_RANGE, GAMEPAD_DEAD_ZONE, x, y);
+        // With more than one gamepad, the stick that is moved furthest wins
+        if (x * x + y * y > c->stickX * c->stickX + c->stickY * c->stickY) {
+            c->stickX = x;
+            c->stickY = y;
+        }
+        return true;
+    });
+
+    const uint32_t pressed = combined.buttons & ~gamepadButtons_;
+    gamepadButtons_ = combined.buttons;
+    gamepadStickX_ = combined.stickX;
+    gamepadStickY_ = combined.stickY;
+
+    const auto isPressed = [&combined](GamepadButton button) { return (combined.buttons & (1UL << button)) != 0; };
+    const auto wasPressed = [pressed](GamepadButton button) { return (pressed & (1UL << button)) != 0; };
+    gamepadMoveX_ = (isPressed(GAMEPAD_BUTTON_DPAD_RIGHT) ? 1 : 0) - (isPressed(GAMEPAD_BUTTON_DPAD_LEFT) ? 1 : 0);
+    gamepadMoveY_ = (isPressed(GAMEPAD_BUTTON_DPAD_DOWN) ? 1 : 0) - (isPressed(GAMEPAD_BUTTON_DPAD_UP) ? 1 : 0);
+    if (wasPressed(GAMEPAD_BUTTON_DPAD_LEFT)) navLeftEdge_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_DPAD_RIGHT)) navRightEdge_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_DPAD_UP)) navUpEdge_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_DPAD_DOWN)) navDownEdge_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_SOUTH)) confirmRequested_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_EAST) || wasPressed(GAMEPAD_BUTTON_WEST)) bombRequested_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_START)) pauseRequested_ = true;
+    if (wasPressed(GAMEPAD_BUTTON_BACK)) quit_ = true;
+}
+
+void GameInputReader::updateStickNav(uint32_t now) {
+    // A moved gamepad stick takes over from the Unit-Joystick2
+    const bool gamepadStick = gamepadStickX_ != 0 || gamepadStickY_ != 0;
+    stickX_ = gamepadStick ? gamepadStickX_ : unitStickX_;
+    stickY_ = gamepadStick ? gamepadStickY_ : unitStickY_;
 
     // Translate the analogue stick into menu navigation edges with a hold repeat.
     const int prevX = stickDirX_;
@@ -260,9 +322,6 @@ void GameInputReader::pollUnitJoystick(uint32_t now) {
         if (stickDirY_ > 0) navDownEdge_ = true;
         else navUpEdge_ = true;
     }
-#else
-    (void)now;
-#endif
 }
 
 bool GameInputReader::keyDown(uint32_t key) const {
@@ -565,6 +624,10 @@ void GameInputReader::poll(GameInput& input) {
     if (static_cast<int32_t>(upUntil_ - now) > 0) input.moveY -= 1;
 
     pollUnitJoystick(now);
+    pollGamepads();
+    updateStickNav(now);
+    input.moveX += static_cast<float>(gamepadMoveX_);
+    input.moveY += static_cast<float>(gamepadMoveY_);
 
     input.navUp = navUpEdge_ || (upHeld_ > lastUpHeld_);
     input.navDown = navDownEdge_ || (downHeld_ > lastDownHeld_);

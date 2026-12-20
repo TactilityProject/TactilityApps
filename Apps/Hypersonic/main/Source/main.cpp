@@ -13,6 +13,7 @@
 #include <tactility/check.h>
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
+#include <tactility/drivers/gamepad.h>
 #include <tactility/drivers/keyboard.h>
 #include <tactility/drivers/touch.h>
 #include <tactility/drivers/trackball.h>
@@ -130,7 +131,8 @@ int main(int argc, char* argv[]) {
 
     if (!device_exists_of_type(&KEYBOARD_TYPE) &&
         !device_exists_of_type(&TOUCH_TYPE) &&
-        !device_exists_of_type(&TRACKBALL_TYPE)) {
+        !device_exists_of_type(&TRACKBALL_TYPE) &&
+        !device_exists_of_type(&GAMEPAD_TYPE)) {
         device_put(display);
         showErrorAndWait(appInstanceId, "No input device was found.");
         return 0;
