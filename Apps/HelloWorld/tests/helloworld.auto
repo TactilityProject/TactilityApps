@@ -1,0 +1,11 @@
+# Hello World: shows its toolbar and greeting
+timeout 5000
+start tactility.helloworld
+wait app tactility.helloworld
+wait settle
+check app tactility.helloworld
+check exists label[text="Hello World"]
+check exists label[text="Hello, world!"]
+stop tactility.helloworld
+wait stopped tactility.helloworld
+check stopped tactility.helloworld

@@ -1,0 +1,18 @@
+# Clock: shows the time and switches to fullscreen from the menu
+timeout 5000
+start tactility.clock
+wait app tactility.clock
+sleep 1000
+check app tactility.clock
+check exists label[text="Clock"]
+check missing label[text="Time not set"]
+# The menu button of the toolbar
+click button[text="\uE5D4"]
+wait '"Show fullscreen"'
+click '"Show fullscreen"'
+wait gone '"Show fullscreen"'
+sleep 500
+check missing label[text="Clock"]
+stop tactility.clock
+wait stopped tactility.clock
+check stopped tactility.clock

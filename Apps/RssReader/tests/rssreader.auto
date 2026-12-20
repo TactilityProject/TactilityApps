@@ -1,0 +1,16 @@
+# RSS Reader: shows the headlines view and opens the feeds view
+timeout 5000
+start tactility.rssreader
+wait app tactility.rssreader
+# Title without feeds, or with stored feeds
+wait 'label[text="RSS Reader"], label[text*="All feeds"]'
+check app tactility.rssreader
+check exists 'label[text="RSS Reader"], label[text*="All feeds"]'
+# Settings button in the toolbar
+click button[text="\uF013"]
+wait label[text="Feeds"]
+check exists label[text="Feeds"]
+check missing label[text="RSS Reader"]
+stop tactility.rssreader
+wait stopped tactility.rssreader
+check stopped tactility.rssreader

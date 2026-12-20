@@ -29,7 +29,8 @@ int main(int argc, char* argv[]) {
 
     // BLE and USB MIDI start on this task: the LVGL task can't do the flash and NVS work that they need
     mc->attachEventGroup(&event_group);
-    // Before detectBleState(): a BLE session that's already running must override the saved choice.
+    mc->detectLocalSound();
+    // Before detectBleState(), which only picks up a running BLE session when BLE is the saved choice
     mc->loadSettings();
     mc->detectBleState();
 

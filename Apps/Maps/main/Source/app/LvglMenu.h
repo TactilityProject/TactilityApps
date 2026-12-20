@@ -89,6 +89,8 @@ public:
     /** A short message over whatever is shown, until it is set to null or empty. */
     void setToast(const char* text);
     bool takeEvent(LvglMenuEvent& event);
+    /** Drops the queued events, e.g. when a dialog opens over the menu. */
+    void dropEvents();
 
 private:
     enum class Kind : uint8_t { None, Grid, List, Text };
@@ -125,6 +127,8 @@ private:
     LvglMenuTile tiles[MAX_TILES] {};
     int tileCount = 0;
     uint16_t focusAction = NO_ACTION;
+    /** The page of the main menu, shown again when the grid is built again (e.g. back from a submenu) */
+    uint32_t gridPage = 0;
     static constexpr int MAX_BUTTONS = 3;
     LvglMenuButton buttons[MAX_BUTTONS] {};
     int buttonCount = 0;

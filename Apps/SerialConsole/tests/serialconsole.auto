@@ -1,0 +1,15 @@
+# Serial Console: the connect form is shown, without opening a UART
+timeout 5000
+start tactility.serialconsole
+wait app tactility.serialconsole
+wait settle
+check app tactility.serialconsole
+check exists label[text="Serial Console"]
+check exists label[text="Bus"]
+check exists label[text="Baud"]
+check exists dropdown
+check exists textarea
+check exists button[text="Connect"]
+stop tactility.serialconsole
+wait stopped tactility.serialconsole
+check stopped tactility.serialconsole

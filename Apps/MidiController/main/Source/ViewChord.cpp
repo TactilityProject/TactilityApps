@@ -182,9 +182,7 @@ void buildChordView(MidiController* mc, lv_obj_t* parent) {
     for (auto& playing : ch.chordPlaying) playing = false;
 
     const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
     int ctrlH = 88;
-    int btnH  = MC_BTN_H;
 
     lv_obj_t* root = mcContainer(parent);
     lv_obj_set_size(root, LV_PCT(100), LV_PCT(100));
@@ -203,15 +201,11 @@ void buildChordView(MidiController* mc, lv_obj_t* parent) {
     // Back
     mcBackBtn(ctrl, cbBack, mc, 96);
 
-    lv_obj_t* titleLbl = lv_label_create(ctrl);
-    lv_label_set_text(titleLbl, "CHORD");
-    lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-    lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x44BBFF), 0);
-    lv_obj_set_flex_grow(titleLbl, 1);
+    mcTitle(ctrl, "CHORD", lv_color_hex(0x44BBFF));
 
     // OCT -
     lv_obj_t* octDown = mcButton(ctrl);
-    lv_obj_set_size(octDown, 128, btnH);
+    mcSetCtrlSize(octDown, 128, MC_BTN_H);
     lv_obj_add_event_cb(octDown, cbOctDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* odl = lv_label_create(octDown);
     lv_label_set_text(odl, "OCT-");
@@ -224,19 +218,19 @@ void buildChordView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(ch.octLbl, obuf);
     lv_obj_set_style_text_font(ch.octLbl, fontSmall, 0);
     lv_obj_set_style_text_color(ch.octLbl, lv_color_hex(0x666688), 0);
-    lv_obj_set_width(ch.octLbl, 144);
+    mcSetW(ch.octLbl, 144);
     lv_obj_set_style_text_align(ch.octLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     // OCT +
     lv_obj_t* octUp = mcButton(ctrl);
-    lv_obj_set_size(octUp, 128, btnH);
+    mcSetCtrlSize(octUp, 128, MC_BTN_H);
     lv_obj_add_event_cb(octUp, cbOctUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* oul = lv_label_create(octUp); lv_label_set_text(oul, "OCT+");
     lv_obj_set_style_text_font(oul, fontSmall, 0); lv_obj_center(oul);
 
     // SCALE
     lv_obj_t* scaleBtn = mcButton(ctrl);
-    lv_obj_set_size(scaleBtn, 224, btnH);
+    mcSetCtrlSize(scaleBtn, 224, MC_BTN_H);
     lv_obj_add_event_cb(scaleBtn, cbScaleCycle, LV_EVENT_CLICKED, mc);
     ch.scaleLbl = lv_label_create(scaleBtn);
     lv_label_set_text(ch.scaleLbl, MIDI_SCALES[ch.scale].name);
@@ -245,7 +239,7 @@ void buildChordView(MidiController* mc, lv_obj_t* parent) {
 
     // CLEAR
     lv_obj_t* clearBtn = mcButton(ctrl);
-    lv_obj_set_size(clearBtn, 176, btnH);
+    mcSetCtrlSize(clearBtn, 176, MC_BTN_H);
     lv_obj_set_style_bg_color(clearBtn, lv_color_hex(0x331A00), 0);
     lv_obj_add_event_cb(clearBtn, cbClear, LV_EVENT_CLICKED, mc);
     lv_obj_t* clearLbl = lv_label_create(clearBtn);
@@ -262,20 +256,20 @@ void buildChordView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_color(chordRow, lv_color_hex(0x080C12), 0);
     lv_obj_set_style_bg_opa(chordRow, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(chordRow, 0, 0);
-    lv_obj_set_style_pad_all(chordRow, 8, 0);
-    lv_obj_set_style_pad_gap(chordRow, 8, 0);
+    lv_obj_set_style_pad_all(chordRow, mcS(8), 0);
+    lv_obj_set_style_pad_gap(chordRow, mcS(8), 0);
     lv_obj_set_scrollable(chordRow, false);
 
     for (int i = 0; i < 8; i++) {
         lv_obj_t* btn = mcButton(chordRow);
+        lv_obj_set_size(btn, 0, LV_PCT(100));
         lv_obj_set_flex_grow(btn, 1);
-        lv_obj_set_height(btn, LV_PCT(100));
         lv_obj_set_style_bg_color(btn, lv_color_hex(0x1A2A40), 0);
         lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
         lv_obj_set_style_border_color(btn, lv_color_hex(DEGREE_COLORS[i]), 0);
-        lv_obj_set_style_border_width(btn, 8, 0);
-        lv_obj_set_style_radius(btn, 16, 0);
-        lv_obj_set_style_pad_all(btn, 8, 0);
+        lv_obj_set_style_border_width(btn, mcS(8), 0);
+        lv_obj_set_style_radius(btn, mcS(16), 0);
+        lv_obj_set_style_pad_all(btn, mcS(8), 0);
         lv_obj_set_user_data(btn, (void*)(intptr_t)i);
         lv_obj_add_event_cb(btn, cbChordPressed,  LV_EVENT_PRESSED,  mc);
         lv_obj_add_event_cb(btn, cbChordReleased, LV_EVENT_RELEASED, mc);

@@ -80,6 +80,7 @@ struct Context {
     int minDimension;
     int step;
     gfx::RenderMode mode;
+    bool monochrome;
     gfx::Canvas* sprite = nullptr;
 };
 
@@ -509,9 +510,14 @@ static_assert(sizeof(PHASE_DRAWERS) / sizeof(PHASE_DRAWERS[0]) == PHASE_COUNT, "
 // ---------------------------------------------------------------------------
 
 void drawSplash(gfx::Surface& surface, const Context& context) {
-    surface.gradient({ 0, 0, context.width, context.height }, rgb565(0, 0, 48), BLACK);
-    const int halo = clampInt(context.minDimension / 3, 8, 160);
-    surface.fillEllipse(context.width / 2, context.height / 2, halo, halo / 2, rgb565(0, 0, 24));
+    // Monochrome displays show every color except black as white, so text needs a black background
+    if (context.monochrome) {
+        surface.clear(BLACK);
+    } else {
+        surface.gradient({ 0, 0, context.width, context.height }, rgb565(0, 0, 48), BLACK);
+        const int halo = clampInt(context.minDimension / 3, 8, 160);
+        surface.fillEllipse(context.width / 2, context.height / 2, halo, halo / 2, rgb565(0, 0, 24));
+    }
 
     const bool narrow = context.width < 120;
     const int margin = clampInt(context.minDimension / 40, 2, 8);
@@ -607,7 +613,11 @@ void drawSmallResults(gfx::Surface& surface, const Context& context, const Phase
 }
 
 void drawResults(gfx::Surface& surface, const Context& context, const PhaseResult* results, unsigned long totalDrawUs, unsigned long totalPresentUs) {
-    surface.gradient({ 0, 0, context.width, context.height }, rgb565(0, 16, 48), BLACK);
+    if (context.monochrome) {
+        surface.clear(BLACK);
+    } else {
+        surface.gradient({ 0, 0, context.width, context.height }, rgb565(0, 16, 48), BLACK);
+    }
 
     if (context.width < 120) {
         drawSmallResults(surface, context, results, totalDrawUs, totalPresentUs);
@@ -683,7 +693,7 @@ void drawResults(gfx::Surface& surface, const Context& context, const PhaseResul
     surface.hline(margin, y - 1, context.width - 2 * margin, GREY);
 
     for (int row = 0; row < rowsPerColumn; row++) {
-        if (row % 2 == 0) {
+        if (row % 2 == 0 && !context.monochrome) {
             surface.fillRect(margin, y, context.width - 2 * margin, lineHeight, DARK_STRIPE);
         }
 
@@ -752,6 +762,7 @@ void runApplication(gfx::Target* target, AnyInput* input) {
         0,
         0,
         info.mode,
+        info.format == DISPLAY_COLOR_FORMAT_MONOCHROME,
     };
     context.minDimension = std::min(context.width, context.height);
     context.step = clampInt(context.minDimension / 24, 6, 32);

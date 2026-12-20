@@ -1,0 +1,18 @@
+# Opens Clock, checks its toolbar, prints its widgets and closes it again.
+# Expects the device language to be English.
+# Run with: automatron run /path/to/clock.auto
+
+timeout 5000
+
+start tactility.clock
+wait app tactility.clock
+wait settle
+
+check app tactility.clock
+check exists label[text="Clock"]
+
+# Prints the widgets, to find selectors for other checks
+dump
+
+stop tactility.clock
+wait settle

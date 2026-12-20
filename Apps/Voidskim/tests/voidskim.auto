@@ -1,0 +1,17 @@
+# Voidskim: the game starts and quits from its main menu
+# The game takes over the display and stops LVGL, so there are no widgets to check.
+# It doesn't handle stop requests either: it is quit with Escape and Enter on its menu.
+timeout 5000
+# Creates the virtual keyboard, as the game only reads the keyboards that exist when it starts
+type ""
+start tactility.voidskim
+wait running tactility.voidskim
+sleep 2000
+check running tactility.voidskim
+check app tactility.voidskim
+# Escape selects Quit on the main menu, Enter activates it
+key esc
+sleep 300
+key enter
+wait stopped tactility.voidskim 10000
+check stopped tactility.voidskim

@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------------------
 
 
-static constexpr int XY_IND_RADIUS = 32;  // indicator circle radius (pixels)
+static constexpr int XY_IND_RADIUS = 32;  // indicator circle radius (design pixels)
 
 // ---------------------------------------------------------------------------
 // Draw event - renders BG, crosshair, indicator circle
@@ -106,7 +106,7 @@ static void cbCanvasTouch(lv_event_t* e) {
 
     // Move indicator widget immediately
     if (xy.indicator && xy.canvasW > 0 && xy.canvasH > 0) {
-        int indR = XY_IND_RADIUS;
+        int indR = mcS(XY_IND_RADIUS);
         int px = (xy.xVal * (xy.canvasW - 1)) / 127;
         int py = ((127 - xy.yVal) * (xy.canvasH - 1)) / 127;
         lv_obj_set_pos(xy.indicator, (lv_coord_t)(px - indR), (lv_coord_t)(py - indR));
@@ -125,7 +125,7 @@ static void cbCanvasSize(lv_event_t* e) {
     xy.canvasH = (int)lv_obj_get_content_height(obj);
     // Place indicator at current value position
     if (xy.indicator && xy.canvasW > 0 && xy.canvasH > 0) {
-        int indR = XY_IND_RADIUS;
+        int indR = mcS(XY_IND_RADIUS);
         int px = (xy.xVal * (xy.canvasW - 1)) / 127;
         int py = ((127 - xy.yVal) * (xy.canvasH - 1)) / 127;
         lv_obj_set_pos(xy.indicator, (lv_coord_t)(px - indR), (lv_coord_t)(py - indR));
@@ -186,7 +186,6 @@ void buildXYPadView(MidiController* mc, lv_obj_t* parent) {
     auto& xy = mc->xy_;
 
     const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
     int hdrH  = 88;
     int footH = 64;
@@ -205,19 +204,13 @@ void buildXYPadView(MidiController* mc, lv_obj_t* parent) {
     // -- Header ----------------------------------------------------------------
     lv_obj_t* hdr = mcRow(root, hdrH);
 
-    int btnH = MC_BTN_H;
-
     mcBackBtn(hdr, cbBack, mc, MC_W_S);
 
-    lv_obj_t* titleLbl = lv_label_create(hdr);
-    lv_label_set_text(titleLbl, "XY PAD");
-    lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-    lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_flex_grow(titleLbl, 1);
+    mcTitle(hdr, "XY PAD", lv_color_hex(0x00DFFF));
 
     // X CC controls
     lv_obj_t* xDown = mcButton(hdr);
-    lv_obj_set_size(xDown, 72, btnH);
+    mcSetCtrlSize(xDown, 72, MC_BTN_H);
     lv_obj_add_event_cb(xDown, cbXCCDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* xdl = lv_label_create(xDown); lv_label_set_text(xdl, "-");
     lv_obj_set_style_text_font(xdl, fontSmall, 0); lv_obj_center(xdl);
@@ -227,22 +220,20 @@ void buildXYPadView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(xy.xCCLbl, xbuf);
     lv_obj_set_style_text_font(xy.xCCLbl, fontSmall, 0);
     lv_obj_set_style_text_color(xy.xCCLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_width(xy.xCCLbl, 128);
+    mcSetW(xy.xCCLbl, 128);
     lv_obj_set_style_text_align(xy.xCCLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     lv_obj_t* xUp = mcButton(hdr);
-    lv_obj_set_size(xUp, 72, btnH);
+    mcSetCtrlSize(xUp, 72, MC_BTN_H);
     lv_obj_add_event_cb(xUp, cbXCCUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* xul = lv_label_create(xUp); lv_label_set_text(xul, "+");
     lv_obj_set_style_text_font(xul, fontSmall, 0); lv_obj_center(xul);
 
-    lv_obj_t* divLbl = lv_label_create(hdr);
-    lv_label_set_text(divLbl, "|");
-    lv_obj_set_style_text_color(divLbl, lv_color_hex(0x334455), 0);
+    mcSep(hdr);
 
     // Y CC controls
     lv_obj_t* yDown = mcButton(hdr);
-    lv_obj_set_size(yDown, 72, btnH);
+    mcSetCtrlSize(yDown, 72, MC_BTN_H);
     lv_obj_add_event_cb(yDown, cbYCCDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* ydl = lv_label_create(yDown); lv_label_set_text(ydl, "-");
     lv_obj_set_style_text_font(ydl, fontSmall, 0); lv_obj_center(ydl);
@@ -252,11 +243,11 @@ void buildXYPadView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(xy.yCCLbl, ybuf);
     lv_obj_set_style_text_font(xy.yCCLbl, fontSmall, 0);
     lv_obj_set_style_text_color(xy.yCCLbl, lv_color_hex(0xFF8000), 0);
-    lv_obj_set_width(xy.yCCLbl, 128);
+    mcSetW(xy.yCCLbl, 128);
     lv_obj_set_style_text_align(xy.yCCLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     lv_obj_t* yUp = mcButton(hdr);
-    lv_obj_set_size(yUp, 72, btnH);
+    mcSetCtrlSize(yUp, 72, MC_BTN_H);
     lv_obj_add_event_cb(yUp, cbYCCUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* yul = lv_label_create(yUp); lv_label_set_text(yul, "+");
     lv_obj_set_style_text_font(yul, fontSmall, 0); lv_obj_center(yul);
@@ -277,14 +268,14 @@ void buildXYPadView(MidiController* mc, lv_obj_t* parent) {
     xy.canvas = padObj;
 
     // Indicator circle widget (positioned absolutely within canvas)
-    int indR = XY_IND_RADIUS;
+    int indR = mcS(XY_IND_RADIUS);
     lv_obj_t* ind = mcContainer(padObj);
     lv_obj_set_size(ind, indR * 2, indR * 2);
     lv_obj_set_style_radius(ind, LV_RADIUS_CIRCLE, 0);
     lv_obj_set_style_bg_color(ind, lv_color_hex(0x00DFFF), 0);
     lv_obj_set_style_bg_opa(ind, LV_OPA_COVER, 0);
     lv_obj_set_style_border_color(ind, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_style_border_width(ind, 4, 0);
+    lv_obj_set_style_border_width(ind, mcS(4), 0);
     lv_obj_set_style_pad_all(ind, 0, 0);
     lv_obj_set_scrollable(ind, false);
     lv_obj_set_clickable(ind, false);
@@ -293,11 +284,11 @@ void buildXYPadView(MidiController* mc, lv_obj_t* parent) {
 
     // -- Footer: value readout ------------------------------------------------
     lv_obj_t* footer = mcContainer(root);
-    lv_obj_set_size(footer, LV_PCT(100), footH);
+    lv_obj_set_size(footer, LV_PCT(100), mcY(footH));
     lv_obj_set_style_bg_color(footer, lv_color_hex(0x0A0C14), 0);
     lv_obj_set_style_bg_opa(footer, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(footer, 0, 0);
-    lv_obj_set_style_pad_all(footer, 8, 0);
+    lv_obj_set_style_pad_all(footer, mcS(8), 0);
     lv_obj_set_scrollable(footer, false);
 
     xy.valLbl = lv_label_create(footer);

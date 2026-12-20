@@ -4,6 +4,7 @@
 #include "LvglMenu.h"
 
 #include "../ui/Metrics.h"
+#include "../search/TextFold.h"
 
 #include <tactility/memory.h>
 #include <app/paths.h>
@@ -34,6 +35,8 @@ namespace {
 
 /** The tile cache takes at most this share of the PSRAM that is free when the map starts. */
 constexpr size_t TILE_CACHE_MAX_SHARE_PERCENT = 40;
+/** When that share can't hold the tiles of the screen, the cache takes more, but leaves this much for the renderers. */
+constexpr size_t TILE_CACHE_KEEP_FREE = 1600 * 1024;
 
 /** The density the map's pixel sizes were made for: the T-Deck's display. */
 constexpr float REFERENCE_DPI = 143.0f;
@@ -42,7 +45,7 @@ constexpr float REFERENCE_DPI = 143.0f;
  * Rendered tiles (128 KB each) for this screen: every tile that a view turned any way can show (the box around the
  * screen's diagonal, tiles not aligned with it), the spare slots for the magnified ancestors while tiles render, and a
  * few of the ring around the screen, for panning. 17 on the T-Deck (was a fixed 20: 2.5 MB), 35 on 800 x 480, 47 on 1024 x 600.
- * Limited by the PSRAM that is free, but never below what the screen shows, or tiles are drawn again and again.
+ * Limited by the PSRAM that is free. With fewer slots than the screen needs, only the tiles nearest to its centre are drawn.
  */
 int tileCacheSlots(int width, int height, size_t freePsram) {
     const double diagonal = std::sqrt(static_cast<double>(width) * width + static_cast<double>(height) * height);
@@ -51,10 +54,15 @@ int tileCacheSlots(int width, int height, size_t freePsram) {
     const int wanted = std::max(TileWorker::MIN_CACHE_SLOTS, visible + TileWorker::CACHE_SPARE_SLOTS + span - 1);
     const int affordable = static_cast<int>(freePsram / 100 * TILE_CACHE_MAX_SHARE_PERCENT / TileCache::TILE_BYTES);
     const int floor = std::max(TileWorker::MIN_CACHE_SLOTS, visible + TileWorker::CACHE_SPARE_SLOTS);
-    if (affordable < floor) {
-        logError("Tile cache: %d slots wanted for %dx%d, PSRAM allows %d", floor, width, height, affordable);
+    if (affordable >= floor) {
+        return std::min(wanted, affordable);
     }
-    return std::max(floor, std::min(wanted, affordable));
+    const int available = freePsram > TILE_CACHE_KEEP_FREE ? static_cast<int>((freePsram - TILE_CACHE_KEEP_FREE) / TileCache::TILE_BYTES) : 0;
+    const int slots = std::clamp(available, TileWorker::MIN_CACHE_SLOTS, floor);
+    if (slots < floor) {
+        logInfo("Tile cache: %d slots wanted for %dx%d, PSRAM (%u KB free) allows %d", floor, width, height, static_cast<unsigned>(freePsram / 1024), slots);
+    }
+    return slots;
 }
 constexpr uint32_t LOOP_INTERVAL_MS = 15;
 constexpr uint32_t POINTER_HIDE_MS = 3000;
@@ -571,7 +579,7 @@ bool MapView::isViewComplete() {
                 continue;
             }
             const TileKey tile = { zoom, wrapTileX(x, zoom), y };
-            complete = worker.isSettled(tile);
+            complete = worker.isSettled(tile) || worker.isLeftOut(tile);
         }
     }
     worker.unlock();
@@ -715,7 +723,7 @@ void MapView::drawMap() {
 
 void MapView::hideIdleControls(uint32_t now) {
     // The buttons go after 10 s without input; the map moving with the position is no input
-    if (controls.isVisible() && screen == Screen::Map && !menuOpen && !dialog.isOpen() && !prompt.isOpen() && !sheet.isOpen() &&
+    if (controls.isVisible() && screen == Screen::Map && !menuOpen && !dialog.isOpen() && !sheet.isOpen() &&
         !searchSheet.isOpen() && !pickingStart && now - lastInputAt >= CONTROLS_HIDE_MS) {
         controls.hide();
         cursorShown = false;
@@ -790,31 +798,97 @@ bool MapView::wantsTouchKeyboard() const {
     if (input->hasKeyboard() || !input->hasTouch()) {
         return false;
     }
-    return prompt.isOpen() || searchSheet.isOpen() || (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::New && sheet.isEditable());
+    return searchSheet.isOpen() || (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::New && sheet.isEditable());
+}
+
+const char* MapView::touchKeyboardField() const {
+    return searchSheet.isOpen() ? searchSheet.text() : sheet.name();
+}
+
+int MapView::rowsAboveKeyboard() {
+    LvglTextInput* keyboard = output->textInput();
+    return keyboard != nullptr ? keyboard->visibleRows(height) : height;
 }
 
 void MapView::syncTouchKeyboard() {
-    const bool wanted = wantsTouchKeyboard();
-    if (wanted && !touchKeyboard.isOpen()) {
-        touchKeyboard.open();
-    } else if (!wanted && touchKeyboard.isOpen()) {
-        touchKeyboard.close();
-    }
-    if (!touchKeyboard.isOpen()) {
+    LvglTextInput* keyboard = output->textInput();
+    if (keyboard == nullptr) {
         return;
     }
-    // The text field moves up above the keyboard
-    const int above = height - TouchKeyboard::heightFor(width, height, sheetFont().lineHeight());
-    touchKeyboard.layout(width, height, sheetFont());
-    if (prompt.isOpen()) {
-        prompt.layout(width, above, overlay.font());
+    if (!wantsTouchKeyboard()) {
+        if (keyboard->isShown()) {
+            keyboard->hide();
+        }
+        return;
     }
+    const char* field = touchKeyboardField();
+    if (!keyboard->isShown()) {
+        snprintf(keyboardText, sizeof(keyboardText), "%s", field);
+    } else if (strcmp(field, keyboardText) != 0) {
+        // Changed by other means than typing, e.g. a category that was chosen
+        snprintf(keyboardText, sizeof(keyboardText), "%s", field);
+        keyboard->setText(keyboardText);
+    }
+    // Also after the keyboard's OK hid it: the field is still open
+    keyboard->show(keyboardText);
+    // The text field moves up above the keyboard
+    const int above = rowsAboveKeyboard();
     if (sheet.isOpen()) {
         sheet.layout(width, above, sheetFont(), true);
     }
     if (searchSheet.isOpen()) {
         searchSheet.layout(width, above, sheetFont(), true);
     }
+}
+
+void MapView::pollTouchKeyboard() {
+    LvglTextInput* keyboard = output->textInput();
+    if (keyboard == nullptr || !keyboard->isShown()) {
+        return;
+    }
+    char typed[LvglTextInput::TEXT_SIZE];
+    bool ready = false;
+    bool cancelled = false;
+    keyboard->poll(typed, sizeof(typed), ready, cancelled);
+    if (strcmp(typed, keyboardText) != 0) {
+        dirty = true;
+        markInput(nowMs());
+        // The field edits at its end: what differs after the common start is erased and typed again
+        char before[LvglTextInput::TEXT_SIZE];
+        snprintf(before, sizeof(before), "%s", keyboardText);
+        size_t common = 0;
+        while (typed[common] != '\0' && typed[common] == before[common]) {
+            common++;
+        }
+        while (common > 0 && ((static_cast<uint8_t>(before[common]) & 0xC0) == 0x80 || (static_cast<uint8_t>(typed[common]) & 0xC0) == 0x80)) {
+            common--;
+        }
+        uint32_t codePoint = 0;
+        for (const char* at = before + common; *at != '\0' && wantsTouchKeyboard();) {
+            at += utf8Decode(at, strlen(at), codePoint);
+            handleKey(keys::BACKSPACE);
+        }
+        for (const char* at = typed + common; *at != '\0' && wantsTouchKeyboard();) {
+            at += utf8Decode(at, strlen(at), codePoint);
+            handleKey(codePoint);
+        }
+        if (wantsTouchKeyboard()) {
+            // The field can refuse characters: the textarea shows what it kept
+            snprintf(keyboardText, sizeof(keyboardText), "%s", touchKeyboardField());
+            if (strcmp(keyboardText, typed) != 0) {
+                keyboard->setText(keyboardText);
+            }
+        }
+    }
+    if (ready && wantsTouchKeyboard()) {
+        markInput(nowMs());
+        handleKey(keys::ENTER);
+    }
+    if (cancelled && wantsTouchKeyboard()) {
+        markInput(nowMs());
+        handleKey(keys::ESCAPE);
+    }
+    syncTouchKeyboard();
 }
 
 void MapView::drawScaledMap() {
@@ -1031,16 +1105,7 @@ void MapView::drawMapUi() {
 }
 
 void MapView::drawOverlays() {
-    if (dialog.isOpen()) {
-        dialog.draw(canvas, overlay.font(), theme);
-    }
     syncTouchKeyboard();
-    if (prompt.isOpen()) {
-        prompt.draw(canvas, overlay.font(), theme);
-    }
-    if (touchKeyboard.isOpen()) {
-        touchKeyboard.draw(canvas, sheetFont(), theme);
-    }
     if (downloadCard.isOpen() && !dialog.isOpen()) {
         downloadCard.draw(canvas, overlay.font(), theme);
     }
@@ -1307,7 +1372,10 @@ void MapView::run() {
         probe.heartbeat(now);
         probe.phase("keys");
         syncLvgl();
-        const bool lvglMenuInput = lvglMenu->isShown();
+        pollDialog();
+        pollTouchKeyboard();
+        // The window manager's dialogs are LVGL: LVGL gets the input while one is open
+        const bool lvglMenuInput = lvglMenu->isShown() || dialog.isOpen();
         input->setUiActive(lvglMenuInput);
         if (lvglMenuInput) {
             pollLvglMenu();

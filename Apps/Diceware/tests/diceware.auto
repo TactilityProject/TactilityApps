@@ -1,0 +1,24 @@
+# Diceware: shows a phrase, rolls a new one and opens the info dialog
+timeout 5000
+start tactility.diceware
+wait app tactility.diceware
+# The phrase label shows "Rolling..." while the word list is read
+wait gone label[text="Rolling..."]
+check app tactility.diceware
+check exists label[text="Diceware"]
+check exists label[text*="77 bits"]
+check missing label[text="Rolling..."]
+check missing label[text="Can't read the word list"]
+click button[text="Roll"]
+wait gone label[text="Rolling..."]
+check missing label[text="Rolling..."]
+check missing label[text="Can't read the word list"]
+check exists label[text*="77 bits"]
+click button[text="?"]
+wait label[text="Diceware Info"]
+click button[text="OK"]
+wait gone label[text="Diceware Info"]
+check app tactility.diceware
+stop tactility.diceware
+wait stopped tactility.diceware
+check stopped tactility.diceware

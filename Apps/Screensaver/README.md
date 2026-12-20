@@ -9,4 +9,4 @@ Screensavers: a black screen (the backlight goes off right away), Bouncing Balls
 
 The settings are saved in the user data folder of the package, `screensaver.properties`. The screensaver starts disabled.
 
-The module needs LVGL to be running when it starts. The firmware no longer has a screen timeout or screensavers of its own.
+The module works whenever LVGL is running: it pauses while LVGL is stopped, e.g. for a fullscreen app. The firmware no longer has a screen timeout or screensavers of its own.

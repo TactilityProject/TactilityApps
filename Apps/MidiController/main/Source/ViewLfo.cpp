@@ -340,11 +340,7 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
     // -- Row 1: [<] [LFO MOD] [status] ----------------------------------------
     lv_obj_t* row1 = makeRow();
     mcBackBtn(row1, cbBack, mc, MC_W_M);
-    lv_obj_t* title = lv_label_create(row1);
-    lv_label_set_text(title, "LFO MOD");
-    lv_obj_set_style_text_font(title, fontNormal, 0);
-    lv_obj_set_style_text_color(title, lv_color_hex(0xCC44FF), 0);
-    lv_obj_set_flex_grow(title, 1);
+    mcTitle(row1, "LFO MOD", lv_color_hex(0xCC44FF));
     lf.statusLbl = lv_label_create(row1);
     lv_label_set_text(lf.statusLbl, "IDLE");
     lv_obj_set_style_text_font(lf.statusLbl, fontSmall, 0);
@@ -353,7 +349,7 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
     // -- Row 2: START/STOP | Rate -/val/Hz/+ | WAVE ---------------------------
     lv_obj_t* row2 = makeRow();
     lf.startBtn = mcButton(row2);
-    lv_obj_set_size(lf.startBtn, 224, MC_BTN_H);
+    mcSetCtrlSize(lf.startBtn, 224, MC_BTN_H);
     lv_obj_set_style_bg_color(lf.startBtn, lv_color_hex(0x00AA44), 0);
     lv_obj_add_event_cb(lf.startBtn, cbStartStop, LV_EVENT_CLICKED, mc);
     lf.startLbl = lv_label_create(lf.startBtn);
@@ -375,7 +371,7 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
     makeBtn(row2, "+", 96, cbRateUp);
 
     lv_obj_t* waveBtn = mcButton(row2);
-    lv_obj_set_size(waveBtn, 208, MC_BTN_H);
+    mcSetCtrlSize(waveBtn, 208, MC_BTN_H);
     lv_obj_add_event_cb(waveBtn, cbWaveCycle, LV_EVENT_CLICKED, mc);
     lf.waveLbl = lv_label_create(waveBtn);
     lv_label_set_text(lf.waveLbl, WAVE_NAMES[lf.waveform]);
@@ -389,6 +385,7 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(aHdr, "Amt:");
     lv_obj_set_style_text_font(aHdr, fontSmall, 0);
     lv_obj_set_style_text_color(aHdr, lv_color_hex(0x666688), 0);
+    mcHideCompact(aHdr);  // the value reads "Amt:N"
     makeBtn(row3, "-", 96, cbAmountDown);
     char abuf[10]; snprintf(abuf, sizeof(abuf), "Amt:%d", lf.amount);
     lf.amountLbl = makeLbl(row3, abuf, 208, lv_color_hex(0xFFE000));
@@ -398,13 +395,14 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(cHdr, " Tgt:");
     lv_obj_set_style_text_font(cHdr, fontSmall, 0);
     lv_obj_set_style_text_color(cHdr, lv_color_hex(0x666688), 0);
+    mcHideCompact(cHdr);  // the value reads "CC N"
     makeBtn(row3, "-", 96, cbCCDown);
     char ccbuf[10]; snprintf(ccbuf, sizeof(ccbuf), "CC %d", lf.ccTarget);
     lf.ccLbl = makeLbl(row3, ccbuf, 192, lv_color_hex(0x00DFFF));
     makeBtn(row3, "+", 96, cbCCUp);
 
     lv_obj_t* pitchBtn = mcButton(row3);
-    lv_obj_set_size(pitchBtn, 192, MC_BTN_H);
+    mcSetCtrlSize(pitchBtn, 192, MC_BTN_H);
     lv_obj_set_style_bg_color(pitchBtn, lv_color_hex(0x220033), 0);
     lv_obj_add_event_cb(pitchBtn, cbPitchToggle, LV_EVENT_CLICKED, mc);
     lv_obj_t* pitchLbl = lv_label_create(pitchBtn);
@@ -414,15 +412,16 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
 
     // -- Spacer row (pushes waveform area down) --------------------------------
     lv_obj_t* spacer = mcContainer(root);
-    lv_obj_set_size(spacer, LV_PCT(100), rowH);
+    lv_obj_set_size(spacer, LV_PCT(100), mcY(rowH));
     lv_obj_set_style_bg_opa(spacer, LV_OPA_TRANSP, 0);
     lv_obj_set_style_border_width(spacer, 0, 0);
     lv_obj_set_style_pad_all(spacer, 0, 0);
     lv_obj_set_scrollable(spacer, false);
+    mcHideCompact(spacer);
 
     // -- Waveform display (draw event) -----------------------------------------
     lv_obj_t* waveArea = mcContainer(root);
-    lv_obj_set_size(waveArea, LV_PCT(100), waveH);
+    lv_obj_set_size(waveArea, LV_PCT(100), mcY(waveH));
     lv_obj_set_style_bg_color(waveArea, lv_color_hex(0x080C12), 0);
     lv_obj_set_style_bg_opa(waveArea, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(waveArea, 0, 0);
@@ -438,7 +437,7 @@ void buildLfoView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_color(footer, lv_color_hex(0x080C12), 0);
     lv_obj_set_style_bg_opa(footer, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(footer, 0, 0);
-    lv_obj_set_style_pad_all(footer, 16, 0);
+    lv_obj_set_style_pad_all(footer, mcS(16), 0);
     lv_obj_set_scrollable(footer, false);
 
     lf.valueLbl = lv_label_create(footer);

@@ -1,0 +1,25 @@
+# GPS Viewer: shows tabs and the no receiver message, opens the menu and its settings
+timeout 5000
+start tactility.gpsviewer
+wait app tactility.gpsviewer
+sleep 1000
+check app tactility.gpsviewer
+check exists label[text="GPS Viewer"]
+check exists label[text="Position"]
+check exists label[text="Status"]
+# The simulator has no GPS receiver
+check exists 'label[text="No GPS receiver"], label[text="Location is off"]'
+# Menu button in the toolbar
+click button[text="\uE5D4"]
+wait list_button[text="Settings"]
+check exists list_button[text="Exit"]
+click list_button[text="Settings"]
+wait list_button[text*="Units: "]
+check exists list_text[text="Settings"]
+check exists list_button[text*="Coordinates: "]
+click list_button[text="< Back"]
+wait gone list_button[text*="Units: "]
+check missing list_button[text*="Units: "]
+stop tactility.gpsviewer
+wait stopped tactility.gpsviewer
+check stopped tactility.gpsviewer

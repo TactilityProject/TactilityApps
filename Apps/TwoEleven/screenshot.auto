@@ -1,0 +1,9 @@
+# Starts a 4x4 game and makes a few moves
+click list_button[text="4x4"]
+wait label[text*="SCORE: "]
+key left
+sleep 300
+key up
+sleep 300
+key right
+sleep 500

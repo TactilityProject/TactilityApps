@@ -329,8 +329,7 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
     const lv_font_t* fontLarge  = lvgl_get_text_font(FONT_SIZE_LARGE);
 
     static constexpr int rowH  = 88;
-    static constexpr int btnH  = 64;
-    static constexpr int pad   = 12;
+    const int32_t pad = mcS(12);
 
     ragaUpdateTempo(rs);
 
@@ -354,15 +353,11 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
         mcBackBtn(ctrl, cbBack, mc, MC_W_S);
 
         // Title
-        lv_obj_t* title = lv_label_create(ctrl);
-        lv_label_set_text(title, "RAGA");
-        lv_obj_set_style_text_font(title, fontNormal, 0);
-        lv_obj_set_style_text_color(title, lv_color_hex(0xFF8844), 0);
-        lv_obj_set_flex_grow(title, 1);
+        mcTitle(ctrl, "RAGA", lv_color_hex(0xFF8844));
 
         // Play / Stop button in the top bar - sync to current state
         rs.playBtn = mcButton(ctrl);
-        lv_obj_set_size(rs.playBtn, 160, btnH);
+        mcSetCtrlSize(rs.playBtn, 160, MC_BTN_H);
         lv_obj_set_style_bg_color(rs.playBtn,
             rs.playing ? lv_color_hex(0xFF2020) : lv_color_hex(0x00AA44), 0);
         lv_obj_add_event_cb(rs.playBtn, cbPlayStop, LV_EVENT_CLICKED, mc);
@@ -373,7 +368,7 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
 
         // Drone button - sync to current state
         rs.droneBtn = mcButton(ctrl);
-        lv_obj_set_size(rs.droneBtn, 200, btnH);
+        mcSetCtrlSize(rs.droneBtn, 200, MC_BTN_H);
         lv_obj_set_style_bg_color(rs.droneBtn,
             rs.droneOn ? lv_color_hex(0x00AA44) : lv_color_hex(0x1A2A40), LV_PART_MAIN);
         lv_obj_add_event_cb(rs.droneBtn, cbDrone, LV_EVENT_CLICKED, mc);
@@ -387,7 +382,7 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
         lv_label_set_text(rs.statusLbl, "IDLE");
         lv_obj_set_style_text_font(rs.statusLbl, fontSmall, 0);
         lv_obj_set_style_text_color(rs.statusLbl, lv_color_hex(0x666688), 0);
-        lv_obj_set_width(rs.statusLbl, 260);
+        mcSetW(rs.statusLbl, 260);
         lv_obj_set_style_text_align(rs.statusLbl, LV_TEXT_ALIGN_RIGHT, 0);
     }
 
@@ -403,10 +398,10 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_pad_gap(body, 0, 0);
     lv_obj_set_scrollable(body, false);
 
-    // -- LEFT: parameter column (flex column, 600px) ---------------------------
+    // -- LEFT: parameter column (flex column, 600px, all of the width on small displays)
     {
         lv_obj_t* col = mcContainer(body);
-        lv_obj_set_size(col, 600, LV_PCT(100));
+        lv_obj_set_size(col, mcCompact() ? LV_PCT(100) : mcX(600), LV_PCT(100));
         lv_obj_set_flex_flow(col, LV_FLEX_FLOW_COLUMN);
         lv_obj_set_flex_align(col, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_START);
         lv_obj_set_style_bg_opa(col, LV_OPA_TRANSP, 0);
@@ -434,7 +429,7 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
             lv_label_set_text(hdr, name);
             lv_obj_set_style_text_font(hdr, fontSmall, 0);
             lv_obj_set_style_text_color(hdr, nameCol, 0);
-            lv_obj_set_width(hdr, 120);
+            mcSetW(hdr, 120);
             return row;
         };
 
@@ -485,9 +480,10 @@ void buildRagaView(MidiController* mc, lv_obj_t* parent) {
         }
     }
 
-    // -- RIGHT: status display (flex_grow) -------------------------------------
+    // -- RIGHT: status display (flex_grow), only on larger displays -------------
     {
         lv_obj_t* display = mcContainer(body);
+        mcHideCompact(display);
         lv_obj_set_height(display, LV_PCT(100));
         lv_obj_set_flex_grow(display, 1);
         lv_obj_set_flex_flow(display, LV_FLEX_FLOW_COLUMN);

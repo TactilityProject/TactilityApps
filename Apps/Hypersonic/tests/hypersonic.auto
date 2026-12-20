@@ -1,0 +1,10 @@
+# Hypersonic: starts the game, which draws without LVGL widgets, and stops it again
+timeout 5000
+start tactility.hypersonic
+wait app tactility.hypersonic
+sleep 1000
+check app tactility.hypersonic
+check running tactility.hypersonic
+stop tactility.hypersonic
+wait stopped tactility.hypersonic
+check stopped tactility.hypersonic
