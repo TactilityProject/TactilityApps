@@ -37,22 +37,10 @@ void MapView::markInput(uint32_t now) {
 
 void MapView::handleKey(uint32_t key) {
     dirty = true;
-    if (prompt.isOpen()) {
-        if (prompt.handleKey(key) == UiAction::Chosen) {
-            confirmPrompt();
-        }
-        return;
-    }
     if (workCard.isOpen()) {
         // Its only button is Close: Enter, Esc or Backspace
         if (key == keys::ENTER || key == keys::ESCAPE || key == keys::BACKSPACE || key == keys::YES || key == keys::NO) {
             workCard.close();
-        }
-        return;
-    }
-    if (dialog.isOpen()) {
-        if (dialog.handleKey(key) == UiAction::Chosen) {
-            confirmDialog();
         }
         return;
     }
@@ -324,7 +312,7 @@ void MapView::pointerClick() {
         return;
     }
     cursorMovedAt = nowMs();
-    if (prompt.isOpen() || dialog.isOpen() || menuOpen || searchSheet.isOpen() || sheet.isOpen() || downloadCard.isOpen() || screen != Screen::Map ||
+    if (dialog.isOpen() || menuOpen || searchSheet.isOpen() || sheet.isOpen() || downloadCard.isOpen() || screen != Screen::Map ||
         (pillRect.width > 0 && pillRect.contains(cursorX, cursorY))) {
         handleTap(cursorX, cursorY);
         return;
@@ -342,15 +330,7 @@ void MapView::click(bool fromPointer) {
         pointerClick();
         return;
     }
-    if (prompt.isOpen()) {
-        if (prompt.handleKey(keys::ENTER) == UiAction::Chosen) {
-            confirmPrompt();
-        }
-    } else if (dialog.isOpen()) {
-        if (dialog.press() == UiAction::Chosen) {
-            confirmDialog();
-        }
-    } else if (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::Place && sheet.focused() == WaypointSheet::Button::Close &&
+    if (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::Place && sheet.focused() == WaypointSheet::Button::Close &&
                placeOrderCount > 0 && !menuOpen && !downloadCard.isOpen()) {
         // Enter again: the next nearest place
         selectNextPlace();
@@ -368,11 +348,7 @@ void MapView::click(bool fromPointer) {
 void MapView::longClick() {
     // The menu opens from the map, a long click elsewhere goes back: it closes the topmost overlay
     const InputLayer layer = inputLayer();
-    if (layer == InputLayer::Prompt) {
-        prompt.close();
-    } else if (layer == InputLayer::Dialog) {
-        dialog.close();
-    } else if (layer == InputLayer::Menu) {
+    if (layer == InputLayer::Menu) {
         closeMenu();
     } else if (layer == InputLayer::DownloadCard) {
         downloadCard.close();
@@ -434,7 +410,7 @@ void MapView::handleMouse(uint32_t now) {
         dirty = true;
         // The main menu is a tile grid, not a list
         ListView* list = menuOpen ? (mainMenuOpen() ? nullptr : &menu) : activeList();
-        const bool onMap = !menuOpen && !dialog.isOpen() && !prompt.isOpen() && (screen == Screen::Map || screen == Screen::Download);
+        const bool onMap = !menuOpen && !dialog.isOpen() && (screen == Screen::Map || screen == Screen::Download);
         if (mouseHeld && onMap && !mouseLong) {
             // Rolling with the button held drags the map under the pointer, which stays where it is
             mouseDragDistance += std::abs(dx) + std::abs(dy);
@@ -447,7 +423,7 @@ void MapView::handleMouse(uint32_t now) {
         } else if (onMap && (overflowX != 0 || overflowY != 0)) {
             // Pushing against a screen edge moves the map that way
             pan(overflowX, overflowY);
-        } else if (list != nullptr && !dialog.isOpen() && !prompt.isOpen()) {
+        } else if (list != nullptr && !dialog.isOpen()) {
             // The row under the pointer is the highlighted one; pushing against the top or bottom scrolls the list
             const int row = list->rowAt(cursorX, cursorY);
             if (row >= 0) {
@@ -476,7 +452,7 @@ void MapView::handleMouse(uint32_t now) {
         mouseDragDistance = 0;
         mouseDownAt = now;
     } else if (pressed && mouseHeld && !mouseLong && !mouseDragged && now - mouseDownAt >= LONG_PRESS_MS && cursorShown &&
-               screen == Screen::Map && !menuOpen && !dialog.isOpen() && !prompt.isOpen() && !searchSheet.isOpen()) {
+               screen == Screen::Map && !menuOpen && !dialog.isOpen() && !searchSheet.isOpen()) {
         // Holding the button still on the map: as holding it on a touch screen (a waypoint sheet for the point, with
         // its height; the position button: one where I am)
         mouseLong = true;
@@ -576,12 +552,6 @@ void MapView::handleTouch(uint32_t now) {
 }
 
 MapView::InputLayer MapView::inputLayer() const {
-    if (prompt.isOpen()) {
-        return InputLayer::Prompt;
-    }
-    if (dialog.isOpen()) {
-        return InputLayer::Dialog;
-    }
     if (menuOpen) {
         return InputLayer::Menu;
     }
@@ -600,30 +570,9 @@ MapView::InputLayer MapView::inputLayer() const {
 void MapView::handleTap(int x, int y) {
     // Taps on something answer at once, taps on the map wait to tell a single from a double tap
     dirty = true;
-    // The on-screen keyboard types into the open text field as a keyboard would
     syncTouchKeyboard();
-    if (touchKeyboard.isOpen() && touchKeyboard.contains(x, y)) {
-        const uint32_t code = touchKeyboard.tap(x, y);
-        if (code != 0) {
-            handleKey(code);
-        }
-        gestures.consumeTap();
-        return;
-    }
     // The topmost overlay takes the tap, nothing under it reacts
     switch (inputLayer()) {
-        case InputLayer::Prompt:
-            if (prompt.handleTap(x, y) == UiAction::Chosen) {
-                confirmPrompt();
-            }
-            gestures.consumeTap();
-            return;
-        case InputLayer::Dialog:
-            if (dialog.handleTap(x, y) == UiAction::Chosen) {
-                confirmDialog();
-            }
-            gestures.consumeTap();
-            return;
         case InputLayer::Menu:
             if (!mainMenuOpen()) {
                 handleListAction(menu.handleTap(x, y));
@@ -794,7 +743,7 @@ void MapView::handleGesture(const Gesture& gesture) {
                 pan(-gesture.dx, -gesture.dy);
             } else if (mainMenuOpen()) {
                 // The main menu is an LVGL widget: it scrolls itself
-            } else if (!dialog.isOpen() && !prompt.isOpen() && std::abs(gesture.dy) >= std::abs(gesture.dx)) {
+            } else if (!dialog.isOpen() && std::abs(gesture.dy) >= std::abs(gesture.dx)) {
                 // Lists follow the finger pixel by pixel, the About page a line at a time; the highlight stays where it is
                 ListView* list = menuOpen ? &menu : activeList();
                 if (list != nullptr) {
@@ -814,7 +763,7 @@ void MapView::handleGesture(const Gesture& gesture) {
             break;
         case GestureType::SwipeBack:
             // One level back in lists, popups and About; on the map a swipe is only a drag
-            if (!onMap && !dialog.isOpen() && !prompt.isOpen()) {
+            if (!onMap && !dialog.isOpen()) {
                 dragRowAccumulator = 0;
                 goBack();
             }

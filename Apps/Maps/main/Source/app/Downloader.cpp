@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #include "Downloader.h"
+#include "../platform/Version.h"
 #include "RootCertificates.h"
 
 #include "../platform/Platform.h"
@@ -228,7 +229,7 @@ HttpClient* Downloader::createClient(const char* certificates, uint32_t timeoutM
     }
     http_client_set_certificate(client, certificates);
     http_client_set_timeout(client, timeoutMs);
-    http_client_set_header(client, "User-Agent", USER_AGENT);
+    http_client_set_header(client, "User-Agent", userAgent());
     // Tiles are stored as the server compressed them
     http_client_set_header(client, "Accept-Encoding", "gzip");
     return client;
@@ -970,7 +971,7 @@ bool Downloader::fetchTileJson(Connection& connection) {
         HttpClient* plain = http_client_alloc();
         if (plain != nullptr) {
             http_client_set_timeout(plain, HTTP_TIMEOUT_MS);
-            http_client_set_header(plain, "User-Agent", USER_AGENT);
+            http_client_set_header(plain, "User-Agent", userAgent());
             const int64_t startUs = get_micros_since_boot();
             const error_t opened = http_client_open(plain, "http://tiles.openfreemap.org/planet");
             const int64_t headersUs = get_micros_since_boot();

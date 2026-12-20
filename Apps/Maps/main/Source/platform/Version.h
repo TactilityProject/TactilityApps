@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 #pragma once
 
-/** The app's version, as in manifest.properties (version.name): shown in About, written into GPX files, sent in the
- *  User-Agent. Change both together. */
-#define APP_VERSION "0.10.1"
+namespace maps {
+
+/** Reads the app's version from its installed package (version.name in manifest.properties). Called once at start. */
+void loadAppVersion(const char* packageId);
+/** The app's version: shown in About, written into GPX files, sent in the User-Agent. Empty when it could not be read. */
+const char* appVersion();
+/** The User-Agent of the app's HTTP requests, with its version. */
+const char* userAgent();
+
+} // namespace maps

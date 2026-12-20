@@ -10,9 +10,10 @@
 #include "ElevationJob.h"
 #include "GpxImport.h"
 #include "Input.h"
+#include "WindowDialog.h"
 #include "IoTask.h"
 #include "BrowsedCounter.h"
-#include "../ui/TouchKeyboard.h"
+#include "LvglTextInput.h"
 #include "../ui/BackgroundWork.h"
 #include "LabelFontMaker.h"
 #include "LabelStore.h"
@@ -156,7 +157,7 @@ private:
     };
 
     /** What the LVGL menu shows (LVGL output only). */
-    enum class LvglView : uint8_t { None, MainMenu, Popup, Page, About };
+    enum class LvglView : uint8_t { None, MainMenu, Page, About };
 
     enum class Popup : uint8_t {
         Main,
@@ -263,11 +264,9 @@ private:
     void startServices(const char* root);
     /**
      * The topmost overlay, which gets taps, clicks and long clicks before anything under it: in the order they are
-     * drawn (prompt over dialog over menu over the cards over the search sheet); Screen when none is open.
+     * drawn (menu over the cards over the search sheet); Screen when none is open.
      */
     enum class InputLayer : uint8_t {
-        Prompt,
-        Dialog,
         Menu,
         DownloadCard,
         WorkCard,
@@ -432,8 +431,28 @@ private:
     void confirmDialog();
     /** Rename the selected region, with a keyboard. */
     void askRenameRegion();
-    /** The text prompt's OK. */
-    void confirmPrompt();
+    enum class DialogPurpose : uint8_t {
+        Delete,
+        Update,
+        CatalogDownload,
+        DeleteWaypoint,
+        CancelDownload,
+        Terrain
+    };
+    enum class PromptPurpose : uint8_t {
+        RenameRegion,
+        RenameGroup,
+        RenameWaypoint,
+        CatalogSearch
+    };
+    /** Shows the text input dialog for purpose. */
+    void openPrompt(PromptPurpose purpose, const char* title, const char* message, const char* text);
+    /** Shows a window manager alert with confirmLabel and Cancel, for purpose. */
+    void openAlert(DialogPurpose purpose, const char* title, const char* message, const char* confirmLabel);
+    /** Takes the answer of the window manager dialog that closed, if one did. */
+    void pollDialog();
+    /** The text input dialog's OK. */
+    void confirmPrompt(const char* text);
     void openSettings();
     void fillSettingList();
     void toggleSetting(SettingItem item);
@@ -757,23 +776,11 @@ private:
     void checkFile(const char* name);
     int gpxImporting = -1;
     char gpxFolder[PATH_MAX_LENGTH] = "";
-    Dialog dialog;
-    enum class DialogPurpose : uint8_t {
-        Delete,
-        Update,
-        CatalogDownload,
-        DeleteWaypoint,
-        CancelDownload,
-        Terrain
-    };
+    /** The alert, text input or popup that is open, from the window manager. */
+    WindowDialog dialog;
+    enum class DialogUse : uint8_t { Alert, Prompt, Popup };
+    DialogUse dialogUse = DialogUse::Alert;
     DialogPurpose dialogPurpose = DialogPurpose::Delete;
-    TextPrompt prompt;
-    enum class PromptPurpose : uint8_t {
-        RenameRegion,
-        RenameGroup,
-        RenameWaypoint,
-        CatalogSearch
-    };
     PromptPurpose promptPurpose = PromptPurpose::RenameRegion;
     int aboutScroll = 0;
     int aboutLines = 0;
@@ -884,8 +891,16 @@ private:
     bool canType() const { return input->hasKeyboard() || input->hasTouch(); }
     /** The on-screen keyboard shows while a text field is open on a board with a touch screen and no keyboard. */
     bool wantsTouchKeyboard() const;
+    /** Shows or hides the system's on-screen keyboard, and lays out the open text field above it. */
     void syncTouchKeyboard();
-    TouchKeyboard touchKeyboard;
+    /** What was typed on the on-screen keyboard goes to the open text field, as keys. */
+    void pollTouchKeyboard();
+    /** The text of the field that gets the keys: the search sheet's, else the waypoint sheet's name. */
+    const char* touchKeyboardField() const;
+    /** Rows of the screen above the on-screen keyboard (height when it is hidden). */
+    int rowsAboveKeyboard();
+    /** The text the field and the keyboard's textarea last agreed on. */
+    char keyboardText[LvglTextInput::TEXT_SIZE] = "";
     /** A touch played by a debug script (tap, hold, drag, pinch, twist), read instead of the touch screen. */
     DebugScript::Step syntheticTouch {};
     uint32_t syntheticTouchStart = 0;

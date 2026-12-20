@@ -6,6 +6,7 @@
 namespace maps {
 
 class LvglMenu;
+class LvglTextInput;
 
 /**
  * Where the map's frames go: into an LVGL image (LvglOutput). The output owns the frame buffers: the map draws a whole frame of width() x height() RGB565 pixels
@@ -34,6 +35,8 @@ public:
     virtual const char* name() const = 0;
     /** The menus as LVGL widgets, when the output has them; otherwise the map draws its own. */
     virtual LvglMenu* lvglMenu() { return nullptr; }
+    /** The system's on-screen keyboard for the map's text fields, when the output has one. */
+    virtual LvglTextInput* textInput() { return nullptr; }
     /** Dots per inch of the frame (lower than the display's when it is drawn smaller and scaled up), 0 when unknown. */
     virtual int dpi() const { return 0; }
     /** Whether the frame can be drawn below the screen's resolution and scaled up (Settings::renderScale). */

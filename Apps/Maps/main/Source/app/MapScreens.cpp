@@ -20,7 +20,6 @@ namespace maps {
 
 namespace {
 
-constexpr int MENU_WIDTH = 220;
 constexpr int ABOUT_LINES = 56;
 constexpr int ABOUT_LINE_LENGTH = 64;
 
@@ -53,8 +52,11 @@ constexpr char ABOUT_HEADING_LINE = '\x01';
 /** A touch-only board gets other words for the scrolling hint, so this one is found again by its address. */
 const char* const ABOUT_SCROLL_HINT = "W/S or drag to scroll. Esc, Backspace, < or a swipe to the right go back.";
 
+/** The title, found again by its address to add the version. */
+const char* const ABOUT_TITLE = "#Tactility Maps";
+
 const char* const ABOUT_PARAGRAPHS[] = {
-    "#Tactility Maps " APP_VERSION,
+    ABOUT_TITLE,
     "Designed by Adam Szilv\xC3\xA1" "si",
     "Offline vector maps for Tactility.",
     "",
@@ -134,7 +136,6 @@ void MapView::closeScreen() {
     const bool backToMenu = returnToMenu && isFullScreen();
     screen = Screen::Map;
     returnToMenu = false;
-    dialog.close();
     dirty = true;
     updateWanted();
     if (backToMenu) {
@@ -168,10 +169,31 @@ void MapView::beginPopup(Popup kind, const char* title) {
 }
 
 void MapView::layoutPopup() {
-    menu.layoutPopup(width, height, overlay.font(), std::min(MENU_WIDTH, width - 16));
-    menuOpen = true;
+    // The rows as the items of a selection dialog, a row's detail after its label. The dialog copies them.
+    constexpr size_t ITEM_SIZE = 64;
+    const int count = std::min(menu.count(), MAX_POPUP_ACTIONS);
+    auto* texts = static_cast<char*>(largeAlloc(MAX_POPUP_ACTIONS * ITEM_SIZE));
+    const char* items[MAX_POPUP_ACTIONS];
     dirty = true;
-    lvglDirty = true;
+    bool shown = false;
+    if (texts != nullptr && count > 0) {
+        for (int i = 0; i < count; i++) {
+            char* text = texts + i * ITEM_SIZE;
+            if (menu.detail(i)[0] != '\0') {
+                snprintf(text, ITEM_SIZE, "%s (%s)", menu.label(i), menu.detail(i));
+            } else {
+                snprintf(text, ITEM_SIZE, "%s", menu.label(i));
+            }
+            items[i] = text;
+        }
+        shown = dialog.openSelection(menu.titleText(), items, static_cast<uint32_t>(count));
+    }
+    largeFree(texts);
+    if (!shown) {
+        showToast("Could not open the menu");
+        return;
+    }
+    dialogUse = DialogUse::Popup;
 }
 
 bool MapView::showLvglPage(ListView& list, bool newView) {
@@ -192,10 +214,14 @@ bool MapView::showLvglAbout(bool newView) {
     static const char* paragraphs[sizeof(ABOUT_PARAGRAPHS) / sizeof(ABOUT_PARAGRAPHS[0])];
     static char boardLine[ABOUT_LINE_LENGTH];
     snprintf(boardLine, sizeof(boardLine), "Screen %d x %d, %s", width, height, input->hasKeyboard() ? "with a keyboard" : "touch only");
+    static char titleLine[ABOUT_LINE_LENGTH];
+    snprintf(titleLine, sizeof(titleLine), "%s %s", ABOUT_TITLE, appVersion());
     int count = 0;
     for (const char* paragraph : ABOUT_PARAGRAPHS) {
         if (paragraph == nullptr) {
             paragraph = boardLine;
+        } else if (paragraph == ABOUT_TITLE) {
+            paragraph = titleLine;
         } else if (paragraph == ABOUT_SCROLL_HINT) {
             paragraph = input->hasKeyboard() ? "W/S or drag to scroll. Esc, Backspace or < go back." : "Drag to scroll. < goes back.";
         }
@@ -205,11 +231,11 @@ bool MapView::showLvglAbout(bool newView) {
 }
 
 MapView::LvglView MapView::wantedLvglView() {
-    if (dialog.isOpen() || prompt.isOpen() || workCard.isOpen() || downloadCard.isOpen()) {
+    if (workCard.isOpen() || downloadCard.isOpen()) {
         return LvglView::None;
     }
-    if (menuOpen) {
-        return mainMenuOpen() ? LvglView::MainMenu : LvglView::Popup;
+    if (mainMenuOpen()) {
+        return LvglView::MainMenu;
     }
     if (screen == Screen::About) {
         return LvglView::About;
@@ -261,9 +287,6 @@ void MapView::syncLvgl() {
         case LvglView::MainMenu:
             showLvglMainMenu();
             break;
-        case LvglView::Popup:
-            shownNow = showLvglPage(menu, newView || lvglDirty);
-            break;
         case LvglView::Page:
             shownNow = showLvglPage(*activeList(), newView);
             break;
@@ -300,13 +323,6 @@ void MapView::dispatchLvglEvent(const LvglMenuEvent& event) {
                 chooseMenuAction(static_cast<MenuAction>(event.value));
             } else if (event.kind == LvglMenuEvent::Kind::Back) {
                 closeMenu();
-            }
-        } else if (view == LvglView::Popup) {
-            if (event.kind == LvglMenuEvent::Kind::Chosen) {
-                menu.select(event.value);
-                handlePopupAction(UiAction::Chosen);
-            } else if (event.kind == LvglMenuEvent::Kind::Back) {
-                handlePopupAction(UiAction::Back);
             }
         } else if (view == LvglView::About) {
             if (event.kind == LvglMenuEvent::Kind::Back) {
@@ -824,9 +840,7 @@ void MapView::chooseGroupAction(int action) {
         case REGION_GROUP_RENAME: {
             char message[48];
             snprintf(message, sizeof(message), "Name of these %d maps", count);
-            promptPurpose = PromptPurpose::RenameGroup;
-            prompt.open(message, actionGroup);
-            prompt.layout(width, height, overlay.font());
+            openPrompt(PromptPurpose::RenameGroup, "Rename maps", message, actionGroup);
             break;
         }
         default:
@@ -944,10 +958,8 @@ void MapView::chooseRegionAction(int action) {
             // Updating costs a download of the whole region again, so it is asked first
             char message[96];
             snprintf(message, sizeof(message), "%s has newer map data (about %.0f MB). Update now?", regionTitle(meta), meta.bytes / 1e6);
-            dialogPurpose = DialogPurpose::Update;
             snprintf(dialogRegion, sizeof(dialogRegion), "%s", meta.name);
-            dialog.open(message, "Update now", false);
-            dialog.layout(width, height, overlay.font());
+            openAlert(DialogPurpose::Update, "Update map", message, "Update now");
             break;
         }
         case REGION_CONTINUE:
@@ -968,10 +980,8 @@ void MapView::chooseRegionAction(int action) {
             }
             snprintf(message, sizeof(message), "Terrain for %s: %d tiles, about %.1f MB download, %.1f MB on the card. Download?",
                 regionTitle(meta), static_cast<int>(tiles), static_cast<double>(tiles) * 0.115, static_cast<double>(tiles) * 0.131);
-            dialogPurpose = DialogPurpose::Terrain;
             snprintf(dialogRegion, sizeof(dialogRegion), "%s", meta.name);
-            dialog.open(message, "Download", false);
-            dialog.layout(width, height, overlay.font());
+            openAlert(DialogPurpose::Terrain, "Download terrain", message, "Download");
             break;
         }
         case REGION_TRAILS:
@@ -1019,27 +1029,73 @@ void MapView::askRenameRegion() {
         showToast("Rename it when its download is finished");
         return;
     }
-    promptPurpose = PromptPurpose::RenameRegion;
     snprintf(dialogRegion, sizeof(dialogRegion), "%s", meta.name);
-    prompt.open("Name of this region", regionTitle(meta));
-    prompt.layout(width, height, overlay.font());
-    dirty = true;
+    openPrompt(PromptPurpose::RenameRegion, "Rename map", "Name of this region", regionTitle(meta));
 }
 
-void MapView::confirmPrompt() {
+void MapView::openPrompt(PromptPurpose purpose, const char* title, const char* message, const char* text) {
+    dirty = true;
+    if (!dialog.openInput(title, message, text)) {
+        showToast("Could not open the text input");
+        return;
+    }
+    dialogUse = DialogUse::Prompt;
+    promptPurpose = purpose;
+}
+
+void MapView::openAlert(DialogPurpose purpose, const char* title, const char* message, const char* confirmLabel) {
+    dirty = true;
+    if (!dialog.openAlert(title, message, confirmLabel)) {
+        showToast("Could not open the dialog");
+        return;
+    }
+    dialogUse = DialogUse::Alert;
+    dialogPurpose = purpose;
+}
+
+void MapView::pollDialog() {
+    WindowDialog::Result result;
+    if (!dialog.takeResult(result)) {
+        return;
+    }
+    dirty = true;
+    markInput(nowMs());
+    switch (dialogUse) {
+        case DialogUse::Alert:
+            if (result.confirmed) {
+                confirmDialog();
+            }
+            break;
+        case DialogUse::Prompt:
+            if (result.confirmed) {
+                confirmPrompt(result.text);
+            }
+            break;
+        case DialogUse::Popup:
+            if (result.confirmed) {
+                menu.select(result.item);
+                handlePopupAction(UiAction::Chosen);
+            } else {
+                handlePopupAction(UiAction::Back);
+            }
+            break;
+    }
+}
+
+void MapView::confirmPrompt(const char* text) {
     if (promptPurpose == PromptPurpose::RenameWaypoint) {
-        renameWaypoint(prompt.text());
+        renameWaypoint(text);
         return;
     }
     if (promptPurpose == PromptPurpose::CatalogSearch) {
-        openCatalogResults(prompt.text());
+        openCatalogResults(text);
         return;
     }
     if (screen != Screen::Regions) {
         return;
     }
     if (promptPurpose == PromptPurpose::RenameGroup) {
-        renameRegionGroup(prompt.text());
+        renameRegionGroup(text);
         return;
     }
     const int index = dialogRegionIndex();
@@ -1047,7 +1103,7 @@ void MapView::confirmPrompt() {
         return;
     }
     RegionMeta& meta = regions[index];
-    setRegionTitle(meta, prompt.text());
+    setRegionTitle(meta, text);
     char path[PATH_MAX_LENGTH];
     snprintf(path, sizeof(path), "%s/maps/%s/meta.json", rootPath, meta.name);
     // The folder keeps its short name, only the title changes
@@ -1056,7 +1112,7 @@ void MapView::confirmPrompt() {
         if (!readRegionMeta(path, stored)) {
             return false;
         }
-        setRegionTitle(stored, prompt.text());
+        setRegionTitle(stored, text);
         return writeRegionMeta(path, stored);
     };
     if (!runOnCard(io, write)) {
@@ -1118,11 +1174,8 @@ void MapView::askDeleteRegion() {
     }
     char message[80];
     snprintf(message, sizeof(message), "Delete %s? Tiles other regions use are kept.", regionTitle(regions[index]));
-    dialogPurpose = DialogPurpose::Delete;
     snprintf(dialogRegion, sizeof(dialogRegion), "%s", regions[index].name);
-    dialog.open(message, "Delete", true);
-    dialog.layout(width, height, overlay.font());
-    dirty = true;
+    openAlert(DialogPurpose::Delete, "Delete map", message, "Delete");
 }
 
 void MapView::deleteRegion() {
@@ -1325,9 +1378,13 @@ void MapView::drawAbout() {
         // Wrapped once when the page opens
         char boardLine[ABOUT_LINE_LENGTH];
         snprintf(boardLine, sizeof(boardLine), "Screen %d x %d, %s", width, height, input->hasKeyboard() ? "with a keyboard" : "touch only");
+        char titleLine[ABOUT_LINE_LENGTH];
+        snprintf(titleLine, sizeof(titleLine), "%s %s", ABOUT_TITLE, appVersion());
         for (const char* paragraph : ABOUT_PARAGRAPHS) {
             if (paragraph == nullptr) {
                 paragraph = boardLine;
+            } else if (paragraph == ABOUT_TITLE) {
+                paragraph = titleLine;
             } else if (paragraph == ABOUT_SCROLL_HINT && !input->hasKeyboard()) {
                 paragraph = "Drag to scroll. < or a swipe to the right goes back.";
             }
@@ -1556,9 +1613,7 @@ void MapView::chooseCatalog() {
     int region = -1;
     switch (catalogBrowser.choose(catalog, region)) {
         case CatalogBrowser::Choice::Search:
-            promptPurpose = PromptPurpose::CatalogSearch;
-            prompt.open("Region name", "");
-            dirty = true;
+            openPrompt(PromptPurpose::CatalogSearch, "Search regions", "Region name", "");
             break;
         case CatalogBrowser::Choice::Opened:
             presentCatalog();
@@ -1615,10 +1670,7 @@ void MapView::planCatalogRegion(int index) {
     char message[96];
     snprintf(message, sizeof(message), "%s: %d tiles, about %d MB, detail up to zoom %d. Download?", name, static_cast<int>(plan.tiles),
         static_cast<int>((plan.bytes + 500000) / 1000000), plan.maxZoom);
-    dialogPurpose = DialogPurpose::CatalogDownload;
-    dialog.open(message, "Download", false);
-    dialog.layout(width, height, overlay.font());
-    dirty = true;
+    openAlert(DialogPurpose::CatalogDownload, "Download map", message, "Download");
 }
 
 void MapView::startCatalogDownload() {
