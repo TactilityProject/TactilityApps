@@ -10,18 +10,18 @@ From the menu, pick a track, a craft, the number of opponents (0-5) and the diff
 
 With no opponents it's a time trial: the HUD shows the current lap time and the best lap to beat, each lap shows how far ahead or behind you are, and the results list every lap. The best race time and best lap of each track are kept in `records.txt` in the app's user data directory.
 
-| Action | Keyboard (default keys) | Trackball | Touch |
-| --- | --- | --- | --- |
-| Steer | Left/Right, A/D | roll left/right | arrow buttons |
-| Accelerate | Up, W | roll up | GO |
-| Brake / reverse | Down, S | roll down | BRK |
-| Boost | Space, B | click | BST |
-| Pause | Escape, P | | pause button (top) |
-| Menus | arrows, Enter, Escape/Backspace, or the race keys | roll, click | tap a row (left half goes back, right half forward) |
+| Action | Keyboard (default keys) | Trackball | Gamepad | Touch |
+| --- | --- | --- | --- | --- |
+| Steer | Left/Right, A/D | roll left/right | left stick, D-pad | arrow buttons |
+| Accelerate | Up, W | roll up | right trigger | GO |
+| Brake / reverse | Down, S | roll down | left trigger, X | BRK |
+| Boost | Space, B | click | A, right shoulder | BST |
+| Pause | Escape, P | | Start, B | pause button (top) |
+| Menus | arrows, Enter, Escape/Backspace, or the race keys | roll, click | stick, D-pad, A, B | tap a row (left half goes back, right half forward) |
 
 **Settings** (in the main menu, and in the pause menu during a race) has the audio (music and effects, effects only, or off), the **3D quality** (low renders the world at 50% of the height and 25% of the width and scales it up, medium at 75% and 37.5%, high, the default, at the full height and half the width: lower is faster on big screens, while the HUD and menus stay sharp), a frame rate counter, the **touch layout** (steering buttons on the left and the others on the right, or the other way round) and **Controls**, where you change the keys: pick a control and a slot, then press the new key (each control has two). A key belongs to one control at a time, so taking a key moves it. **Defaults** restores the keys above. Settings are saved in `settings.txt` in the app's user data directory.
 
-Touch controls are shown on devices with a touch screen. They hide when you use a keyboard and come back when you touch the screen.
+Touch controls are shown on devices with a touch screen. They hide when you use a keyboard or a gamepad and come back when you touch the screen.
 
 Boost drains a tank (the bar under the lap timer) and recharges when you're not using it. The craft with the biggest tank lasts longest.
 

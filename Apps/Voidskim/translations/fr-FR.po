@@ -17,5 +17,5 @@ msgstr "Mémoire insuffisante pour lancer le jeu."
 msgid "OK"
 msgstr "OK"
 
-msgid "Voidskim needs a keyboard, trackball or touch screen."
-msgstr "Voidskim nécessite un clavier, un trackball ou un écran tactile."
+msgid "Voidskim needs a keyboard, trackball, gamepad or touch screen."
+msgstr "Voidskim nécessite un clavier, un trackball, une manette ou un écran tactile."

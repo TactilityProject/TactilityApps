@@ -17,5 +17,5 @@ msgstr "메모리가 부족해 게임을 시작할 수 없습니다."
 msgid "OK"
 msgstr "확인"
 
-msgid "Voidskim needs a keyboard, trackball or touch screen."
-msgstr "Voidskim에는 키보드, 트랙볼 또는 터치스크린이 필요합니다."
+msgid "Voidskim needs a keyboard, trackball, gamepad or touch screen."
+msgstr "Voidskim에는 키보드, 트랙볼, 게임패드 또는 터치스크린이 필요합니다."

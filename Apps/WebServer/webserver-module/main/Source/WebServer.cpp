@@ -30,9 +30,8 @@ struct State {
     }
 
     ~State() {
-        // Not mutex_destruct(), which calls a function that is not available to modules
-        vSemaphoreDelete(settingsMutex.handle);
-        vSemaphoreDelete(serverMutex.handle);
+        mutex_destruct(&settingsMutex);
+        mutex_destruct(&serverMutex);
     }
 };
 

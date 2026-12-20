@@ -11,6 +11,8 @@
  *
  * Keyboards: through the game's KeyBindings (see there).
  * Trackball: roll to steer (left/right) and accelerate/brake (up/down), click to boost/confirm.
+ * Gamepads: stick or D-pad to steer and navigate, right trigger to accelerate, left trigger or X to
+ * brake, A or right shoulder to boost/confirm, B to go back, Start to pause.
  */
 class PlatformInput {
 public:
@@ -26,6 +28,7 @@ private:
     static constexpr int MAX_TRACKBALLS = 2;
     static constexpr int ACTION_COUNT = hd::ACTION_COUNT;
     static constexpr int MAX_HELD_KEYS = 16;
+    static constexpr int MAX_GAMEPADS = 4;
 
     const DisplayOutput* output = nullptr;
     const hd::KeyBindings* bindings = nullptr;
@@ -34,6 +37,11 @@ private:
     Device* trackballs[MAX_TRACKBALLS] = {};
     int trackballCount = 0;
     Device* touch = nullptr;
+    // Gamepads connect and disconnect while the game runs, so they are looked up again regularly
+    Device* gamepads[MAX_GAMEPADS] = {};
+    int gamepadCount = 0;
+    uint32_t gamepadScanMs = 0;
+    uint32_t gamepadHeld = 0;
 
     // Keys currently down, with the actions they had when pressed. Per action, when it was last
     // pressed: some keyboards only send a quick press/release pair (or a stream of them while
@@ -45,4 +53,7 @@ private:
     uint32_t trackballUntil[ACTION_COUNT] = {};
 
     void handleKey(uint32_t key, bool pressed, uint32_t nowMs, hd::InputState& state);
+    void scanGamepads();
+    void releaseGamepads();
+    void pollGamepads(hd::InputState& state);
 };

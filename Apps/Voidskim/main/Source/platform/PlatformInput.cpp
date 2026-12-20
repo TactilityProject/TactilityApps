@@ -1,5 +1,6 @@
 #include "PlatformInput.h"
 
+#include <tactility/drivers/gamepad.h>
 #include <tactility/drivers/keyboard.h>
 #include <tactility/drivers/touch.h>
 #include <tactility/drivers/trackball.h>
@@ -12,6 +13,12 @@ constexpr auto* TAG = "VoidskimInput";
 constexpr uint32_t MIN_HOLD_MS = 130;
 // How long one trackball roll step holds a direction
 constexpr uint32_t TRACKBALL_HOLD_MS = 160;
+constexpr uint32_t GAMEPAD_SCAN_INTERVAL_MS = 1000;
+// A stick moved further than this navigates the menus and steers
+constexpr int32_t STICK_PRESS = 16384;
+// Analog steering starts beyond this, to ignore the drift of a stick at rest
+constexpr int32_t STICK_DEAD_ZONE = 4000;
+constexpr int32_t TRIGGER_PRESS = 8192;
 
 namespace {
 
@@ -53,13 +60,66 @@ void PlatformInput::init(const DisplayOutput* displayOutput) {
     if (device_get_first_active_by_type(&TOUCH_TYPE, &touch) != ERROR_NONE) {
         touch = nullptr;
     }
-    LOG_I(TAG, "%d keyboard(s), %d trackball(s), %s", keyboardCount, trackballCount, touch != nullptr ? "touch" : "no touch");
+    scanGamepads();
+    LOG_I(TAG, "%d keyboard(s), %d trackball(s), %d gamepad(s), %s", keyboardCount, trackballCount, gamepadCount, touch != nullptr ? "touch" : "no touch");
+}
+
+void PlatformInput::releaseGamepads() {
+    for (int i = 0; i < gamepadCount; i++) device_put(gamepads[i]);
+    gamepadCount = 0;
+}
+
+void PlatformInput::scanGamepads() {
+    releaseGamepads();
+    device_for_each_of_type(&GAMEPAD_TYPE, this, [](Device* device, void* context) -> bool {
+        auto* self = static_cast<PlatformInput*>(context);
+        if (self->gamepadCount < MAX_GAMEPADS) {
+            device_get(device);
+            self->gamepads[self->gamepadCount++] = device;
+        }
+        return self->gamepadCount < MAX_GAMEPADS;
+    });
+}
+
+void PlatformInput::pollGamepads(InputState& state) {
+    uint32_t held = 0;
+    int32_t steer = 0;
+    for (int g = 0; g < gamepadCount; g++) {
+        GamepadState pad = {};
+        if (!device_is_ready(gamepads[g]) || gamepad_get_state(gamepads[g], &pad) != ERROR_NONE) continue;
+        const auto button = [&pad](GamepadButton b) { return gamepad_state_is_pressed(&pad, b); };
+        const int32_t x = pad.axes[GAMEPAD_AXIS_LEFT_X];
+        const int32_t y = pad.axes[GAMEPAD_AXIS_LEFT_Y];
+        if (button(GAMEPAD_BUTTON_DPAD_LEFT) || x < -STICK_PRESS) held |= ActionLeft | ActionSteerLeft;
+        if (button(GAMEPAD_BUTTON_DPAD_RIGHT) || x > STICK_PRESS) held |= ActionRight | ActionSteerRight;
+        if (button(GAMEPAD_BUTTON_DPAD_UP) || y < -STICK_PRESS) held |= ActionUp;
+        if (button(GAMEPAD_BUTTON_DPAD_DOWN) || y > STICK_PRESS) held |= ActionDown;
+        if (pad.axes[GAMEPAD_AXIS_RIGHT_TRIGGER] > TRIGGER_PRESS) held |= ActionAccelerate;
+        if (pad.axes[GAMEPAD_AXIS_LEFT_TRIGGER] > TRIGGER_PRESS || button(GAMEPAD_BUTTON_WEST)) held |= ActionBrake;
+        if (button(GAMEPAD_BUTTON_SOUTH)) held |= ActionConfirm | ActionBoost;
+        if (button(GAMEPAD_BUTTON_RIGHT_SHOULDER)) held |= ActionBoost;
+        if (button(GAMEPAD_BUTTON_EAST)) held |= ActionBack;
+        if (button(GAMEPAD_BUTTON_START)) held |= ActionPause;
+        if ((x < -STICK_DEAD_ZONE || x > STICK_DEAD_ZONE) && (steer == 0 || (x < 0 ? -x : x) > (steer < 0 ? -steer : steer))) {
+            steer = x;
+        }
+    }
+    // A new press hides the touch controls, like a key does
+    if ((held & ~gamepadHeld) != 0) state.keyPressed = true;
+    gamepadHeld = held;
+    state.held |= held;
+    if (steer != 0) {
+        const float range = 32767.0f - STICK_DEAD_ZONE;
+        const float magnitude = ((steer < 0 ? -steer : steer) - STICK_DEAD_ZONE) / range;
+        state.steer = (steer < 0 ? -1.0f : 1.0f) * (magnitude > 1.0f ? 1.0f : magnitude);
+    }
 }
 
 void PlatformInput::shutdown() {
     for (int i = 0; i < keyboardCount; i++) device_put(keyboards[i]);
     for (int i = 0; i < trackballCount; i++) device_put(trackballs[i]);
     if (touch != nullptr) device_put(touch);
+    releaseGamepads();
     keyboardCount = 0;
     trackballCount = 0;
     touch = nullptr;
@@ -142,6 +202,13 @@ void PlatformInput::poll(InputState& state, uint32_t nowMs) {
         if (fromKey || fromTrackball) state.held |= 1u << i;
     }
     if (trackballClick) state.held |= ActionBoost | ActionConfirm;
+
+    state.steer = 0.0f;
+    if (nowMs - gamepadScanMs >= GAMEPAD_SCAN_INTERVAL_MS) {
+        gamepadScanMs = nowMs;
+        scanGamepads();
+    }
+    pollGamepads(state);
 
     // Touch
     state.touchAvailable = touch != nullptr;

@@ -16,7 +16,7 @@ struct GameInput {
     float touchX = 0;
     float touchY = 0;
 
-    /** Physical joystick axes in -1..1 (screen axes, dead zone already applied). */
+    /** Physical joystick or gamepad stick axes in -1..1 (screen axes, dead zone already applied). */
     float stickX = 0;
     float stickY = 0;
     bool stickPresent = false;
@@ -52,7 +52,8 @@ struct GameInput {
  * exits. Trackball: roll to move, click to confirm. Touch: the ship follows the touch with a
  * rightward offset and the ship auto-fires; a still tap activates menu rows (or the pause icon
  * in-game), a two-finger tap bombs and a 1.5 s two-finger hold exits. A Unit-Joystick2 on the Grove
- * I2C port moves the ship and its button drops a bomb (or confirms menu rows).
+ * I2C port moves the ship and its button drops a bomb (or confirms menu rows). Gamepad: left stick
+ * or D-pad to move, A confirms, B or X drops a bomb, Start pauses and Back exits.
  */
 class GameInputReader {
 public:
@@ -83,6 +84,8 @@ private:
     bool inUiZone(float x, float y) const;
     void initUnitJoystick();
     void pollUnitJoystick(uint32_t now);
+    void pollGamepads();
+    void updateStickNav(uint32_t now);
 
     int frameWidth_ = 0;
     int frameHeight_ = 0;
@@ -139,6 +142,9 @@ private:
     UnitJoystick2* unitJoystick_ = nullptr;
     bool unitJoystickReady_ = false;
     uint32_t nextUnitPollMs_ = 0;
+    float unitStickX_ = 0;
+    float unitStickY_ = 0;
+    // The stick that moves the ship: a moved gamepad stick, else the Unit-Joystick2
     float stickX_ = 0;
     float stickY_ = 0;
     int stickDirX_ = 0;
@@ -147,6 +153,12 @@ private:
     bool unitButton_ = false;
     uint32_t unitButtonPoll_ = 0;
     bool unitConfirmRequested_ = false;
+    // Gamepads, all combined
+    uint32_t gamepadButtons_ = 0;
+    float gamepadStickX_ = 0;
+    float gamepadStickY_ = 0;
+    int gamepadMoveX_ = 0;
+    int gamepadMoveY_ = 0;
 
     bool pauseRequested_ = false;
     bool bombRequested_ = false;
