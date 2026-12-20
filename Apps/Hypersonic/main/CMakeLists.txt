@@ -14,12 +14,9 @@ endif()
 
 tactility_component_register(
     SRCS ${SOURCE_FILES} ${GFX_FILES} ${BLEEP_FILES} ${UNIT_JOYSTICK_FILES}
-    # graphics-module's headers are an explicit include for host builds: the POSIX SDK target
-    # doesn't map REQUIRES to include directories, and Gfx itself is platform-independent.
     INCLUDE_DIRS "Include" ../../../Libraries/Gfx/Include "${BLEEP_DIR}/Include"
                  "${UNIT_JOYSTICK_DIR}/Include"
-                 "${TACTILITY_SDK_PATH}/Modules/graphics-module/include"
-    REQUIRES graphics-module esp_driver_ppa
+    REQUIRES graphics-module esp_driver_ppa lvgl-module lvgl-window-manager-module
 )
 
 # ESP-IDF sets COMPONENT_LIB; host (linux/macOS) builds name the library after the project.
