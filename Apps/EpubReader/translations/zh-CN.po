@@ -14,11 +14,23 @@ msgstr "图书"
 msgid "Can't open"
 msgstr "无法打开"
 
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Choose folder"
+msgstr "选择文件夹"
+
 msgid "Close book"
 msgstr "关闭图书"
 
 msgid "Contents"
 msgstr "目录"
+
+msgid "Layout"
+msgstr "显示方式"
+
+msgid "List"
+msgstr "列表"
 
 msgid "No books yet. Open an .epub or .txt file."
 msgstr "还没有图书。请打开 .epub 或 .txt 文件。"
@@ -41,8 +53,29 @@ msgstr "需要 PSRAM"
 msgid "Page %d of %d  -  %d%%"
 msgstr "第 %d 页，共 %d 页  -  %d%%"
 
+msgid "Remove"
+msgstr "移除"
+
+msgid "Remove \"%s\" from the library? The file is kept."
+msgstr "要从书库中移除“%s”吗？文件会保留。"
+
+msgid "Remove book"
+msgstr "移除图书"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Shelf"
+msgstr "书架"
+
+msgid "Stop watching"
+msgstr "停止监视"
+
 msgid "Table of Contents"
 msgstr "目录"
+
+msgid "Watched folder"
+msgstr "监视的文件夹"
 
 msgid "ePub Reader"
 msgstr "ePub 阅读器"
