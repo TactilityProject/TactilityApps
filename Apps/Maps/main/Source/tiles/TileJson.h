@@ -2,14 +2,12 @@
 #pragma once
 
 #include "TileMath.h"
-#include "../platform/Version.h"
 
 #include <cstddef>
 
 namespace maps {
 
 constexpr const char* TILEJSON_URL = "https://tiles.openfreemap.org/planet";
-constexpr const char* USER_AGENT = "TactilityMaps/" APP_VERSION " (+https://github.com/TactilityProject/TactilityApps)";
 
 /**
  * Reads the first tile URL template of a TileJSON document, like ".../planet/20261025_080012_pt/{z}/{x}/{y}.pbf",

@@ -4,6 +4,7 @@
 #include "FrameOutput.h"
 #include "Input.h"
 #include "LvglMenu.h"
+#include "LvglTextInput.h"
 
 #include <app/instance.h>
 #include <lvgl.h>
@@ -41,6 +42,7 @@ public:
     bool isMonochrome() const override { return monochrome; }
     const char* name() const override { return "LVGL"; }
     LvglMenu* lvglMenu() override { return &menu; }
+    LvglTextInput* textInput() override { return &keyboard; }
     int dpi() const override { return frameWidth > 0 ? displayDpi * renderWidth / frameWidth : displayDpi; }
     bool canScale() const override { return ppaSupported; }
     /** With a PPA: 50 when the frame's shorter side is 720 px or more, 75 from 480 px, else 100. */
@@ -83,6 +85,7 @@ private:
     TouchState lastTouch {};
     /** After the image, so its widgets are deleted before the window goes. */
     LvglMenu menu;
+    LvglTextInput keyboard;
 };
 
 /**

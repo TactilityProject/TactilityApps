@@ -5,6 +5,28 @@ wait app tactility.maps
 sleep 1000
 check app tactility.maps
 check exists image
+# The main menu (M on a keyboard): Download opens a selection dialog, Esc goes back to the menu
+key m
+wait obj[text="Download"]
+click obj[text="Download"]
+wait list_button[text="Choose region"]
+check exists list_button[text="Choose area"]
+key esc
+wait gone list_button[text="Choose area"]
+wait obj[text="Download"]
+# The region search is a text input dialog over the region list
+click obj[text="Download"]
+click list_button[text="Choose region"]
+click list_button[text="Search by name"]
+wait textarea
+type "Belgium\n"
+wait list_button[text="Belgium"]
+# A download asks first: cancelled, nothing is downloaded
+click list_button[text="Belgium"]
+wait button[text="Download"]
+click button[text="Cancel"]
+wait gone button[text="Cancel"]
+check exists list_button[text="Belgium"]
 stop tactility.maps
 wait stopped tactility.maps
 check stopped tactility.maps

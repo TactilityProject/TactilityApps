@@ -4,6 +4,7 @@
 #include "LvglMenu.h"
 
 #include "../ui/Metrics.h"
+#include "../search/TextFold.h"
 
 #include <tactility/memory.h>
 #include <app/paths.h>
@@ -722,7 +723,7 @@ void MapView::drawMap() {
 
 void MapView::hideIdleControls(uint32_t now) {
     // The buttons go after 10 s without input; the map moving with the position is no input
-    if (controls.isVisible() && screen == Screen::Map && !menuOpen && !dialog.isOpen() && !prompt.isOpen() && !sheet.isOpen() &&
+    if (controls.isVisible() && screen == Screen::Map && !menuOpen && !dialog.isOpen() && !sheet.isOpen() &&
         !searchSheet.isOpen() && !pickingStart && now - lastInputAt >= CONTROLS_HIDE_MS) {
         controls.hide();
         cursorShown = false;
@@ -797,31 +798,97 @@ bool MapView::wantsTouchKeyboard() const {
     if (input->hasKeyboard() || !input->hasTouch()) {
         return false;
     }
-    return prompt.isOpen() || searchSheet.isOpen() || (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::New && sheet.isEditable());
+    return searchSheet.isOpen() || (sheet.isOpen() && sheet.mode() == WaypointSheet::Mode::New && sheet.isEditable());
+}
+
+const char* MapView::touchKeyboardField() const {
+    return searchSheet.isOpen() ? searchSheet.text() : sheet.name();
+}
+
+int MapView::rowsAboveKeyboard() {
+    LvglTextInput* keyboard = output->textInput();
+    return keyboard != nullptr ? keyboard->visibleRows(height) : height;
 }
 
 void MapView::syncTouchKeyboard() {
-    const bool wanted = wantsTouchKeyboard();
-    if (wanted && !touchKeyboard.isOpen()) {
-        touchKeyboard.open();
-    } else if (!wanted && touchKeyboard.isOpen()) {
-        touchKeyboard.close();
-    }
-    if (!touchKeyboard.isOpen()) {
+    LvglTextInput* keyboard = output->textInput();
+    if (keyboard == nullptr) {
         return;
     }
-    // The text field moves up above the keyboard
-    const int above = height - TouchKeyboard::heightFor(width, height, sheetFont().lineHeight());
-    touchKeyboard.layout(width, height, sheetFont());
-    if (prompt.isOpen()) {
-        prompt.layout(width, above, overlay.font());
+    if (!wantsTouchKeyboard()) {
+        if (keyboard->isShown()) {
+            keyboard->hide();
+        }
+        return;
     }
+    const char* field = touchKeyboardField();
+    if (!keyboard->isShown()) {
+        snprintf(keyboardText, sizeof(keyboardText), "%s", field);
+    } else if (strcmp(field, keyboardText) != 0) {
+        // Changed by other means than typing, e.g. a category that was chosen
+        snprintf(keyboardText, sizeof(keyboardText), "%s", field);
+        keyboard->setText(keyboardText);
+    }
+    // Also after the keyboard's OK hid it: the field is still open
+    keyboard->show(keyboardText);
+    // The text field moves up above the keyboard
+    const int above = rowsAboveKeyboard();
     if (sheet.isOpen()) {
         sheet.layout(width, above, sheetFont(), true);
     }
     if (searchSheet.isOpen()) {
         searchSheet.layout(width, above, sheetFont(), true);
     }
+}
+
+void MapView::pollTouchKeyboard() {
+    LvglTextInput* keyboard = output->textInput();
+    if (keyboard == nullptr || !keyboard->isShown()) {
+        return;
+    }
+    char typed[LvglTextInput::TEXT_SIZE];
+    bool ready = false;
+    bool cancelled = false;
+    keyboard->poll(typed, sizeof(typed), ready, cancelled);
+    if (strcmp(typed, keyboardText) != 0) {
+        dirty = true;
+        markInput(nowMs());
+        // The field edits at its end: what differs after the common start is erased and typed again
+        char before[LvglTextInput::TEXT_SIZE];
+        snprintf(before, sizeof(before), "%s", keyboardText);
+        size_t common = 0;
+        while (typed[common] != '\0' && typed[common] == before[common]) {
+            common++;
+        }
+        while (common > 0 && ((static_cast<uint8_t>(before[common]) & 0xC0) == 0x80 || (static_cast<uint8_t>(typed[common]) & 0xC0) == 0x80)) {
+            common--;
+        }
+        uint32_t codePoint = 0;
+        for (const char* at = before + common; *at != '\0' && wantsTouchKeyboard();) {
+            at += utf8Decode(at, strlen(at), codePoint);
+            handleKey(keys::BACKSPACE);
+        }
+        for (const char* at = typed + common; *at != '\0' && wantsTouchKeyboard();) {
+            at += utf8Decode(at, strlen(at), codePoint);
+            handleKey(codePoint);
+        }
+        if (wantsTouchKeyboard()) {
+            // The field can refuse characters: the textarea shows what it kept
+            snprintf(keyboardText, sizeof(keyboardText), "%s", touchKeyboardField());
+            if (strcmp(keyboardText, typed) != 0) {
+                keyboard->setText(keyboardText);
+            }
+        }
+    }
+    if (ready && wantsTouchKeyboard()) {
+        markInput(nowMs());
+        handleKey(keys::ENTER);
+    }
+    if (cancelled && wantsTouchKeyboard()) {
+        markInput(nowMs());
+        handleKey(keys::ESCAPE);
+    }
+    syncTouchKeyboard();
 }
 
 void MapView::drawScaledMap() {
@@ -1038,16 +1105,7 @@ void MapView::drawMapUi() {
 }
 
 void MapView::drawOverlays() {
-    if (dialog.isOpen()) {
-        dialog.draw(canvas, overlay.font(), theme);
-    }
     syncTouchKeyboard();
-    if (prompt.isOpen()) {
-        prompt.draw(canvas, overlay.font(), theme);
-    }
-    if (touchKeyboard.isOpen()) {
-        touchKeyboard.draw(canvas, sheetFont(), theme);
-    }
     if (downloadCard.isOpen() && !dialog.isOpen()) {
         downloadCard.draw(canvas, overlay.font(), theme);
     }
@@ -1314,7 +1372,10 @@ void MapView::run() {
         probe.heartbeat(now);
         probe.phase("keys");
         syncLvgl();
-        const bool lvglMenuInput = lvglMenu->isShown();
+        pollDialog();
+        pollTouchKeyboard();
+        // The window manager's dialogs are LVGL: LVGL gets the input while one is open
+        const bool lvglMenuInput = lvglMenu->isShown() || dialog.isOpen();
         input->setUiActive(lvglMenuInput);
         if (lvglMenuInput) {
             pollLvglMenu();

@@ -112,9 +112,7 @@ void MapView::handleCardButton(DownloadCard::Button button) {
             snprintf(cancelRegion, sizeof(cancelRegion), "%s", region);
             char message[96];
             snprintf(message, sizeof(message), "Stop and delete the part of %s downloaded so far?", statusTitle[0] != '\0' ? statusTitle : region);
-            dialogPurpose = DialogPurpose::CancelDownload;
-            dialog.open(message, "Delete", true);
-            dialog.layout(width, height, overlay.font());
+            openAlert(DialogPurpose::CancelDownload, "Cancel download", message, "Delete");
             break;
         }
         case DownloadCard::Button::Close:

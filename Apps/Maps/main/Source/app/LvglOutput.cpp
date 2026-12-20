@@ -79,6 +79,11 @@ bool LvglOutput::begin(Device* displayDevice, AppInstanceId app, int renderPerce
         logError("LVGL window has no size");
         return false;
     }
+    lvgl_lock();
+    if (image != nullptr) {
+        lv_obj_set_size(image, frameWidth, frameHeight);
+    }
+    lvgl_unlock();
     renderWidth = frameWidth;
     renderHeight = frameHeight;
     ppaSupported = MAPS_HAS_PPA && lvgl_ppa_is_supported() && !monochrome;
@@ -119,6 +124,7 @@ bool LvglOutput::begin(Device* displayDevice, AppInstanceId app, int renderPerce
 
 void LvglOutput::end() {
     menu.hide();
+    keyboard.hide();
     if (window != 0) {
         window_manager_remove(window);
         window = 0;
@@ -287,7 +293,12 @@ void LvglOutput::build(lv_obj_t* root) {
     lv_obj_set_style_border_width(root, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(root, false);
     image = lv_image_create(root);
-    lv_obj_set_size(image, LV_PCT(100), LV_PCT(100));
+    // The frame's size: the image stays put when the window gets shorter for the on-screen keyboard
+    if (frameWidth > 0 && frameHeight > 0) {
+        lv_obj_set_size(image, frameWidth, frameHeight);
+    } else {
+        lv_obj_set_size(image, LV_PCT(100), LV_PCT(100));
+    }
     configureMapImage(image);
     lv_obj_add_event_cb(image, onPointerEvent, LV_EVENT_PRESSED, this);
     lv_obj_add_event_cb(image, onPointerEvent, LV_EVENT_RELEASED, this);
@@ -295,10 +306,12 @@ void LvglOutput::build(lv_obj_t* root) {
     mapSlots = 0;
     setSource();
     menu.attach(root);
+    keyboard.attach(root, image);
 }
 
 void LvglOutput::destroyWidgets(void* userData) {
     auto* self = static_cast<LvglOutput*>(userData);
+    self->keyboard.detach();
     self->menu.detach();
     self->image = nullptr;
     self->mapSlots = 0;
