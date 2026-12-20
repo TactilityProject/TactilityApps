@@ -114,7 +114,6 @@ struct Context {
     lv_obj_t* toolbar = nullptr;
     lv_obj_t* main_container = nullptr;
     lv_obj_t* refresh_btn = nullptr;
-    lv_obj_t* delete_btn = nullptr;
 
     /* Recording Card */
     lv_obj_t* rec_card = nullptr;

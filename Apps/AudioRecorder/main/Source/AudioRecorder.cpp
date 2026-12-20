@@ -139,17 +139,6 @@ lv_obj_t* createCard(lv_obj_t* parent) {
     return card;
 }
 
-bool hasSelection(Context* ctx) {
-    std::lock_guard lg(ctx->recordingsMutex);
-    return !ctx->selectedPath.empty();
-}
-
-void updateToolbarState(Context* ctx) {
-    if (ctx->delete_btn != nullptr) {
-        lv_obj_set_state(ctx->delete_btn, LV_STATE_DISABLED, !hasSelection(ctx));
-    }
-}
-
 void syncStateUi(Context* ctx);
 
 void refreshBtnCb(lv_event_t* event) {
@@ -239,7 +228,6 @@ void rowClickedCb(lv_event_t* event) {
         }
     }
     lv_obj_add_state(row, LV_STATE_CHECKED);
-    updateToolbarState(ctx);
 }
 
 void clearWidgetPointers(Context* ctx) {
@@ -331,18 +319,18 @@ void addPlayerPanel(Context* ctx, lv_obj_t* list, const RecordingItem& item) {
 
     ctx->player_panel = panel;
 
-    ctx->play_bar = lv_bar_create(panel);
-    lv_obj_set_width(ctx->play_bar, LV_PCT(100));
+    auto* progress = createRow(panel);
+
+    ctx->play_bar = lv_bar_create(progress);
+    lv_obj_set_width(ctx->play_bar, 0);
+    lv_obj_set_flex_grow(ctx->play_bar, 1);
     lv_bar_set_range(ctx->play_bar, 0, 100);
     lv_bar_set_value(ctx->play_bar, 0, LV_ANIM_OFF);
 
-    auto* controls = createRow(panel);
-
-    ctx->play_time_label = lv_label_create(controls);
+    ctx->play_time_label = lv_label_create(progress);
     lv_obj_set_style_text_font(ctx->play_time_label, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
     lv_obj_set_height(ctx->play_time_label, lv_font_get_line_height(lvgl_get_text_font(FONT_SIZE_SMALL)));
     lv_obj_set_style_text_opa(ctx->play_time_label, LV_OPA_70, 0);
-    lv_obj_set_flex_grow(ctx->play_time_label, 1);
     {
         char zero[16];
         char total[16];
@@ -352,6 +340,8 @@ void addPlayerPanel(Context* ctx, lv_obj_t* list, const RecordingItem& item) {
         snprintf(text, sizeof(text), "%s / %s", zero, total);
         lv_label_set_text(ctx->play_time_label, text);
     }
+
+    auto* controls = createRow(panel);
 
     ctx->play_toggle_btn = lv_button_create(controls);
     lv_obj_set_size(ctx->play_toggle_btn, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
@@ -371,6 +361,22 @@ void addPlayerPanel(Context* ctx, lv_obj_t* list, const RecordingItem& item) {
     lv_obj_set_style_text_font(stop_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
     lv_label_set_text(stop_label, (std::string(LV_SYMBOL_STOP "  ") + tr("Stop")).c_str());
     lv_obj_center(stop_label);
+
+    // The delete button goes to the far end, away from the playback buttons
+    lv_obj_t* spacer = lv_obj_create(controls);
+    lv_obj_remove_style_all(spacer);
+    lv_obj_set_clickable(spacer, false);
+    lv_obj_set_size(spacer, 0, 1);
+    lv_obj_set_flex_grow(spacer, 1);
+
+    lv_obj_t* delete_btn = lvgl_text_button_create(controls);
+    lv_obj_set_size(delete_btn, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_add_event_cb(delete_btn, deleteBtnCb, LV_EVENT_CLICKED, ctx);
+
+    lv_obj_t* delete_label = lv_label_create(delete_btn);
+    lv_obj_set_style_text_font(delete_label, lvgl_get_text_font(FONT_SIZE_DEFAULT), 0);
+    lv_label_set_text(delete_label, LV_SYMBOL_TRASH);
+    lv_obj_center(delete_label);
     lvgl_grid_navigation_add(controls);
 }
 
@@ -527,8 +533,6 @@ void syncStateUi(Context* ctx) {
             lv_label_set_text(ctx->play_time_label, text);
         }
     }
-
-    updateToolbarState(ctx);
 }
 
 } // namespace
@@ -870,7 +874,6 @@ void audiorecorderCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_gap(parent, 0, LV_STATE_DEFAULT);
 
     ctx->toolbar = lvgl_toolbar_create(parent, tr("Recorder"));
-    ctx->delete_btn = lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_TRASH, deleteBtnCb, ctx);
     ctx->refresh_btn = lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_REFRESH, refreshBtnCb, ctx);
 
     // A transparent page: the theme's surface shows through and its container padding
@@ -911,7 +914,6 @@ void audiorecorderTeardown(Context* ctx) {
     ctx->toolbar = nullptr;
     ctx->main_container = nullptr;
     ctx->refresh_btn = nullptr;
-    ctx->delete_btn = nullptr;
 
     clearWidgetPointers(ctx);
 }
