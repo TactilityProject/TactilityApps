@@ -1129,9 +1129,9 @@ int runSession(int argc, char* argv[]) {
     }
     if (returnToLauncher) {
         AppStartContext context = {};
-        if (app_start_context_from_id("tactility.retrolab", &context) == ERROR_NONE) {
+        if (app_start_context_from_id("tactility.retrolab.launcher", &context) == ERROR_NONE) {
             // Keeps autostart.txt from launching the same ROM again
-            const char* arguments[] = { "tactility.retrolab", "--no-autostart", nullptr };
+            const char* arguments[] = { "tactility.retrolab.launcher", "--no-autostart", nullptr };
             app_start_context_set_arguments(&context, arguments);
             AppInstanceId instance = 0;
             if (app_start_with_context(&context, &instance) == ERROR_NONE) {

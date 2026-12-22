@@ -13,5 +13,5 @@ if (NOT DEFINED COMPONENT_LIB)
     set(COMPONENT_LIB ${PROJECT_NAME})
 endif()
 
-target_compile_definitions(${COMPONENT_LIB} PRIVATE RETROLAB_APP_ID="tactility.retrolab")
+target_compile_definitions(${COMPONENT_LIB} PRIVATE RETROLAB_APP_ID="tactility.retrolab.launcher")
 retrolab_finalize_target(${COMPONENT_LIB})

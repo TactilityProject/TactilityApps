@@ -52,7 +52,7 @@
 #include <new>
 
 #ifndef RETROLAB_APP_ID
-#define RETROLAB_APP_ID "tactility.retrolab"
+#define RETROLAB_APP_ID "tactility.retrolab.launcher"
 #endif
 #ifndef RETROLAB_PACKAGE_ID
 #define RETROLAB_PACKAGE_ID "tactility.retrolab"
