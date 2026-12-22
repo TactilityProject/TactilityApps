@@ -356,8 +356,7 @@ void directPresentTask(void*) {
         const int bandRows = gDirectBandRows;
         const enum DisplayColorFormat format = gDirectFormat;
         uint16_t* band = reinterpret_cast<uint16_t*>(gDirectBand);
-        const bool fastCopy = format == DISPLAY_COLOR_FORMAT_RGB565;
-        const bool fastScale1p5 = fastCopy && outW * 2 == gWidth * 3 && (gWidth & 7) == 0;
+        const bool fastScale1p5 = outW * 2 == gWidth * 3 && (gWidth & 7) == 0;
         uint64_t overlayUs = 0;
         if (job.overlayVisible &&
             (!gDirectOverlayCacheValid || gDirectOverlayCachedMask != job.touchMask ||
@@ -373,13 +372,7 @@ void directPresentTask(void*) {
                 for (int r = 0; r < rows; r++) {
                     const uint16_t* srcRow = src + static_cast<size_t>(row + r) * outW;
                     uint16_t* dstRow = band + static_cast<size_t>(r) * outW;
-                    if (fastCopy) {
-                        std::memcpy(dstRow, srcRow, static_cast<size_t>(outW) * sizeof(uint16_t));
-                    } else {
-                        for (int x = 0; x < outW; x++) {
-                            dstRow[x] = directEncodePixel(srcRow[x], format);
-                        }
-                    }
+                    std::memcpy(dstRow, srcRow, static_cast<size_t>(outW) * sizeof(uint16_t));
                 }
             } else {
                 for (int r = 0; r < rows; r++) {
@@ -422,8 +415,7 @@ void directPresentTask(void*) {
                         }
                     } else {
                         for (int x = 0; x < outW; x++) {
-                            const uint16_t color = srcRow[gDirectXMap[x]];
-                            dstRow[x] = fastCopy ? color : directEncodePixel(color, format);
+                            dstRow[x] = srcRow[gDirectXMap[x]];
                         }
                     }
                 }
@@ -432,6 +424,13 @@ void directPresentTask(void*) {
                 const uint64_t overlayStart = get_micros_since_boot();
                 applyDirectOverlayBand(band, outW, row, rows);
                 overlayUs += get_micros_since_boot() - overlayStart;
+            }
+            // The overlay is blended in RGB565, so the band is only converted to the panel's format here
+            if (format != DISPLAY_COLOR_FORMAT_RGB565) {
+                const size_t pixelCount = static_cast<size_t>(rows) * outW;
+                for (size_t i = 0; i < pixelCount; i++) {
+                    band[i] = directEncodePixel(band[i], format);
+                }
             }
             display_draw_bitmap(
                 gDirectDisplay,

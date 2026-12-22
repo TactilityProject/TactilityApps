@@ -46,8 +46,6 @@ device is present).
 
 ## Build and install
 
-Requires Tactility SDK `0.10.0-dev` (`TT_SDK_CHANNEL=develop` or the default `tt` invocation).
-
 ```sh
 py tt.py app build -p Apps/RetroLab -a esp32p4
 py tt.py app build -p Apps/RetroLab -a esp32s3
@@ -58,8 +56,8 @@ py tt.py app run -p Apps/RetroLab --host <device>
 Linux simulator build (from WSL/Linux, SDK `platform-linux-x86_64`):
 
 ```sh
-TACTILITY_SDK_PATH=/path/to/.tactility TACTILITY_SDK_VERSION=0.10.0-dev \
-  python3 /path/to/.tactility/sdk/0.10.0-dev/tools/app.py build -p Apps/RetroLab -a linux-x86_64
+TACTILITY_SDK_PATH=/path/to/.tactility TACTILITY_SDK_VERSION=<version> \
+  python3 /path/to/.tactility/sdk/<version>/tools/app.py build -p Apps/RetroLab -a linux-x86_64
 ```
 
 The package is `Apps/RetroLab/build/tactility.retrolab.app`. Each core directory is an
@@ -95,7 +93,7 @@ Save states use four shared slots per ROM: `saves/<system>/<stem>.state` and
 `.slot2.state`..`.slot4.state`. State files are tied to the same core build.
 
 For automated testing, `/sdcard/retro-lab/autostart.txt` containing an absolute ROM path bypasses
-the picker and launches the matching core directly.
+the picker and launches the matching core directly. Quitting the game returns to the picker.
 
 ## Controls
 
@@ -152,8 +150,8 @@ keyboard/trackpad/gamepad.
   step, and sustained slowdowns stretch smoothly instead of underrunning. The half-duplex
   codec stream itself is provided by Tactility's `audio-stream` device.
 - GBA on P4 uses the RV32 JIT with the base P4 ISA + RVC (no Zba/Zbb/Zbs/Zcb selectors).
-  ROM cache budget is 15 MiB (2 MiB reserve) on a clean Tab5 boot: 8 MiB cartridges fit fully,
-  16 MiB cartridges keep 15/16 MiB resident, and 32 MiB cartridges page 32 KiB chunks from SD
+  ROM cache budget is 14 MiB (3 MiB reserve) on a clean Tab5 boot: 8 MiB cartridges fit fully,
+  16 MiB cartridges keep 14/16 MiB resident, and 32 MiB cartridges page 32 KiB chunks from SD
   on demand (expect load/stutter, since the device has ~28 MB total PSRAM). Heavy scenes can
   trigger automatic 30 fps frameskip so CPU/audio stay at 60 fps; light scenes return to full
   rate. ESP32-S3 ships only a placeholder GBA binary and hides the GBA tab/folder.

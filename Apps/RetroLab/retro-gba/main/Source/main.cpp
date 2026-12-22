@@ -290,13 +290,26 @@ void freeTransient(void* ptr) {
 }
 
 bool writeWholeFile(const std::string& path, const void* data, size_t size) {
-    FILE* file = std::fopen(path.c_str(), "wb");
+    const std::string tmpPath = path + ".tmp";
+    FILE* file = std::fopen(tmpPath.c_str(), "wb");
     if (file == nullptr) {
         return false;
     }
     const size_t written = std::fwrite(data, 1, size, file);
     const int closed = std::fclose(file);
-    return written == size && closed == 0;
+    if (written != size || closed != 0) {
+        std::remove(tmpPath.c_str());
+        return false;
+    }
+    if (std::rename(tmpPath.c_str(), path.c_str()) != 0) {
+        // FAT can't rename over an existing file
+        std::remove(path.c_str());
+        if (std::rename(tmpPath.c_str(), path.c_str()) != 0) {
+            std::remove(tmpPath.c_str());
+            return false;
+        }
+    }
+    return true;
 }
 
 bool readWholeFile(const std::string& path, void* data, size_t capacity, size_t* outSize) {
@@ -323,8 +336,11 @@ bool makeStem(const char* romPath, char* stem, size_t stemSize) {
             base = p + 1;
         }
     }
+    // Only the extension is dropped: names can contain dots, e.g. "Super Mario Bros. 3 (USA).nes"
+    const char* extension = std::strrchr(base, '.');
+    const size_t baseLen = extension != nullptr ? static_cast<size_t>(extension - base) : std::strlen(base);
     size_t len = 0;
-    while (base[len] != '\0' && base[len] != '.' && len + 1 < stemSize) {
+    while (len < baseLen && len + 1 < stemSize) {
         stem[len] = base[len];
         len++;
     }
@@ -1114,6 +1130,9 @@ int runSession(int argc, char* argv[]) {
     if (returnToLauncher) {
         AppStartContext context = {};
         if (app_start_context_from_id("tactility.retrolab", &context) == ERROR_NONE) {
+            // Keeps autostart.txt from launching the same ROM again
+            const char* arguments[] = { "tactility.retrolab", "--no-autostart", nullptr };
+            app_start_context_set_arguments(&context, arguments);
             AppInstanceId instance = 0;
             if (app_start_with_context(&context, &instance) == ERROR_NONE) {
                 LOG_I(TAG, "Returning to Retro Lab launcher");

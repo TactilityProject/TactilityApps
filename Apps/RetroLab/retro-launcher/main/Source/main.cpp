@@ -2158,9 +2158,6 @@ bool launchEntry(const RomEntry& entry, std::string& error) {
 } // namespace
 
 extern "C" int main(int argc, char* argv[]) {
-    (void)argc;
-    (void)argv;
-
     const AppInstanceId instanceId = app_scheduler_current_app_id();
     (void)instanceId;
 
@@ -2242,7 +2239,14 @@ extern "C" int main(int argc, char* argv[]) {
 
     // Testing hook: <root>/retro-lab/autostart.txt holding an absolute ROM path bypasses the picker
     // and launches that ROM directly (used for on-device benchmarks and repeatable test runs).
-    const std::string autostartPath = readAutostartPath();
+    // The cores return here with --no-autostart, so quitting a game shows the picker.
+    bool autostart = true;
+    for (int i = 0; i < argc; i++) {
+        if (std::strcmp(argv[i], "--no-autostart") == 0) {
+            autostart = false;
+        }
+    }
+    const std::string autostartPath = autostart ? readAutostartPath() : std::string();
     if (!autostartPath.empty()) {
         bool found = false;
         for (size_t i = 0; i < state.entries.size(); i++) {

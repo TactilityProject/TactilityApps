@@ -674,15 +674,15 @@ void pollInput() {
         if (trackball_get_button_pressed(device, &pressed) == ERROR_NONE) {
             if (pressed) {
                 // Trackball click acts as A (and confirms menus).
-                *static_cast<uint32_t*>(context) = 1;
+                *static_cast<bool*>(context) = true;
             }
         }
         return true;
     });
-    if (trackballClick != 0 && !gInput.trackballButton) {
+    if (trackballClick && !gInput.trackballButton) {
         hideTouchOverlay();
     }
-    gInput.trackballButton = trackballClick != 0;
+    gInput.trackballButton = trackballClick;
 
     if (static_cast<int32_t>(gInput.trackballLeftUntil - now) > 0) mask |= RG_KEY_LEFT;
     if (static_cast<int32_t>(gInput.trackballRightUntil - now) > 0) mask |= RG_KEY_RIGHT;
@@ -739,7 +739,7 @@ void pollInput() {
                 return true;
             }
             auto* found = static_cast<TouchCollector*>(context);
-            if (found->count < MAX_TOUCH_DEVICES) {
+            if (found->count < MAX_TOUCH_DEVICES && device_get(device) == ERROR_NONE) {
                 found->devices[found->count++] = device;
             }
             return true;
@@ -756,6 +756,9 @@ void pollInput() {
                 continue;
             }
             rawCount += count;
+        }
+        for (int i = 0; i < collector.count; i++) {
+            device_put(collector.devices[i]);
         }
         if (rawCount > 0) {
             if (!gTouchOverlayVisible) {

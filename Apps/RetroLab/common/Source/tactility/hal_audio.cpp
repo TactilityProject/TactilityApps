@@ -249,7 +249,7 @@ bool startAudio(uint32_t sampleRate, uint8_t channels) {
     }
     Device* found = nullptr;
     device_for_each_of_type(&AUDIO_STREAM_TYPE, &found, [](Device* device, void* context) -> bool {
-        if (device_is_ready(device)) {
+        if (device_is_ready(device) && device_get(device) == ERROR_NONE) {
             *static_cast<Device**>(context) = device;
             return false;
         }
@@ -264,6 +264,7 @@ bool startAudio(uint32_t sampleRate, uint8_t channels) {
     gAudio.ring = static_cast<int16_t*>(memory_alloc_with_policy(AUDIO_RING_FRAMES * channels * sizeof(int16_t), &policy));
     if (gAudio.ring == nullptr) {
         LOG_W(TAG, "Could not allocate audio ring; running silently");
+        device_put(found);
         return false;
     }
     gAudio.channels = channels;
@@ -277,6 +278,7 @@ bool startAudio(uint32_t sampleRate, uint8_t channels) {
         gAudio.wake = nullptr;
         gAudio.stopped = nullptr;
         gAudio.ring = nullptr;
+        device_put(found);
         return false;
     }
     gAudio.writeIndex.store(0, std::memory_order_relaxed);
@@ -316,6 +318,8 @@ bool startAudio(uint32_t sampleRate, uint8_t channels) {
         gAudio.stopped = nullptr;
         gAudio.ring = nullptr;
         gAudio.running.store(false, std::memory_order_relaxed);
+        gAudio.streamDevice = nullptr;
+        device_put(found);
         LOG_W(TAG, "Could not start audio task; running silently");
         return false;
     }
@@ -338,6 +342,10 @@ void stopAudio() {
         vTaskDelete(gAudio.task);
 #endif
         gAudio.task = nullptr;
+    }
+    if (gAudio.streamDevice != nullptr) {
+        device_put(gAudio.streamDevice);
+        gAudio.streamDevice = nullptr;
     }
     if (gAudio.wake != nullptr) {
         vSemaphoreDelete(gAudio.wake);

@@ -32,8 +32,11 @@ bool makeStem(const char* romPath, char* stem, size_t stemSize) {
             base = p + 1;
         }
     }
+    // Only the extension is dropped: names can contain dots, e.g. "Super Mario Bros. 3 (USA).nes"
+    const char* extension = std::strrchr(base, '.');
+    const size_t baseLen = extension != nullptr ? static_cast<size_t>(extension - base) : std::strlen(base);
     size_t len = 0;
-    while (base[len] != '\0' && base[len] != '.' && len + 1 < stemSize) {
+    while (len < baseLen && len + 1 < stemSize) {
         stem[len] = base[len];
         len++;
     }
@@ -264,6 +267,9 @@ int runSession(int argc, char* argv[]) {
     if (returnToLauncher) {
         AppStartContext context {};
         if (app_start_context_from_id("tactility.retrolab", &context) == ERROR_NONE) {
+            // Keeps autostart.txt from launching the same ROM again
+            const char* arguments[] = { "tactility.retrolab", "--no-autostart", nullptr };
+            app_start_context_set_arguments(&context, arguments);
             AppInstanceId instance = 0;
             if (app_start_with_context(&context, &instance) == ERROR_NONE) {
                 LOG_I(TAG, "Returning to Retro Lab launcher");

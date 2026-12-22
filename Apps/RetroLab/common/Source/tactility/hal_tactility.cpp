@@ -6,6 +6,10 @@ namespace retrolab_hal {
 
 #ifdef ESP_PLATFORM
 constexpr uint32_t SESSION_TASK_STACK = 12 * 1024;
+// The session's priority is high, so lower priority tasks of its core (including the idle task,
+// which feeds the watchdog) only run while it sleeps.
+constexpr uint64_t MAX_US_WITHOUT_SLEEP = 500000;
+uint64_t gLastSleepUs = 0;
 
 struct SessionTaskArgs {
     int (*entry)(int, char**);
@@ -368,6 +372,13 @@ uint32_t rg_hal_input(void) {
     if (!gInitialized) {
         return 0;
     }
+#ifdef ESP_PLATFORM
+    // Every frame loop polls the input, also when emulation is too slow to ever wait for a deadline
+    if (get_micros_since_boot() - gLastSleepUs > MAX_US_WITHOUT_SLEEP) {
+        vTaskDelay(2);
+        gLastSleepUs = get_micros_since_boot();
+    }
+#endif
     pollInput();
     return gInput.keyMask;
 }
@@ -426,7 +437,11 @@ void rg_hal_delay_us(uint32_t microseconds) {
         }
         const uint64_t remaining = deadline - now;
         if (remaining > 1500) {
-            vTaskDelay(static_cast<TickType_t>((remaining - 900) / 1000));
+            const TickType_t ticks = static_cast<TickType_t>((remaining - 900) / 1000);
+            vTaskDelay(ticks);
+            if (ticks > 0) {
+                gLastSleepUs = get_micros_since_boot();
+            }
         } else {
             while (get_micros_since_boot() < deadline) {
             }

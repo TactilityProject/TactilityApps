@@ -10,7 +10,7 @@ if (IDF_TARGET STREQUAL "esp32s3")
     tactility_component_register(
         SRCS "gba_unsupported.cpp"
         INCLUDE_DIRS "Source" ${RETROLAB_INCLUDE_DIRS}
-        REQUIRES TactilitySDK ${RETROLAB_REQUIRES}
+        REQUIRES TactilitySDK ${RETROLAB_REQUIRES} lvgl-window-manager-module
     )
     if (NOT DEFINED COMPONENT_LIB)
         set(COMPONENT_LIB ${PROJECT_NAME})
