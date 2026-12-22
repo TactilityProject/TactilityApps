@@ -82,7 +82,7 @@ def tt(args, arguments, timeout=None):
         return None, output
     output = (result.stdout + result.stderr).replace("\r", "")
     # Notices of tt itself are not part of the output of the device
-    output = "\n".join(line for line in output.splitlines() if not line.startswith("tt: a newer build"))
+    output = "\n".join(line for line in output.splitlines() if not line.startswith(("tt: a newer build", "tt: version ")))
     return result.returncode, output
 
 

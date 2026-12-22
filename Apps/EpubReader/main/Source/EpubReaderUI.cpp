@@ -4,7 +4,10 @@
 #include <app/event.h>
 #include <app/paths.h>
 #include <lvgl/fonts.h>
+#include <lvgl/grid_navigation.h>
+#include <lvgl/icons/shared.h>
 #include <lvgl/lvgl.h>
+#include <lvgl/theme.h>
 #include <lvgl/widgets/list.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
@@ -291,6 +294,30 @@ void startFileSelection(Context* ctx) {
     }
 }
 
+/** Runs on the dialog task */
+static void onFolderDialogResult(const char* const* paths, uint32_t pathCount, void* userData) {
+    auto* ctx = static_cast<Context*>(userData);
+    ctx->pickedFolder_ = pathCount > 0 ? paths[0] : "";
+    task_event_group_signal(ctx->eventGroup_, ctx->folderBit_);
+}
+
+void startFolderSelection(Context* ctx) {
+    lvgl_lock();
+    const std::string folder = ctx->folder_;
+    lvgl_unlock();
+    const WindowFileDialogOptions options = {
+        .flags = WINDOW_FILE_DIALOG_FOLDER | WINDOW_FILE_DIALOG_NO_FILES,
+        .path = folder.empty() ? nullptr : folder.c_str(),
+        .name = nullptr,
+        .extensions = nullptr,
+        .extension_count = 0,
+    };
+    const error_t error = window_manager_file_dialog(ctx->appInstanceId, &options, onFolderDialogResult, ctx);
+    if (error != ERROR_NONE) {
+        LOG_E(TAG, "Failed to show the folder dialog: %d", error);
+    }
+}
+
 void handleFileResult(Context* ctx) {
     const std::string path = ctx->pickedPath_;
     if (!path.empty()) {
@@ -356,6 +383,7 @@ static void goBack(Context* ctx) {
     closeBook(ctx);
     // The widgets can't be rebuilt from their own event
     lv_async_call(asyncShowView, ctx);
+    if (!ctx->folder_.empty()) task_event_group_signal(ctx->eventGroup_, ctx->scanBit_);
 }
 
 static void onBackPressed(lv_event_t* e) {
@@ -367,6 +395,36 @@ static void onOpenFilePressed(lv_event_t* e) {
     task_event_group_signal(ctx->eventGroup_, ctx->openFileBit_);
 }
 
+static void onSettingsPressed(lv_event_t* e) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
+    ctx->view = View::Settings;
+    lv_async_call(asyncShowView, ctx);
+}
+
+static void onSettingsBackPressed(lv_event_t* e) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
+    ctx->view = View::Library;
+    lv_async_call(asyncShowView, ctx);
+}
+
+/** The user data of the button is the LibraryLayout */
+static void onLayoutPressed(lv_event_t* e) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
+    const auto layout = static_cast<LibraryLayout>(reinterpret_cast<uintptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(e))));
+    ctx->requestedLayout_ = layout;
+    task_event_group_signal(ctx->eventGroup_, ctx->layoutBit_);
+}
+
+static void onChooseFolderPressed(lv_event_t* e) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
+    task_event_group_signal(ctx->eventGroup_, ctx->chooseFolderBit_);
+}
+
+static void onClearFolderPressed(lv_event_t* e) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
+    task_event_group_signal(ctx->eventGroup_, ctx->clearFolderBit_);
+}
+
 static void onContentsPressed(lv_event_t* e) {
     showContents(static_cast<Context*>(lv_event_get_user_data(e)));
 }
@@ -375,11 +433,38 @@ static void onMenuPressed(lv_event_t* e) {
     showMenu(static_cast<Context*>(lv_event_get_user_data(e)));
 }
 
-static void onRecentPressed(lv_event_t* e) {
+/** The recent books, then the books of the watched folder that weren't opened yet */
+static std::vector<const RecentBook*> libraryBooks(Context* ctx) {
+    std::vector<const RecentBook*> books;
+    books.reserve(ctx->recents_.size() + ctx->folderBooks_.size());
+    for (const auto& book : ctx->recents_) books.push_back(&book);
+    for (const auto& book : ctx->folderBooks_) {
+        const bool recent = std::any_of(ctx->recents_.begin(), ctx->recents_.end(),
+            [&book](const RecentBook& other) { return other.path == book.path; });
+        if (!recent) books.push_back(&book);
+    }
+    return books;
+}
+
+/** The user data of the button is the index in libraryBooks(). Only recent books can be removed. */
+static void onRecentLongPressed(lv_event_t* e) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
     const auto index = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(e)));
     if (index < ctx->recents_.size()) {
-        openBook(ctx, ctx->recents_[index].path);
+        ctx->removePath_ = ctx->recents_[index].path;
+        task_event_group_signal(ctx->eventGroup_, ctx->removeBit_);
+    }
+}
+
+/** The user data of the button is the index in libraryBooks() */
+static void onRecentPressed(lv_event_t* e) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(e));
+    const auto index = reinterpret_cast<uintptr_t>(lv_obj_get_user_data(lv_event_get_current_target_obj(e)));
+    const auto books = libraryBooks(ctx);
+    if (index < books.size()) {
+        // Opening the book changes the recent books
+        const std::string path = books[index]->path;
+        openBook(ctx, path);
         lv_async_call(asyncShowView, ctx);
     }
 }
@@ -427,6 +512,173 @@ static void onReaderKey(lv_event_t* e) {
 // Views
 // ---------------------------------------------------------------------------
 
+/** A book keeps the colour of its cover, as it comes from the path */
+static lv_color_t coverColor(const std::string& path) {
+    static constexpr uint32_t colors[] = { 0x8C3B3B, 0x2F5D62, 0x4A4E8C, 0x7A5C2E, 0x3E6B48, 0x6B3E66, 0x345A84, 0x8A4F2B };
+    uint32_t hash = 2166136261u;
+    for (const char c : path) hash = (hash ^ static_cast<uint8_t>(c)) * 16777619u;
+    return lv_color_hex(colors[hash % (sizeof(colors) / sizeof(colors[0]))]);
+}
+
+/** A place on the shelf. Its bottom padding leaves room for the board, which is drawn for the whole row. */
+static lv_obj_t* addShelfPlace(lv_obj_t* shelf, int32_t width, int32_t boardHeight) {
+    lv_obj_t* place = lv_button_create(shelf);
+    lv_obj_set_size(place, width, LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_opa(place, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_shadow_width(place, 0, 0);
+    lv_obj_set_style_border_width(place, 0, 0);
+    lv_obj_set_style_radius(place, 0, 0);
+    lv_obj_set_style_pad_hor(place, 0, 0);
+    lv_obj_set_style_pad_top(place, LV_DPX(4), 0);
+    lv_obj_set_style_pad_bottom(place, boardHeight, 0);
+    lv_obj_set_style_margin_all(place, 0, 0);
+    lv_obj_set_flex_flow(place, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(place, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    return place;
+}
+
+/** The board under a row of the shelf */
+static void addBoard(lv_obj_t* shelf, int32_t y, int32_t width, int32_t height, lv_color_t color) {
+    lv_obj_t* board = lv_obj_create(shelf);
+    lv_obj_add_flag(board, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    // Behind the covers
+    lv_obj_move_to_index(board, 0);
+    lv_obj_set_pos(board, 0, y);
+    lv_obj_set_size(board, width, height);
+    lv_obj_set_style_radius(board, height / 2, 0);
+    lv_obj_set_style_border_width(board, 0, 0);
+    lv_obj_set_style_pad_all(board, 0, 0);
+    lv_obj_set_style_bg_color(board, color, 0);
+    lv_obj_set_style_bg_opa(board, LV_OPA_COVER, 0);
+    lv_obj_set_scrollable(board, false);
+    lv_obj_set_clickable(board, false);
+}
+
+static lv_obj_t* addCover(lv_obj_t* place, int32_t width, int32_t height) {
+    lv_obj_t* cover = lv_obj_create(place);
+    lv_obj_set_size(cover, width, height);
+    lv_obj_set_style_pad_all(cover, 0, 0);
+    lv_obj_set_style_radius(cover, LV_DPX(3), 0);
+    lv_obj_set_scrollable(cover, false);
+    lv_obj_set_clickable(cover, false);
+    return cover;
+}
+
+/** Colour covers, or on monochrome displays outlines in the text colour, both with a spine on the left */
+static void addBookCover(lv_obj_t* place, int32_t width, int32_t height, const RecentBook& book, bool mono, lv_color_t ink) {
+    lv_obj_t* cover = addCover(place, width, height);
+    const bool text = isTextFile(book.path);
+    const int32_t spine = LV_DPX(4);
+    if (mono) {
+        lv_obj_set_style_bg_opa(cover, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_border_width(cover, std::max<int32_t>(LV_DPX(1), 1), 0);
+        lv_obj_set_style_border_color(cover, ink, 0);
+        lv_obj_set_style_border_opa(cover, LV_OPA_COVER, 0);
+        lv_obj_t* spineBar = lv_obj_create(cover);
+        lv_obj_set_size(spineBar, spine, LV_PCT(100));
+        lv_obj_set_style_radius(spineBar, 0, 0);
+        lv_obj_set_style_border_width(spineBar, 0, 0);
+        lv_obj_set_style_bg_color(spineBar, ink, 0);
+        lv_obj_set_style_bg_opa(spineBar, LV_OPA_COVER, 0);
+        lv_obj_set_scrollable(spineBar, false);
+        lv_obj_set_clickable(spineBar, false);
+    } else {
+        lv_obj_set_style_bg_color(cover, text ? lv_color_hex(0xE6DFCC) : coverColor(book.path), 0);
+        lv_obj_set_style_bg_opa(cover, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_side(cover, LV_BORDER_SIDE_LEFT, 0);
+        lv_obj_set_style_border_width(cover, spine, 0);
+        lv_obj_set_style_border_color(cover, lv_color_black(), 0);
+        lv_obj_set_style_border_opa(cover, LV_OPA_30, 0);
+    }
+
+    const int32_t padding = LV_DPX(5);
+    const lv_font_t* font = lvgl_get_text_font(FONT_SIZE_SMALL);
+    lv_obj_t* title = lv_label_create(cover);
+    lv_obj_set_style_text_font(title, font, 0);
+    if (!mono) lv_obj_set_style_text_color(title, text ? lv_color_hex(0x2B2822) : lv_color_hex(0xF4EFE4), 0);
+    lv_label_set_long_mode(title, LV_LABEL_LONG_MODE_DOTS);
+    // The mono spine is a child that takes room inside the outline
+    const int32_t left = mono ? spine + padding : padding;
+    lv_obj_set_pos(title, left, padding);
+    lv_obj_set_size(title, width - spine - 2 * padding, height - 2 * padding);
+    lv_label_set_text(title, book.title.c_str());
+}
+
+static void addOpenFileCover(lv_obj_t* place, int32_t width, int32_t height, bool mono, lv_color_t ink) {
+    lv_obj_t* cover = addCover(place, width, height);
+    lv_obj_set_style_bg_opa(cover, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(cover, std::max<int32_t>(LV_DPX(2), 1), 0);
+    lv_obj_set_style_border_color(cover, ink, 0);
+    lv_obj_set_style_border_opa(cover, mono ? LV_OPA_COVER : LV_OPA_40, 0);
+    lv_obj_set_flex_flow(cover, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(cover, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_all(cover, LV_DPX(4), 0);
+
+    lv_obj_t* icon = lv_label_create(cover);
+    lv_obj_set_style_text_font(icon, lvgl_get_shared_icon_default_font(), 0);
+    lv_label_set_text(icon, LVGL_ICON_SHARED_ADD);
+
+    lv_obj_t* label = lv_label_create(cover);
+    lv_obj_set_width(label, LV_PCT(100));
+    lv_obj_set_style_text_font(label, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
+    lv_obj_set_style_text_align(label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(label, LV_LABEL_LONG_MODE_WRAP);
+    lv_label_set_text(label, tr("Open file"));
+}
+
+/** The recent books as covers on shelves, with a place to open a file at the end */
+static void buildShelf(Context* ctx, lv_obj_t* parent, const std::vector<const RecentBook*>& books) {
+    lv_obj_t* shelf = lv_obj_create(parent);
+    lv_obj_set_width(shelf, LV_PCT(100));
+    lv_obj_set_flex_grow(shelf, 1);
+    lv_obj_set_flex_flow(shelf, LV_FLEX_FLOW_ROW_WRAP);
+    lv_obj_set_style_border_width(shelf, 0, 0);
+    lv_obj_set_style_bg_opa(shelf, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_pad_hor(shelf, LV_DPX(4), 0);
+    lv_obj_set_style_pad_ver(shelf, LV_DPX(8), 0);
+    lv_obj_set_style_pad_column(shelf, 0, 0);
+    const int32_t rowGap = LV_DPX(12);
+    lv_obj_set_style_pad_row(shelf, rowGap, 0);
+    lv_obj_update_layout(shelf);
+
+    const int32_t width = lv_obj_get_content_width(shelf);
+    const int32_t columns = std::max<int32_t>(2, width / LV_DPX(84));
+    const int32_t placeWidth = width / columns;
+    const int32_t gap = LV_DPX(14);
+    const int32_t coverHeight = (placeWidth - gap) * 3 / 2;
+    const int32_t boardHeight = std::max<int32_t>(LV_DPX(5), 4);
+    // Monochrome displays can't show the cover colours or blend the board
+    const bool mono = lvgl_theme_is_mono();
+    const lv_color_t ink = lv_obj_get_style_text_color(shelf, LV_PART_MAIN);
+
+    for (size_t i = 0; i < books.size(); i++) {
+        lv_obj_t* place = addShelfPlace(shelf, placeWidth, boardHeight);
+        lv_obj_set_user_data(place, reinterpret_cast<void*>(static_cast<uintptr_t>(i)));
+        lv_obj_add_event_cb(place, onRecentPressed, LV_EVENT_SHORT_CLICKED, ctx);
+        lv_obj_add_event_cb(place, onRecentLongPressed, LV_EVENT_LONG_PRESSED, ctx);
+        addBookCover(place, placeWidth - gap, coverHeight, *books[i], mono, ink);
+    }
+
+    lv_obj_t* open = addShelfPlace(shelf, placeWidth, boardHeight);
+    lv_obj_add_event_cb(open, onOpenFilePressed, LV_EVENT_SHORT_CLICKED, ctx);
+    addOpenFileCover(open, placeWidth - gap, coverHeight, mono, ink);
+
+    // A solid board: the text colour blended into the background of the window, so nothing shows through
+    const lv_color_t background = lv_obj_get_style_bg_color(lv_obj_get_parent(parent), LV_PART_MAIN);
+    const lv_color_t boardColor = mono ? ink : lv_color_mix(ink, background, LV_OPA_30);
+    lv_obj_update_layout(shelf);
+    // A board for each row that the places wrapped into
+    std::vector<int32_t> boards;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(shelf); i++) {
+        lv_obj_t* place = lv_obj_get_child(shelf, i);
+        const int32_t y = lv_obj_get_y(place) + lv_obj_get_height(place) - boardHeight;
+        if (boards.empty() || boards.back() != y) boards.push_back(y);
+    }
+    for (const int32_t y : boards) addBoard(shelf, y, width, boardHeight, boardColor);
+
+    lvgl_grid_navigation_add(shelf);
+}
+
 static void buildLibraryUI(Context* ctx, lv_obj_t* parent) {
     if (!ctx->libraryError_.empty()) {
         lv_obj_t* error = lv_label_create(parent);
@@ -436,7 +688,8 @@ static void buildLibraryUI(Context* ctx, lv_obj_t* parent) {
         lv_label_set_text(error, ctx->libraryError_.c_str());
     }
 
-    if (ctx->recents_.empty()) {
+    const auto books = libraryBooks(ctx);
+    if (books.empty()) {
         lv_obj_t* empty = lv_label_create(parent);
         lv_obj_set_width(empty, LV_PCT(100));
         lv_obj_set_flex_grow(empty, 1);
@@ -444,16 +697,20 @@ static void buildLibraryUI(Context* ctx, lv_obj_t* parent) {
         lv_obj_set_style_text_align(empty, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_long_mode(empty, LV_LABEL_LONG_MODE_WRAP);
         lv_label_set_text(empty, tr("No books yet. Open an .epub or .txt file."));
+    } else if (ctx->layout_ == LibraryLayout::Shelf) {
+        buildShelf(ctx, parent, books);
+        return;
     } else {
         lv_obj_t* list = lvgl_list_create(parent);
         lv_obj_set_width(list, LV_PCT(100));
         lv_obj_set_flex_grow(list, 1);
-        for (size_t i = 0; i < ctx->recents_.size(); i++) {
-            const RecentBook& book = ctx->recents_[i];
+        for (size_t i = 0; i < books.size(); i++) {
+            const RecentBook& book = *books[i];
             lv_obj_t* button = lvgl_list_add_button(list, nullptr, nullptr);
             lv_obj_set_flex_flow(button, LV_FLEX_FLOW_ROW);
             lv_obj_set_user_data(button, reinterpret_cast<void*>(static_cast<uintptr_t>(i)));
             lv_obj_add_event_cb(button, onRecentPressed, LV_EVENT_SHORT_CLICKED, ctx);
+            lv_obj_add_event_cb(button, onRecentLongPressed, LV_EVENT_LONG_PRESSED, ctx);
 
             lv_obj_t* title = lv_label_create(button);
             lv_label_set_long_mode(title, LV_LABEL_LONG_MODE_DOTS);
@@ -475,6 +732,32 @@ static void buildLibraryUI(Context* ctx, lv_obj_t* parent) {
     lv_obj_t* label = lv_label_create(open);
     lv_label_set_text(label, tr("Open file"));
     lv_obj_center(label);
+}
+
+static void addLayoutButton(Context* ctx, lv_obj_t* list, LibraryLayout layout, const char* text) {
+    lv_obj_t* button = lvgl_list_add_button(list, ctx->layout_ == layout ? LV_SYMBOL_OK : nullptr, text);
+    lv_obj_set_user_data(button, reinterpret_cast<void*>(static_cast<uintptr_t>(layout)));
+    lv_obj_add_event_cb(button, onLayoutPressed, LV_EVENT_SHORT_CLICKED, ctx);
+}
+
+static void buildSettingsUI(Context* ctx, lv_obj_t* parent) {
+    lv_obj_t* list = lvgl_list_create(parent);
+    lv_obj_set_width(list, LV_PCT(100));
+    lv_obj_set_flex_grow(list, 1);
+
+    lvgl_list_add_text(list, tr("Layout"));
+    addLayoutButton(ctx, list, LibraryLayout::List, tr("List"));
+    addLayoutButton(ctx, list, LibraryLayout::Shelf, tr("Shelf"));
+
+    lvgl_list_add_text(list, tr("Watched folder"));
+    const char* folder = ctx->folder_.empty() ? tr("Choose folder") : ctx->folder_.c_str();
+    lv_obj_t* choose = lvgl_list_add_button(list, LV_SYMBOL_DIRECTORY, folder);
+    lv_obj_add_event_cb(choose, onChooseFolderPressed, LV_EVENT_SHORT_CLICKED, ctx);
+    if (!ctx->folder_.empty()) {
+        lv_obj_t* clear = lvgl_list_add_button(list, LV_SYMBOL_CLOSE, tr("Stop watching"));
+        lv_obj_add_event_cb(clear, onClearFolderPressed, LV_EVENT_SHORT_CLICKED, ctx);
+    }
+    lvgl_list_hide_last_divider(list);
 }
 
 static void buildReaderUI(Context* ctx, lv_obj_t* parent) {
@@ -559,7 +842,16 @@ void showView(Context* ctx) {
     if (ctx->view == View::Library) {
         lvgl_toolbar_set_title(ctx->toolbar_, tr("ePub Reader"));
         lvgl_toolbar_set_nav_action(ctx->toolbar_, LV_SYMBOL_CLOSE, onExitPressed, ctx);
+        lv_obj_t* settings = addToolbarIcon(ctx, LVGL_ICON_SHARED_SETTINGS, onSettingsPressed);
+        lv_obj_set_style_text_font(settings, lvgl_get_shared_icon_default_font(), 0);
         buildLibraryUI(ctx, ctx->wrapperWidget_);
+        return;
+    }
+
+    if (ctx->view == View::Settings) {
+        lvgl_toolbar_set_title(ctx->toolbar_, tr("Settings"));
+        lvgl_toolbar_set_nav_action(ctx->toolbar_, LV_SYMBOL_LEFT, onSettingsBackPressed, ctx);
+        buildSettingsUI(ctx, ctx->wrapperWidget_);
         return;
     }
 

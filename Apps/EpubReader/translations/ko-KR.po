@@ -14,11 +14,23 @@ msgstr "책"
 msgid "Can't open"
 msgstr "열 수 없음:"
 
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Choose folder"
+msgstr "폴더 선택"
+
 msgid "Close book"
 msgstr "책 닫기"
 
 msgid "Contents"
 msgstr "목차"
+
+msgid "Layout"
+msgstr "보기"
+
+msgid "List"
+msgstr "목록"
 
 msgid "No books yet. Open an .epub or .txt file."
 msgstr "아직 책이 없습니다. .epub 또는 .txt 파일을 여세요."
@@ -41,8 +53,29 @@ msgstr "PSRAM 필요"
 msgid "Page %d of %d  -  %d%%"
 msgstr "%d / %d 페이지  -  %d%%"
 
+msgid "Remove"
+msgstr "제거"
+
+msgid "Remove \"%s\" from the library? The file is kept."
+msgstr "\"%s\"을(를) 라이브러리에서 제거할까요? 파일은 유지됩니다."
+
+msgid "Remove book"
+msgstr "책 제거"
+
+msgid "Settings"
+msgstr "설정"
+
+msgid "Shelf"
+msgstr "책장"
+
+msgid "Stop watching"
+msgstr "감시 중지"
+
 msgid "Table of Contents"
 msgstr "목차"
+
+msgid "Watched folder"
+msgstr "감시 폴더"
 
 msgid "ePub Reader"
 msgstr "ePub 리더"

@@ -381,7 +381,7 @@ static error_t stop_device(Device* device) {
     mutex_unlock(&context->mutex);
     gamepad_publish(&context->gamepad, &previous, &released);
 
-    const error_t error = hid_device_stop_remove(&context->gamepad);
+    const error_t error = device_stop_remove_destruct(&context->gamepad);
     if (error != ERROR_NONE) {
         LOG_W(TAG, "Failed to remove %s: %s", context->gamepad_name, error_to_string(error));
         return error;
@@ -406,6 +406,7 @@ Driver xpad_driver = {
     .probe = nullptr,
     .api = &HID_API,
     .device_type = &HID_DEVICE_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 
@@ -417,6 +418,7 @@ Driver xpad_gamepad_driver = {
     .probe = nullptr,
     .api = &GAMEPAD_API,
     .device_type = &GAMEPAD_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 

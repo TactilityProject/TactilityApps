@@ -90,6 +90,7 @@ Driver keyboardDriver = {
     .probe = nullptr,
     .api = &keyboardApi,
     .device_type = &KEYBOARD_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 
@@ -146,6 +147,7 @@ Driver touchDriver = {
     .probe = nullptr,
     .api = &touchApi,
     .device_type = &TOUCH_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 

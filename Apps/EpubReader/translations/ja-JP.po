@@ -14,11 +14,23 @@ msgstr "本"
 msgid "Can't open"
 msgstr "開けません:"
 
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Choose folder"
+msgstr "フォルダーを選択"
+
 msgid "Close book"
 msgstr "本を閉じる"
 
 msgid "Contents"
 msgstr "目次"
+
+msgid "Layout"
+msgstr "表示"
+
+msgid "List"
+msgstr "リスト"
 
 msgid "No books yet. Open an .epub or .txt file."
 msgstr "本がまだありません。.epubか.txtファイルを開いてください。"
@@ -41,8 +53,29 @@ msgstr "PSRAMが必要です"
 msgid "Page %d of %d  -  %d%%"
 msgstr "%d / %dページ  -  %d%%"
 
+msgid "Remove"
+msgstr "削除"
+
+msgid "Remove \"%s\" from the library? The file is kept."
+msgstr "「%s」をライブラリから削除しますか？ファイルは残ります。"
+
+msgid "Remove book"
+msgstr "本を削除"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Shelf"
+msgstr "本棚"
+
+msgid "Stop watching"
+msgstr "監視をやめる"
+
 msgid "Table of Contents"
 msgstr "目次"
+
+msgid "Watched folder"
+msgstr "監視フォルダー"
 
 msgid "ePub Reader"
 msgstr "ePubリーダー"

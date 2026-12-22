@@ -14,11 +14,23 @@ msgstr "書籍"
 msgid "Can't open"
 msgstr "無法開啟"
 
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Choose folder"
+msgstr "選擇資料夾"
+
 msgid "Close book"
 msgstr "關閉書籍"
 
 msgid "Contents"
 msgstr "目錄"
+
+msgid "Layout"
+msgstr "顯示方式"
+
+msgid "List"
+msgstr "清單"
 
 msgid "No books yet. Open an .epub or .txt file."
 msgstr "尚無書籍。請開啟 .epub 或 .txt 檔案。"
@@ -41,8 +53,29 @@ msgstr "需要 PSRAM"
 msgid "Page %d of %d  -  %d%%"
 msgstr "第 %d 頁，共 %d 頁  -  %d%%"
 
+msgid "Remove"
+msgstr "移除"
+
+msgid "Remove \"%s\" from the library? The file is kept."
+msgstr "要從書庫中移除「%s」嗎？檔案會保留。"
+
+msgid "Remove book"
+msgstr "移除書籍"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Shelf"
+msgstr "書架"
+
+msgid "Stop watching"
+msgstr "停止監視"
+
 msgid "Table of Contents"
 msgstr "目錄"
+
+msgid "Watched folder"
+msgstr "監視的資料夾"
 
 msgid "ePub Reader"
 msgstr "ePub 閱讀器"
