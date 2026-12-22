@@ -67,7 +67,7 @@ used only for touch-overlay and menu drawing.
 - The audio task on core 0 opens the first ready `AUDIO_STREAM_TYPE` at 44,100 Hz (both Tab5's
   ES8388 and T-Deck's ES8311 native rate).
 - Resampling is integer fixed-point linear interpolation:
-  - 22.05 kHz (GB/GBC/NES/PCE) uses a fixed exact-2x path.
+  - 22.05 kHz (GB/GBC/NES) uses a fixed exact-2x path.
   - 44.1 kHz (SMS/GG/SG-1000, Pokemon Mini) bypasses resampling.
   - 32.768 kHz (GBA) uses `rg_hal_audio_set_rate_scale()` reported by the core from measured
     frame timing: exact nominal step at full speed, stretched smoothly during sustained

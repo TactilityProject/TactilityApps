@@ -14,7 +14,7 @@
 namespace {
 
 constexpr auto* PACKAGE_ID = "tactility.retrolab";
-constexpr int LAUNCHER_TAB_COUNT = 10;
+constexpr int LAUNCHER_TAB_COUNT = 9;
 
 bool settingsPath(char* path, size_t pathSize) {
     char directory[256] = {};

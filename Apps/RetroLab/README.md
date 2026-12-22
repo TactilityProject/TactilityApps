@@ -15,27 +15,25 @@ Supported cores:
   (GPL-2.0-or-later; BSD-3-Clause Z80 and MAME SN76489 PSG), PAL/NTSC timing, battery SRAM.
 - **Pokemon Mini**: [PokeMini](https://github.com/libretro/PokeMini) (GPL-3.0-or-later), FreeBIOS
   built in, generated PSG audio at 44.1 kHz, EEPROM saves.
-- **PC Engine / TurboGrafx-16 (HuCard)**: [pce-go](https://github.com/ducalex/retro-go)
-  (GPL-2.0-or-later, derived from HuExpress), 256x192 4:3 output, 22,050 Hz stereo PSG audio,
-  quick save states. CD-ROM and SuperGrafx are not supported.
 - **Game Boy Advance (ESP32-P4 / Tab5 only)**: gpSP with the ESP32-P4 RV32 JIT from
   [ashkan89/retro-go](https://github.com/ashkan89/retro-go) (GPL-3.0 integration, GPL-2.0+
   core, open replacement BIOS built in), 240x160, 32,768 Hz stereo audio, battery SRAM, save
   states, 12-button input.
 
-Retro Lab is not affiliated with or endorsed by Nintendo, Sega, NEC or any other trademark
+Retro Lab is not affiliated with or endorsed by Nintendo, Sega or any other trademark
 owner. All trademarks belong to their respective owners. No ROMs, BIOS files or boot ROM dumps
 are bundled; put your own legally owned files in the system folders below.
 
 The package and its `common/` HAL sources are GPL-3.0-only (`LICENSE`). Vendored cores, upstream
-commits, local edits and license notes are in `third_party/README.md`.
+commits, local edits and license notes are in `third_party/README.md`. The package ships the license texts and
+notices from `assets/`. Update `assets/THIRD_PARTY_LICENSES.txt` when a vendored component changes.
 
 ## Status
 
 | Target | Verified |
 |---|---|
-| **Tab5** (ESP32-P4 rev1, 720x1280 panel, 1280x720 landscape view) | Launcher, pause menu, touch/menu input and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini/PC Engine/GBA sessions. Async PPA hardware-framebuffer presenter with 2x/3x/4x/5x integer scaling; GB/NES/SMS/GG/PM/PCE/GBA run at ~60 fps (PAL NES 50 Hz) with 0 dropped frames. GBA heavy scenes use automatic 30 fps frameskip to keep emulation/audio at full speed. |
-| **T-Deck Plus** (ESP32-S3, 320x240) | Launcher, pause menu, keyboard/trackpad and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini/PC Engine sessions. Direct SPI band presenter with worker-side 1.5x scaling for GB/GBC and 1:1 NES/Sega frames; GB/GBC/NES/Sega/PM at ~60 fps (PAL NES 50 Hz). GBA is disabled on S3 (placeholder binary; GBA tab hidden). |
+| **Tab5** (ESP32-P4 rev1, 720x1280 panel, 1280x720 landscape view) | Launcher, pause menu, touch/menu input and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini/GBA sessions. Async PPA hardware-framebuffer presenter with 2x/3x/4x/5x integer scaling; GB/NES/SMS/GG/PM/GBA run at ~60 fps (PAL NES 50 Hz) with 0 dropped frames. GBA heavy scenes use automatic 30 fps frameskip to keep emulation/audio at full speed. |
+| **T-Deck Plus** (ESP32-S3, 320x240) | Launcher, pause menu, keyboard/trackpad and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini sessions. Direct SPI band presenter with worker-side 1.5x scaling for GB/GBC and 1:1 NES/Sega frames; GB/GBC/NES/Sega/PM at ~60 fps (PAL NES 50 Hz). GBA is disabled on S3 (placeholder binary; GBA tab hidden). |
 | **Linux x86_64** | Offline preview/threshold builds compile and package all apps. |
 
 The shared pause/settings menu supports direct touch on row taps and D-pad/keyboard/gamepad
@@ -76,7 +74,6 @@ Put ROMs under the storage root:
 /sdcard/retro-lab/roms/gg/        *.gg
 /sdcard/retro-lab/roms/sg/        *.sg
 /sdcard/retro-lab/roms/pokemini/  *.min
-/sdcard/retro-lab/roms/pce/       *.pce
 /sdcard/retro-lab/roms/gba/       *.gba   (ESP32-P4 / Tab5 only)
 ```
 
@@ -85,7 +82,7 @@ subfolders are created automatically (`gba` is only created/scanned where suppor
 launcher shows only system tabs that contain ROMs, plus `ALL`; the tab strip wraps when needed.
 
 Battery saves live under each core app's user data directory as `saves/<system>/<stem>.srm`
-(`gb`, `nes`, `sms`, `gg`, `sg`, `pokemini`, `gba`). PC Engine HuCards have no battery SRAM.
+(`gb`, `nes`, `sms`, `gg`, `sg`, `pokemini`, `gba`).
 Writes go to a temporary file and are renamed atomically; dirty SRAM is flushed periodically,
 when opening the pause menu, and on exit/quit.
 
@@ -145,7 +142,7 @@ keyboard/trackpad/gamepad.
   software fallback presenter. GBA and other cores whose adapter supports it render straight
   into HAL output slots; the launcher uses Gfx.
 - Core audio is resampled to 44.1 kHz in the HAL using integer fixed-point linear
-  interpolation and an 8192-frame ring (32 KiB). 22,050 Hz cores (GB/GBC/NES/PCE) use an exact
+  interpolation and an 8192-frame ring (32 KiB). 22,050 Hz cores (GB/GBC/NES) use an exact
   2x path; GBA's 32,768 Hz uses a core-reported rate scale so full-speed play runs the nominal
   step, and sustained slowdowns stretch smoothly instead of underrunning. The half-duplex
   codec stream itself is provided by Tactility's `audio-stream` device.
@@ -161,15 +158,15 @@ keyboard/trackpad/gamepad.
 ## Layout
 
 ```
-manifest.properties          package metadata: launcher + 6 hidden core binaries
+manifest.properties          package metadata: launcher + 5 hidden core binaries
 README.md, LICENSE           documentation and GPL-3.0-only license
+assets/                      license texts and notices that ship in the package
 common/                      shared HAL, menu/settings and CMake helper
 retro-launcher/              direct-rendered ROM picker + launcher UI
 retro-gb/                    Walnut-CGB (GB/GBC)
 retro-nes/                   nofrendo (NES)
 retro-sega/                  SMS Plus GX (SMS/GG/SG-1000)
 retro-pokemini/              PokeMini
-retro-pce/                   pce-go (PC Engine HuCard)
 retro-gba/                   gpSP (GBA, P4 RV32 JIT; S3 placeholder)
 third_party/                 vendored cores and licenses; see third_party/README.md
 icon.svg, icon_mono.svg      package icons

@@ -9,7 +9,6 @@ drivers, launcher, fonts, tools and the shared `rg_*` framework) is not used and
 | `nofrendo/` | Retro-Go `retro-core/components/nofrendo` | LGPL-2.0-only (`nofrendo/COPYING.LGPL-2.0.txt`), converted to GPL-3.0-only | NES / Famicom |
 | `smsplus-gx/` | [SMS Plus GX](https://github.com/libretro/smsplus-gx), commit `ebb3fe198834b655162aed6a58cba270ff3de508` | Core GPL-2.0-or-later (`COPYING`), Z80 + MAME PSG BSD-3-Clause (`LICENSE-BSD-3-Clause.txt`), YM2413 GPL-2.0-or-later | Sega Master System / Game Gear / SG-1000 |
 | `pokemini/` | [PokeMini libretro](https://github.com/libretro/PokeMini), commit `132111b76343559860532a1ccc094f93f1ed5650` | GPL-3.0-or-later (`LICENSE`) | Pokemon Mini |
-| `pce-go/` | Retro-Go `retro-core/components/pce-go`, commit `4ced120669750ca7228fd0414211430c1d923166` | GPL-2.0-or-later (derived from HuExpress; `COPYING`) | PC Engine / TurboGrafx-16 HuCards |
 | `gpsp/` | [ashkan89/retro-go](https://github.com/ashkan89/retro-go) `gbsp/components/gpsp`, commit `b0b5b5924e7ddfca313099b0d2614d1eda0d22ec` | GPL-3.0-or-later integration (`gpsp/COPYING`), gpSP core GPL-2.0-or-later (`gpsp/core/COPYING`), open BIOS GPL-2.0-or-later | Game Boy Advance; ESP32-P4 RV32 JIT (ESP32-S3 placeholder only) |
 
 ## Game Boy / Game Boy Color: Walnut-CGB
@@ -129,35 +128,6 @@ Local edits:
   scheme. The adapter makes external allocations for ROM data, wraps PokeMini's state stream in
   an `RPM1` header for atomic quick states, and stores the 8 KiB EEPROM as an atomic `.srm`.
 
-## PC Engine / TurboGrafx-16: pce-go
-
-Upstream: Retro-Go `retro-core/components/pce-go`, commit
-`4ced120669750ca7228fd0414211430c1d923166`, copied with `COPYING`, `CREDITS`, `config.h`,
-`pce-go.c/h`, `pce.c/h`, `gfx.c/h`, `h6280.c/h`, `h6280_instr.h`, `h6280_dbg.h`, `psg.c/h` and
-`docs/`. pce-go is a fork of HuExpress (GPL-2.0-or-later, whose `pce.c` carries the standard
-"version 2 or later" notice) and is also distributed by pico-pcePlus under GPL-3.0; it is
-therefore GPLv3-compatible here.
-
-Local edits:
-- `pce.c` and `pce-go.c`: `malloc`/`calloc`/`free` calls routed through `osd_malloc`,
-  `osd_calloc` and `osd_free` so the 64 KiB VRAM, ROM and map tables come from external PSRAM
-  instead of the small internal heap.
-- `pce-go.h`: declarations for those allocation hooks and the chunked line-present callback.
-- `psg.c`: the DDA playback loop wrote three stereo sample pairs per iteration without checking
-  the end of the temporary mix buffer, overflowing the VLA by up to five samples when a DDA
-  sound was active. This corrupted Xtensa stack locals/return state on S3 and caused the
-  `LoadProhibited` crashes (several PCE HuCards). The loop now stops at
-  `buf_end`.
-- `gfx.c`: rendering now emits RGB565 directly into a 16-line internal line buffer in chunks
-  (instead of an 8-bit full-frame indexed buffer), converts palette writes through a cached
-  RGB565 LUT, caches the 32x256 byte-pair background palette table until VCE writes mark it
-  dirty, and uses precomputed bitplane-expansion and 16-bit VRAM loads in `draw_tiles`.
-- `pce.c`/`pce-go.c`: mark the palette cache dirty on reset, VCE writes and state load.
-- Adapter glue in `retro-pce/` supplies `osd_gfx_framebuffer`, `osd_gfx_present_lines`,
-  `osd_input_read`, `osd_vsync`, ROM loading through `LoadCard`, row copy/scale into the
-  256x192 HAL framebuffer, 22,050 Hz stereo PSG generation and atomic `PCE_V010` quick states.
-  CD-ROM and SuperGrafx support are not wired into the adapter.
-
 ## Game Boy Advance: gpSP
 
 Upstream: <https://github.com/ashkan89/retro-go>, `gbsp/components/gpsp` at commit
@@ -182,6 +152,8 @@ Local edits:
   change only; loaded addresses and generated code semantics are unchanged.
 - `core/libretro/libretro-common/vfs/vfs_implementation.c`: `fseeko`/`ftello` replaced with
   `fseek`/`ftell` because Tactility's ELF loader does not export the wide-offset stdio symbols.
+- `core/cpu.cc`: the check of the cartridge header logo before booting the BIOS compares a hash, so
+  no logo data is included.
 - `core/gpsp_config.h`: skip the ESP-IDF attribute header when preprocessing assembly
   (`__ASSEMBLER__`), because `rv32_thumb_exit_shared.S` includes it and IDF 6.1's
   `esp_attr.h` pulls C typedefs the assembler cannot parse.
@@ -226,8 +198,8 @@ Local edits:
 ## Credits
 
 Thanks to Matthew Conte and contributors for nofrendo, to Alex Duval and contributors for
-Retro-Go (which provided the nofrendo and pce-go snapshots and inspired the presentation/audio
+Retro-Go (which provided the nofrendo snapshot and inspired the presentation/audio
 design), to Mr-Paul for Walnut-CGB, to Mahyar Koshkouei and contributors for Peanut-GB and
 MiniGB, to Charles MacDonald, Eke-Eke, the libretro SMS Plus GX contributors, Juergen Buchmueller
 and the MAME team for SMS Plus GX and its BSD Z80/SN76489 components, to JustBurn and
-contributors for PokeMini, and to the HuExpress/Hu-Go!/pce-go authors.
+contributors for PokeMini.

@@ -47,7 +47,6 @@ constexpr auto* GB_APP_ID = "tactility.retrolab.gb";
 constexpr auto* NES_APP_ID = "tactility.retrolab.nes";
 constexpr auto* SEGA_APP_ID = "tactility.retrolab.sega";
 constexpr auto* POKEMINI_APP_ID = "tactility.retrolab.pokemini";
-constexpr auto* PCE_APP_ID = "tactility.retrolab.pce";
 constexpr auto* GBA_APP_ID = "tactility.retrolab.gba";
 
 #if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32S3)
@@ -56,7 +55,7 @@ constexpr bool kGbaSupported = false;
 constexpr bool kGbaSupported = true;
 #endif
 
-constexpr int TAB_COUNT = 10;
+constexpr int TAB_COUNT = 9;
 constexpr int TAB_ALL = 0;
 constexpr int TAB_GB = 1;
 constexpr int TAB_GBC = 2;
@@ -65,10 +64,9 @@ constexpr int TAB_SMS = 4;
 constexpr int TAB_GG = 5;
 constexpr int TAB_SG = 6;
 constexpr int TAB_PM = 7;
-constexpr int TAB_PCE = 8;
-constexpr int TAB_GBA = 9;
-const char* const kTabNames[TAB_COUNT] = { "ALL", "GB", "GBC", "NES", "SMS", "GG", "SG", "PM", "PCE", "GBA" };
-const char* const kFolderNames[TAB_COUNT - 1] = { "gb", "gbc", "nes", "sms", "gg", "sg", "pokemini", "pce", "gba" };
+constexpr int TAB_GBA = 8;
+const char* const kTabNames[TAB_COUNT] = { "ALL", "GB", "GBC", "NES", "SMS", "GG", "SG", "PM", "GBA" };
+const char* const kFolderNames[TAB_COUNT - 1] = { "gb", "gbc", "nes", "sms", "gg", "sg", "pokemini", "gba" };
 
 struct RomEntry {
     std::string name;
@@ -522,8 +520,6 @@ void scanDir(const std::string& dir, const char* appId, const char* systemLabel,
             }
         } else if (std::strcmp(ctx->appId, POKEMINI_APP_ID) == 0) {
             wanted = ext == "min";
-        } else if (std::strcmp(ctx->appId, PCE_APP_ID) == 0) {
-            wanted = ext == "pce";
         } else if (std::strcmp(ctx->appId, GBA_APP_ID) == 0) {
             wanted = kGbaSupported && ext == "gba";
         }
@@ -554,7 +550,6 @@ std::vector<RomEntry> scanRoms(const std::string& root) {
     scanDir(root + "/gg", SEGA_APP_ID, "GG", TAB_GG, entries);
     scanDir(root + "/sg", SEGA_APP_ID, "SG", TAB_SG, entries);
     scanDir(root + "/pokemini", POKEMINI_APP_ID, "PM", TAB_PM, entries);
-    scanDir(root + "/pce", PCE_APP_ID, "PCE", TAB_PCE, entries);
     if (kGbaSupported) {
         scanDir(root + "/gba", GBA_APP_ID, "GBA", TAB_GBA, entries);
     }
@@ -991,7 +986,7 @@ void drawLauncher(gfx::Surface& surface, const Launcher& state, const Layout& l,
             prop, l.bodyScale, maxW);
         drawTextScaled(surface, x, y, folders1.c_str(), prop, th::MUTED, l.bodyScale);
         y += prop.glyphHeight * l.bodyScale + 4 * l.ui;
-        const std::string folders2 = fitText("gg  sg  pokemini  pce", prop, l.bodyScale, maxW);
+        const std::string folders2 = fitText("gg  sg  pokemini", prop, l.bodyScale, maxW);
         drawTextScaled(surface, x, y, folders2.c_str(), prop, th::MUTED, l.bodyScale);
         y += prop.glyphHeight * l.bodyScale + 5 * l.ui;
         const std::string hint = fitText("ROMS: CHANGE ROM FOLDER", prop, l.bodyScale, maxW);
