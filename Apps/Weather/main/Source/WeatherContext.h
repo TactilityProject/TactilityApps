@@ -30,6 +30,7 @@
 #include <tactility/device.h>
 #include <tactility/drivers/wifi.h>
 #include <tactility/error.h>
+#include <tactility/event.h>
 #include <tactility/freertos/freertos.h>
 #include <tactility/freertos/task.h>
 #include <tactility/memory.h>
@@ -152,9 +153,8 @@ struct Context {
     uint32_t locationBit = 0;
     bool locationSubscribed = false;
     struct Device* wifiDevice = nullptr;
-    WifiEventSubscription wifiEventSub {};
+    EventSubscription* wifiEventSub = nullptr;
     uint32_t wifiBit = 0;
-    bool wifiSubscribed = false;
     std::atomic<bool> wifiReady { false };
     std::atomic<bool> wifiDialogShown { false };
     bool fahrenheit = false;

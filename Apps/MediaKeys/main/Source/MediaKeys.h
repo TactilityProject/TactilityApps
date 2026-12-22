@@ -7,6 +7,7 @@
 #include <tactility/drivers/bluetooth.h>
 #include <tactility/drivers/bluetooth_hid_device.h>
 #include <tactility/drivers/keyboard.h>
+#include <tactility/event.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
@@ -28,7 +29,7 @@ struct Context {
     // HAL device handles
     struct Device* btDevice = nullptr;
     struct Device* hidDevice = nullptr;
-    struct BtEventSubscription btEventSub {};
+    struct EventSubscription* btEventSub = nullptr;
 
     // Runs the Bluetooth calls. They can touch flash, which the LVGL task (stack in external RAM) must not do.
     QueueHandle_t workerQueue = nullptr;

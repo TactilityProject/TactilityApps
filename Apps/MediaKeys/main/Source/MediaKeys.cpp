@@ -344,7 +344,10 @@ void workerTask(void* param) {
 void teardownBt(Context* ctx) {
     // Unsubscribe FIRST - stops any in-flight BT events from firing against our (possibly
     // already freed) UI widget pointers after this returns.
-    if (ctx->btDevice) bluetooth_event_unsubscribe(ctx->btDevice, &ctx->btEventSub);
+    if (ctx->btEventSub) {
+        event_unsubscribe(ctx->btEventSub);
+        ctx->btEventSub = nullptr;
+    }
     // HID is stopped by the worker's Shutdown command (it owns ctx->hidDevice and must
     // stop the profile before restoring the radio). The HID *device* object itself is a
     // persistent kernel device and is only unreferenced here.
@@ -443,7 +446,7 @@ bool mediaKeysInitBt(Context* ctx) {
     // Must claim this subscription's bit before the app's main loop makes its first
     // task_event_group_wait_any() call - a bit claimed mid-wait isn't included until the next
     // call, so a radio-on event fired right after a late subscribe could go unnoticed forever.
-    if (bluetooth_event_subscribe(ctx->btDevice, &ctx->btEventSub, ctx->eventGroup) != ERROR_NONE) {
+    if (event_subscribe_queue(bluetooth_event_channel(), ctx->btDevice, ctx->eventGroup, BT_EVENT_QUEUE_CAPACITY, &ctx->btEventSub) != ERROR_NONE) {
         LOG_E(TAG, "Failed to subscribe to BT events");
         device_put(ctx->btDevice);
         ctx->btDevice = nullptr;
@@ -458,7 +461,8 @@ bool mediaKeysInitBt(Context* ctx) {
         if (ctx->workerDone) vSemaphoreDelete(ctx->workerDone);
         ctx->workerQueue = nullptr;
         ctx->workerDone = nullptr;
-        bluetooth_event_unsubscribe(ctx->btDevice, &ctx->btEventSub);
+        event_unsubscribe(ctx->btEventSub);
+        ctx->btEventSub = nullptr;
         device_put(ctx->btDevice);
         ctx->btDevice = nullptr;
         return false;
@@ -467,9 +471,9 @@ bool mediaKeysInitBt(Context* ctx) {
 }
 
 void mediaKeysProcessBtEvents(Context* ctx) {
-    if (ctx->btDevice == nullptr) return;
+    if (ctx->btEventSub == nullptr) return;
     BtEvent event {};
-    while (bluetooth_event_poll(&ctx->btEventSub, &event) == ERROR_NONE) {
+    while (event_poll(ctx->btEventSub, nullptr, &event, sizeof(event), nullptr) == ERROR_NONE) {
         handleBtEvent(ctx, event);
     }
 }

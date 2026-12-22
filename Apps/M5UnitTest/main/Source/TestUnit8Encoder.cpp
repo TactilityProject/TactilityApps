@@ -145,7 +145,7 @@ void testUnit8EncoderStart(TestUnit8Encoder* self, lv_obj_t* parent, Context* ap
     lv_obj_set_flex_grow(self->lblSwitch_, 1);
     self->dotSwitch_ = makeDot(swCard);
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         lv_label_set_text(self->lblStatus_, "grove0_i2c not found");
         return;

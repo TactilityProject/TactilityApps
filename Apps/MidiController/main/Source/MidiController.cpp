@@ -184,16 +184,14 @@ void MidiController::handleBtEvent(const struct BtEvent& event) {
 }
 
 void MidiController::pollBtEvents() {
-    if (!btEventSubscribed_) return;
     struct BtEvent event {};
-    while (bluetooth_event_poll(&btEventSub_, &event) == ERROR_NONE) {
+    // handleBtEvent() can unsubscribe
+    while (btEventSub_ != nullptr && event_poll(btEventSub_, nullptr, &event, sizeof(event), nullptr) == ERROR_NONE) {
         handleBtEvent(event);
     }
     // If the radio dropped externally, the event handler only updated the UI.
-    // Do not unsubscribe from inside the poll callback (that would destroy the
-    // subscription while the loop is still using it); clean up once the queue
-    // is drained and no enable request is in flight.
-    if (!bleRunning_ && !radioEnabling_ && btEventSubscribed_) {
+    // Clean up once the queue is drained and no enable request is in flight.
+    if (!bleRunning_ && !radioEnabling_ && btEventSub_ != nullptr) {
         unsubscribeBtEvents();
         if (btDevice_) {
             device_put(btDevice_);
@@ -204,18 +202,17 @@ void MidiController::pollBtEvents() {
 }
 
 void MidiController::subscribeBtEvents() {
-    if (btEventSubscribed_ || btDevice_ == nullptr) return;
-    btEventSub_ = {};
-    bluetooth_event_subscribe(btDevice_, &btEventSub_, eventGroup_);
-    btEventSubscribed_ = true;
+    if (btEventSub_ != nullptr || btDevice_ == nullptr) return;
+    if (event_subscribe_queue(bluetooth_event_channel(), btDevice_, eventGroup_, BT_EVENT_QUEUE_CAPACITY, &btEventSub_) != ERROR_NONE) {
+        ESP_LOGE(TAG, "Failed to subscribe to BT events");
+        btEventSub_ = nullptr;
+    }
 }
 
 void MidiController::unsubscribeBtEvents() {
-    if (!btEventSubscribed_) return;
-    if (btDevice_ != nullptr) {
-        bluetooth_event_unsubscribe(btDevice_, &btEventSub_);
-    }
-    btEventSubscribed_ = false;
+    if (btEventSub_ == nullptr) return;
+    event_unsubscribe(btEventSub_);
+    btEventSub_ = nullptr;
 }
 
 void MidiController::failTransportStart() {

@@ -44,16 +44,10 @@ struct WavHeader {
 };
 #pragma pack(pop)
 
-Device* findAudioStreamDevice() {
-    Device* result = nullptr;
-    device_for_each_of_type(&AUDIO_STREAM_TYPE, &result, [](Device* device, void* ctx) -> bool {
-        if (device_is_ready(device)) {
-            *static_cast<Device**>(ctx) = device;
-            return false;
-        }
-        return true;
-    });
-    return result;
+/** @return the device with a reference to release with device_put(), or null */
+Device* getAudioStreamDevice() {
+    Device* device = nullptr;
+    return device_get_first_active_by_type(&AUDIO_STREAM_TYPE, &device) == ERROR_NONE ? device : nullptr;
 }
 
 /**
@@ -150,7 +144,7 @@ void doRecord(RecorderAudioState* audio, const std::string& tempFilepath, const 
 
     uint32_t totalPcmBytes = 0;
 
-    Device* streamDevice = findAudioStreamDevice();
+    Device* streamDevice = getAudioStreamDevice();
     AudioStreamHandle handle = nullptr;
     if (streamDevice == nullptr) {
         LOG_E(TAG, "No audio-stream device found");
@@ -190,6 +184,9 @@ void doRecord(RecorderAudioState* audio, const std::string& tempFilepath, const 
         }
 
         audio_stream_close(handle);
+    }
+    if (streamDevice != nullptr) {
+        device_put(streamDevice);
     }
 
     if (totalPcmBytes == 0) {
@@ -282,7 +279,7 @@ void doPlayback(RecorderAudioState* audio, const std::string& filepath) {
 
     uint32_t bytesPlayed = 0;
 
-    Device* streamDevice = findAudioStreamDevice();
+    Device* streamDevice = getAudioStreamDevice();
     AudioStreamHandle handle = nullptr;
     if (streamDevice == nullptr) {
         LOG_E(TAG, "No audio-stream device found");
@@ -358,6 +355,9 @@ void doPlayback(RecorderAudioState* audio, const std::string& filepath) {
         }
 
         audio_stream_close(handle);
+    }
+    if (streamDevice != nullptr) {
+        device_put(streamDevice);
     }
 
     fclose(fp);

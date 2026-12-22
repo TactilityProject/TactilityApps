@@ -7,6 +7,7 @@
 #include <tactility/device.h>
 #include <tactility/drivers/bluetooth.h>
 #include <tactility/drivers/usb_midi_device.h>
+#include <tactility/event.h>
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -541,8 +542,7 @@ private:
     uint32_t transportRequestBit_ = 0;
     // -1: none, 0: turn the transport off, 1: turn it on. Set by the LVGL task, taken by the app's task.
     std::atomic<int> transportRequest_ {-1};
-    struct BtEventSubscription btEventSub_ {};
-    bool btEventSubscribed_   = false;
+    struct EventSubscription* btEventSub_ = nullptr;
 
     // USB MIDI state - no radio-enable dance needed, claim/release is synchronous.
     std::atomic<bool> usbRunning_ {false};

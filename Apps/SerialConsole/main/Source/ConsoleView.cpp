@@ -276,6 +276,7 @@ void stopUart(Context* app) {
 
     if (state->uartDev != nullptr) {
         uart_controller_close(state->uartDev);
+        device_put(state->uartDev);
         state->uartDev = nullptr;
     }
 }

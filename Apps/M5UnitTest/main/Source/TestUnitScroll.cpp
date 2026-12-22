@@ -100,7 +100,7 @@ void testUnitScrollStart(TestUnitScroll* self, lv_obj_t* parent, Context* app) {
     self->sliderB_ = makeSlider("B");
     lv_label_set_text(self->lblLed_, "LED: #000000");
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         lv_label_set_text(self->lblCounter_, "grove0_i2c not found");
         return;

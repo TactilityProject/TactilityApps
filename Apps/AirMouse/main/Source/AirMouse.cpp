@@ -164,7 +164,8 @@ void discoverImu(Context* ctx) {
             if (!device_is_ready(dev)) return true;
             if (i2c_controller_has_device_at_address(dev, sc->addr, pdMS_TO_TICKS(10)) == ERROR_NONE) {
                 uint8_t whoami = 0;
-                if (i2c_controller_read_register(dev, sc->addr, 0x75, &whoami, 1, pdMS_TO_TICKS(10)) == ERROR_NONE && whoami == 0x19) {
+                if (i2c_controller_read_register(dev, sc->addr, 0x75, &whoami, 1, pdMS_TO_TICKS(10)) == ERROR_NONE && whoami == 0x19 &&
+                    device_get(dev) == ERROR_NONE) {
                     sc->ctrl = dev;
                     return false;
                 }
@@ -409,7 +410,10 @@ void handleBtEvent(Context* ctx, const BtEvent& event) {
 void teardownBt(Context* ctx) {
     // Unsubscribe FIRST - stops any in-flight BT events from firing against our (possibly
     // already freed) UI widget pointers after this returns.
-    if (ctx->btDevice) bluetooth_event_unsubscribe(ctx->btDevice, &ctx->btEventSub);
+    if (ctx->btEventSub) {
+        event_unsubscribe(ctx->btEventSub);
+        ctx->btEventSub = nullptr;
+    }
     // Stop HID before restoring the radio. A profile left active outlives the app: it keeps
     // advertising, so the paired PC reconnects to a device that has no app behind it.
     // bluetooth_hid_device_stop() is safe from this task now (it no longer touches the GATT
@@ -685,6 +689,7 @@ void airMouseTeardown(Context* ctx) {
     queueSaveSettings(ctx);
     teardownBt(ctx);
     if (ctx->imuDevice) { device_put(ctx->imuDevice); ctx->imuDevice = nullptr; }
+    if (ctx->extI2cCtrl) { device_put(ctx->extI2cCtrl); ctx->extI2cCtrl = nullptr; }
     // motionTimer is app-owned, not part of the window's widget subtree, so
     // window_manager_remove() never touches it - still safe (and necessary) to delete here.
     if (ctx->motionTimer) {
@@ -729,7 +734,7 @@ bool airMouseInitBt(Context* ctx) {
     // Must claim this subscription's bit before the app's main loop makes its first
     // task_event_group_wait_any() call - a bit claimed mid-wait isn't included until the next
     // call, so a radio-on event fired right after a late subscribe could go unnoticed forever.
-    if (bluetooth_event_subscribe(ctx->btDevice, &ctx->btEventSub, ctx->eventGroup) != ERROR_NONE) {
+    if (event_subscribe_queue(bluetooth_event_channel(), ctx->btDevice, ctx->eventGroup, BT_EVENT_QUEUE_CAPACITY, &ctx->btEventSub) != ERROR_NONE) {
         LOG_E(TAG, "Failed to subscribe to BT events");
         device_put(ctx->btDevice);
         ctx->btDevice = nullptr;
@@ -739,9 +744,9 @@ bool airMouseInitBt(Context* ctx) {
 }
 
 void airMouseProcessBtEvents(Context* ctx) {
-    if (ctx->btDevice == nullptr) return;
+    if (ctx->btEventSub == nullptr) return;
     BtEvent event {};
-    while (bluetooth_event_poll(&ctx->btEventSub, &event) == ERROR_NONE) {
+    while (event_poll(ctx->btEventSub, nullptr, &event, sizeof(event), nullptr) == ERROR_NONE) {
         handleBtEvent(ctx, event);
     }
 }

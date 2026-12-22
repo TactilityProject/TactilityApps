@@ -541,6 +541,7 @@ void SfxEngine::audioTaskFunc(void* param) {
             LOG_W(TAG, "Audio stream write error (%s) - reopening", error_to_string(error));
             audio_stream_close(self->audioStreamHandle_);
             self->audioStreamHandle_ = nullptr;
+            device_put(self->audioStreamDevice_);
             self->audioStreamDevice_ = nullptr;
 
             bool reopened = false;
@@ -582,14 +583,7 @@ void SfxEngine::audioTaskFunc(void* param) {
 bool SfxEngine::openStream() {
     // Find audio stream device
     audioStreamDevice_ = nullptr;
-    device_for_each_of_type(&AUDIO_STREAM_TYPE, &audioStreamDevice_, [](Device* device, void* context) {
-        if (!device_is_ready(device)) return true;
-        Device** devicePtr = static_cast<Device**>(context);
-        *devicePtr = device;
-        return false;
-    });
-
-    if (audioStreamDevice_ == nullptr) {
+    if (device_get_first_active_by_type(&AUDIO_STREAM_TYPE, &audioStreamDevice_) != ERROR_NONE) {
         LOG_W(TAG, "No audio stream device found");
         return false;
     }
@@ -604,6 +598,7 @@ bool SfxEngine::openStream() {
     error_t error = audio_stream_open_output(audioStreamDevice_, &config, &audioStreamHandle_);
     if (error != ERROR_NONE) {
         LOG_E(TAG, "Failed to open audio output stream: %s", error_to_string(error));
+        device_put(audioStreamDevice_);
         audioStreamDevice_ = nullptr;
         return false;
     }
@@ -702,7 +697,10 @@ void SfxEngine::stop() {
         audio_stream_close(audioStreamHandle_);
         audioStreamHandle_ = nullptr;
     }
-    audioStreamDevice_ = nullptr;
+    if (audioStreamDevice_ != nullptr) {
+        device_put(audioStreamDevice_);
+        audioStreamDevice_ = nullptr;
+    }
 
     LOG_I(TAG, "SfxEngine stopped");
 }

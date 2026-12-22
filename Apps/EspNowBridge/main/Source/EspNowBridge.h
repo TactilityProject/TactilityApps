@@ -11,6 +11,7 @@
 
 
 #include <tactility/drivers/wifi.h>
+#include <tactility/event.h>
 
 /** RAII guard: pauses WifiService's background auto-connect scan for the guard's lifetime. See
  *  tactility/wifi_auto_scan.h - belt-and-suspenders measure, not sufficient on its own (see the
@@ -34,7 +35,7 @@ struct Context {
     std::string pickedFilePath;
     std::string pendingUpdateFilePath;
     Device* wifiDevice = nullptr;
-    WifiEventSubscription wifiEventSub {};
+    EventSubscription* wifiEventSub = nullptr;
 
     // Resolved once per createWidgets() call via wifi_get_firmware_ops() - null on a WiFi
     // device with no updatable co-processor (e.g. a native, non-hosted chip). All OTA/

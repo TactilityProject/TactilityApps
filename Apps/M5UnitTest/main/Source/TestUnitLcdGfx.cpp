@@ -391,7 +391,7 @@ void testUnitLcdGfxStart(TestUnitLcdGfx* self, lv_obj_t* parent, Context* app) {
     lv_obj_set_width(self->lblLog_, LV_PCT(100));
     lv_label_set_text(self->lblLog_, "");
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) { lv_label_set_text(self->lblPhase_, "grove0_i2c not found"); return; }
 
     bool found = false;

@@ -154,7 +154,7 @@ void testUnitMidiStart(TestUnitMidi* self, lv_obj_t* parent, Context* app) {
     lv_obj_set_style_text_font(lOff, fntS, 0);
     lvgl_grid_navigation_add(noteRow);
 
-    Device* uart = findGroveUartDevice();
+    tt::DeviceRef uart = findGroveUartDevice();
     if (!uart || !device_is_ready(uart) || !self->unit_.begin(uart)) {
         lv_label_set_text(self->lblStatus_, "MIDI UART not available");
         updateLabels(self);
