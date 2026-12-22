@@ -343,7 +343,7 @@ void onUseLocationClicked(lv_event_t* event) {
         return;
     }
     context->locationSubscription = {};
-    const error_t error = location_subscribe(&context->locationSubscription, &context->events, "Weather");
+    const error_t error = location_subscribe_with_precision(&context->locationSubscription, &context->events, "Weather", LOCATION_PRECISION_APPROXIMATE);
     if (error != ERROR_NONE) {
         lv_label_set_text(context->settingsStatus, tr("Could not start location services"));
         lv_obj_set_style_text_color(context->settingsStatus, context->errorColor, 0);

@@ -356,7 +356,7 @@ extern "C" int main(int argc, char* argv[]) {
 
         if (context.locationBit != 0 && (flags & context.locationBit) != 0) {
             Location location {};
-            if (location_get(&location) == ERROR_NONE) {
+            if (location_subscription_get(&context.locationSubscription, &location) == ERROR_NONE) {
                 const bool valid = std::isfinite(location.latitude) && std::isfinite(location.longitude) &&
                     location.latitude >= -90.0 && location.latitude <= 90.0 &&
                     location.longitude >= -180.0 && location.longitude <= 180.0;

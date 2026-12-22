@@ -266,9 +266,8 @@ void MidiController::applyTransport(bool enabled) {
             return;
         }
 
-        // bluetooth_find_first_ready_device() only finds an already-started device, so it can't
-        // be used here: on a cold boot the BT device may not be started yet so this toggle would silently do nothing.
-        // device_get_first_by_type() finds the device regardless of ready state; start it on demand.
+        // On a cold boot the BT device may not be started yet.
+        // device_get_first_by_type() finds the device regardless of ready state, so it's started on demand.
         if (device_get_first_by_type(&BLUETOOTH_TYPE, &btDevice_) != ERROR_NONE) {
             ESP_LOGE(TAG, "No Bluetooth device found");
             failTransportStart();
@@ -908,8 +907,7 @@ void MidiController::detectBleState() {
     // if MIDI already holds it, that's almost certainly this same app from a previous session).
     //
     // Uses the same ref-counted device_get_first_by_type() lookup handleTransportToggle() uses
-    // (rather than bluetooth_find_first_ready_device(), which would also work here since this
-    // check only fires if the radio's already on) so btDevice_ is always ref'd whenever non-null,
+    // so btDevice_ is always ref'd whenever non-null,
     // uniformly - every btDevice_ = nullptr elsewhere in this file can then unconditionally
     // device_put() first without needing to track which code path originally acquired it.
     if (device_get_first_by_type(&BLUETOOTH_TYPE, &btDevice_) == ERROR_NONE) {
