@@ -227,7 +227,7 @@ def screenshot(args, folder: Path, app_id: str, directory: str) -> str | None:
     try:
         for line in process.stdout:
             line = line.replace("\r", "").rstrip("\n")
-            if line.startswith("tt: a newer build"):
+            if line.startswith(("tt: a newer build", "tt: version ")):
                 continue
             if line == CAPTURE_MARKER:
                 problem = capture(args, Path(args.output) / f"{app_id}.png")

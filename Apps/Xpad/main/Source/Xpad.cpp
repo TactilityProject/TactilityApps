@@ -406,6 +406,7 @@ Driver xpad_driver = {
     .probe = nullptr,
     .api = &HID_API,
     .device_type = &HID_DEVICE_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 
@@ -417,6 +418,7 @@ Driver xpad_gamepad_driver = {
     .probe = nullptr,
     .api = &GAMEPAD_API,
     .device_type = &GAMEPAD_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 
