@@ -227,7 +227,7 @@ void runApplication(Device* display, AnyInput* input) {
     struct AppEventSubscription subscription {};
     check(app_event_subscribe(&subscription, &eventGroup) == ERROR_NONE);
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (i2c == nullptr) {
         gfx::Target primary(display);
         if (primary.valid()) {

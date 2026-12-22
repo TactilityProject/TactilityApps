@@ -93,7 +93,7 @@ void testUnitByteButtonStart(TestUnitByteButton* self, lv_obj_t* parent, Context
     lv_obj_set_style_text_font(hint, lvgl_get_text_font(FONT_SIZE_SMALL), 0);
     lv_label_set_text(hint, "Press buttons - LEDs toggle");
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         for (int i = 0; i < TestUnitByteButton::BTN_COUNT; i++) lv_obj_set_style_bg_color(self->indicators_[i], lv_color_hex(TestUnitByteButton::COLOR_ERROR), 0);
         lv_label_set_text(hint, "grove0_i2c not found");

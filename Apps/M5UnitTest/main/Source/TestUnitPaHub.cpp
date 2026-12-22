@@ -47,7 +47,7 @@ void probeSelected(TestUnitPaHub* self, bool logResults) {
     vTaskDelay(pdMS_TO_TICKS(20));
 
     // Probe known unit addresses only (full-range scan can wedge the ESP-IDF i2c_master bus FSM)
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         lv_label_set_text_fmt(self->lblCh_[self->selChannel_], "CH%d: grove0_i2c not found", self->selChannel_);
         self->hub_.deselect();
@@ -192,7 +192,7 @@ void testUnitPaHubStart(TestUnitPaHub* self, lv_obj_t* parent, Context* app) {
         lv_label_set_text_fmt(self->lblCh_[i], "CH%d: -", i);
     }
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c || !self->hub_.begin(i2c)) {
         lv_label_set_text(self->lblStatus_, "PaHub not found");
         return;

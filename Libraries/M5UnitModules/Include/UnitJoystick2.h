@@ -55,7 +55,7 @@ public:
     bool setLed(uint32_t rgb);
 
 private:
-    Device*  dev_  = nullptr;
+    tt::DeviceRef dev_;
     uint8_t  addr_ = DEFAULT_ADDR;
 
     static constexpr uint8_t REG_ADC_12BIT        = 0x00;

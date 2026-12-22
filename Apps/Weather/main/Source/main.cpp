@@ -224,9 +224,8 @@ extern "C" int main(int argc, char* argv[]) {
         // Keep the device for the radio/station checks even if the event
         // subscription fails; the checks still keep us from fetching while off.
         context.wifiDevice = wifiDevice;
-        if (wifi_event_subscribe(wifiDevice, &context.wifiEventSub, &context.events) == ERROR_NONE) {
-            context.wifiSubscribed = true;
-            context.wifiBit = context.wifiEventSub.bit;
+        if (event_subscribe_queue(wifi_event_channel(), wifiDevice, &context.events, WIFI_EVENT_QUEUE_CAPACITY, &context.wifiEventSub) == ERROR_NONE) {
+            context.wifiBit = event_subscription_get_bit(context.wifiEventSub);
         }
     }
     context.wifiReady = wifiProblem(&context) == nullptr;
@@ -334,7 +333,7 @@ extern "C" int main(int argc, char* argv[]) {
 
         if (context.wifiBit != 0 && (flags & context.wifiBit) != 0) {
             WifiEvent wifiEvent {};
-            while (wifi_event_poll(&context.wifiEventSub, &wifiEvent) == ERROR_NONE) {
+            while (event_poll(context.wifiEventSub, nullptr, &wifiEvent, sizeof(wifiEvent), nullptr) == ERROR_NONE) {
                 const char* issue = wifiProblem(&context);
                 const bool ready = issue == nullptr;
                 if (ready && !context.wifiReady) {
@@ -422,9 +421,9 @@ extern "C" int main(int argc, char* argv[]) {
         saveSettings(&context);
         saveSavedLocations(&context);
     }
-    if (context.wifiSubscribed) {
-        wifi_event_unsubscribe(context.wifiDevice, &context.wifiEventSub);
-        context.wifiSubscribed = false;
+    if (context.wifiEventSub != nullptr) {
+        event_unsubscribe(context.wifiEventSub);
+        context.wifiEventSub = nullptr;
     }
     if (context.wifiDevice != nullptr) {
         device_put(context.wifiDevice);

@@ -15,9 +15,6 @@ extern "C" {
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
 
-    // Heap-allocated: the BT event subscription (bluetooth_event_subscribe, see
-    // MidiController::createWidgetsImpl) captures the instance's address, so it can't be a stack
-    // frame that goes away while a subscription might still be active.
     auto mc = std::make_unique<MidiController>();
     mc->appInstanceId = app_instance_id;
 

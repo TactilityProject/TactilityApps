@@ -38,6 +38,13 @@ std::string buildDeviceOptions(const std::vector<Device*>& uartDevices) {
     return output;
 }
 
+void releaseUartDevices(ConnectViewState* state) {
+    for (Device* device : state->uartDevices) {
+        device_put(device);
+    }
+    state->uartDevices.clear();
+}
+
 int32_t getSpeedInput(ConnectViewState* state) {
     auto* speed_text = lv_textarea_get_text(state->speedTextarea);
     return atoi(speed_text);
@@ -113,9 +120,11 @@ void connectViewCreate(lv_obj_t* parent, Context* app) {
     ConnectViewState* state = &app->connectView;
 
     // Enumerate UART controller devices
-    state->uartDevices.clear();
+    releaseUartDevices(state);
     device_for_each_of_type(&UART_CONTROLLER_TYPE, &state->uartDevices, [](Device* d, void* ctx) -> bool {
-        static_cast<std::vector<Device*>*>(ctx)->push_back(d);
+        if (device_get(d) == ERROR_NONE) {
+            static_cast<std::vector<Device*>*>(ctx)->push_back(d);
+        }
         return true;
     });
 
@@ -184,6 +193,7 @@ void connectViewCreate(lv_obj_t* parent, Context* app) {
 
 void connectViewStop(Context* app) {
     ConnectViewState* state = &app->connectView;
+    releaseUartDevices(state);
 
     // busDropdown/speedTextarea only exist while this window is topmost - skip reading them
     // otherwise (final app teardown runs this after window_manager_remove() already deleted

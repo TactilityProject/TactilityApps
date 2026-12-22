@@ -1,7 +1,7 @@
 #pragma once
 
 #include "Downloads.h"
-#include "LocationApi.h"
+#include <location/location.h>
 #include "MapRenderer.h"
 #include "Storage.h"
 #include "TrackerModel.h"

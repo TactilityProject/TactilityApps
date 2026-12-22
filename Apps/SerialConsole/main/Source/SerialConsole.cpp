@@ -2,6 +2,8 @@
 
 #include <AppLocalisation.h>
 
+#include <tactility/check.h>
+#include <tactility/device.h>
 #include <tactility/log.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/window_manager.h>
@@ -41,6 +43,8 @@ void showConsoleView(Context* app, Device* dev) {
         LOG_E(TAG, "showConsoleView: null device");
         return;
     }
+    // The connect view releases its references when it stops
+    check(device_get(dev) == ERROR_NONE);
     stopActiveView(app);
     app->activeView = Context::ActiveView::Console;
     consoleViewCreate(app->wrapperWidget, app, dev);

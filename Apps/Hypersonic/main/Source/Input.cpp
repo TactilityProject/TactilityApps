@@ -4,6 +4,7 @@
 #include <UnitJoystick2.h>
 #endif
 
+#include <tactility/DeviceRef.hpp>
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
 #include <tactility/drivers/gamepad.h>
@@ -56,9 +57,9 @@ void applyDeadZone(float nx, float ny, float deadZone, float& outX, float& outY)
 }
 
 /** Finds the I2C controller exposed by the first Grove port that is in I2C mode. */
-[[maybe_unused]] Device* findGroveI2cDevice() {
+[[maybe_unused]] tt::DeviceRef findGroveI2cDevice() {
     struct Search {
-        Device* result = nullptr;
+        tt::DeviceRef result;
     } search;
 
     device_for_each_of_type(&GROVE_TYPE, &search, [](Device* grove, void* context) -> bool {
@@ -158,7 +159,7 @@ void GameInputReader::initUnitJoystick() {
     bool found = false;
 
     // Prefer the Grove port, which is usually the exposed one.
-    Device* grove = findGroveI2cDevice();
+    tt::DeviceRef grove = findGroveI2cDevice();
     if (grove != nullptr && joystick->begin(grove)) {
         found = true;
     }

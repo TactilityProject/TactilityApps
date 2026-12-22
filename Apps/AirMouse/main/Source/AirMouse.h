@@ -7,6 +7,7 @@
 #include <tactility/drivers/bluetooth.h>
 #include <tactility/drivers/bluetooth_hid_device.h>
 #include <tactility/drivers/imu.h>
+#include <tactility/event.h>
 #include "Motion.h"
 #include <atomic>
 #include <cstdint>
@@ -62,7 +63,7 @@ struct Context {
     // HAL device handles
     struct Device* btDevice = nullptr;
     struct Device* hidDevice = nullptr;
-    struct BtEventSubscription btEventSub {};
+    struct EventSubscription* btEventSub = nullptr;
 
     // State - accessed from both LVGL thread and the app's own task (BT event poll loop)
     std::atomic<bool> isEnabled     {false};

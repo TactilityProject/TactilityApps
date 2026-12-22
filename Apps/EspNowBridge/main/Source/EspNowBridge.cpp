@@ -623,7 +623,7 @@ void espNowBridgeProcessWifiEvents(Context* ctx) {
         return;
     }
     WifiEvent event {};
-    while (wifi_event_poll(&ctx->wifiEventSub, &event) == ERROR_NONE) {
+    while (event_poll(ctx->wifiEventSub, nullptr, &event, sizeof(event), nullptr) == ERROR_NONE) {
         handleWifiEvent(ctx, event);
     }
 }
@@ -662,7 +662,7 @@ void espNowBridgeInit(Context* ctx, TaskEventGroup* eventGroup) {
 
     Device* wifiDevice = nullptr;
     if (device_get_first_by_type(&WIFI_TYPE, &wifiDevice) == ERROR_NONE) {
-        if (wifi_event_subscribe(wifiDevice, &ctx->wifiEventSub, eventGroup) == ERROR_NONE) {
+        if (event_subscribe_queue(wifi_event_channel(), wifiDevice, eventGroup, WIFI_EVENT_QUEUE_CAPACITY, &ctx->wifiEventSub) == ERROR_NONE) {
             ctx->wifiDevice = wifiDevice;
         } else {
             device_put(wifiDevice);
@@ -757,7 +757,8 @@ void espNowBridgeTeardown(Context* ctx) {
     ctx->isShown = false;
     task_event_group_release_bit(ctx->eventGroup, ctx->fileBit);
     if (ctx->wifiDevice != nullptr) {
-        wifi_event_unsubscribe(ctx->wifiDevice, &ctx->wifiEventSub);
+        event_unsubscribe(ctx->wifiEventSub);
+        ctx->wifiEventSub = nullptr;
         device_put(ctx->wifiDevice);
         ctx->wifiDevice = nullptr;
     }

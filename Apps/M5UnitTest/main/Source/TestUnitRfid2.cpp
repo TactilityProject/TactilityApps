@@ -178,7 +178,7 @@ void testUnitRfid2Start(TestUnitRfid2* self, lv_obj_t* parent, Context* app) {
     lv_label_set_text(btnLbl, "Clear");
 
     // ── Device discovery ─────────────────────────────────────────────────────
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         lv_label_set_text(self->lblReader_, "No I2C bus");
         return;

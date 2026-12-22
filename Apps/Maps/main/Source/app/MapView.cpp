@@ -238,7 +238,7 @@ void MapView::loadSavedState(const char* root, const char* dataPath) {
 void MapView::findGpxFolder() {
     // GPX files are dropped into gpx/ at the top of the data volume (the SD card), where users find it
     char volume[PATH_MAX_LENGTH] = "";
-    if (paths_get_data_root_path(volume, sizeof(volume)) == ERROR_NONE) {
+    if (paths_get_root_path(volume, sizeof(volume)) == ERROR_NONE) {
         snprintf(gpxFolder, sizeof(gpxFolder), "%s/gpx", volume);
     } else {
         const char* second = strchr(rootPath + 1, '/');
