@@ -1,0 +1,31 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: tr-TR\n"
+
+msgid "Camera"
+msgstr "Kamera"
+
+msgid "Camera Started..."
+msgstr "Kamera başlatıldı..."
+
+msgid "Capture failed: cannot write file"
+msgstr "Çekim başarısız: dosya yazılamıyor"
+
+msgid "Capture failed: driver unavailable"
+msgstr "Çekim başarısız: sürücü kullanılamıyor"
+
+msgid "Capture failed: encode error"
+msgstr "Çekim başarısız: kodlama hatası"
+
+msgid "Capturing..."
+msgstr "Çekiliyor..."
+
+msgid "Saved: %s"
+msgstr "Kaydedildi: %s"
+
+msgid "Flash unavailable"
+msgstr "Flaş kullanılamıyor"
+
+msgid "No camera found"
+msgstr "Kamera bulunamadı"
