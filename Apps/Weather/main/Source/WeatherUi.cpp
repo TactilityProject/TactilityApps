@@ -192,6 +192,12 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
 
     context->textColor = lv_obj_get_style_text_color(parent, LV_PART_MAIN);
+    if (lvgl_theme_is_mono()) {
+        // Monochrome displays can show the accent colors as white
+        context->primary = context->textColor;
+        context->secondary = context->textColor;
+        context->errorColor = context->textColor;
+    }
     createToolbar(context, parent);
 
     lv_obj_t* content = lv_obj_create(parent);

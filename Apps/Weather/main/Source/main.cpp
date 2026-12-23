@@ -190,7 +190,11 @@ extern "C" int main(int argc, char* argv[]) {
 
     AppL10nScope l10n(APP_ID);
 
-    Context context {};
+    auto* forecasts = tt::newObject<Forecasts>();
+    if (forecasts == nullptr) {
+        return 0;
+    }
+    Context context(*forecasts);
     context.appInstanceId = app_scheduler_current_app_id();
 
     LvglThemeSettings settings {};
@@ -200,7 +204,7 @@ extern "C" int main(int argc, char* argv[]) {
     context.errorColor = settings.color_error;
     context.textColor = lv_color_white();
     context.assetPrefix = "";
-    if (settings.is_mono) {
+    if (lvgl_theme_is_mono()) {
         context.assetPrefix = settings.is_dark ? "mono-white/" : "mono/";
     } else if (!settings.is_dark) {
         context.assetPrefix = "light/";
@@ -439,5 +443,6 @@ extern "C" int main(int argc, char* argv[]) {
     task_event_group_release_bit(&context.events, context.selectLocationBit);
     task_event_group_release_bit(&context.events, context.wakeBit);
     task_event_group_destruct(&context.events);
+    tt::deleteObject(forecasts);
     return 0;
 }
