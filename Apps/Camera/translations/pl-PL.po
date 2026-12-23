@@ -27,5 +27,8 @@ msgstr "Zapisano: %s"
 msgid "Flash unavailable"
 msgstr "Lampa błyskowa niedostępna"
 
+msgid "Camera unavailable"
+msgstr "Aparat niedostępny"
+
 msgid "No camera found"
 msgstr "Nie znaleziono aparatu"

@@ -24,6 +24,8 @@ The `nfc` command does the same from the Terminal or `tt shell`:
 | `nfc erase` | Replaces the content with an empty record |
 | `nfc dump` | Shows the raw data: pages, blocks, or the sectors of a MIFARE Classic tag |
 
+When a tag is lost while it is written, hold the same tag against the reader again. The command stops when it finds another tag.
+
 Commands wait for a tag until Ctrl+C. `nfc -t 10 read` waits for up to 10 seconds. The exit code is 0 on success, 1 on failure, 2 for wrong arguments and 130 after Ctrl+C.
 
 ## Supported tags

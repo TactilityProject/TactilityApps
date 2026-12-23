@@ -27,5 +27,8 @@ msgstr "Opgeslagen: %s"
 msgid "Flash unavailable"
 msgstr "Flitser niet beschikbaar"
 
+msgid "Camera unavailable"
+msgstr "Camera niet beschikbaar"
+
 msgid "No camera found"
 msgstr "Geen camera gevonden"

@@ -4,7 +4,7 @@ Shows the live image of the camera and saves photos as JPEG files.
 
 ## Requirements
 
-A camera device (`CAMERA_TYPE`) that is started before the app opens. Its driver can be part of the firmware or come from a kernel module in an app package. The app uses the first camera that it finds, and shows "No camera found" without one.
+A camera device (`CAMERA_TYPE`) that is started before the app opens. Its driver can be part of the firmware or come from a kernel module in an app package. The app uses the first camera that it finds, and shows "No camera found" without one. When the camera doesn't start or stops working, it shows "Camera unavailable" until the app is opened again.
 
 ## Controls
 

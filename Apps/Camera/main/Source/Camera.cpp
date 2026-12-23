@@ -33,6 +33,8 @@ constexpr uint32_t FRAME_TIMEOUT_MS = 200;
 
 struct Context {
     uint32_t appInstanceId;
+    TaskEventGroup* eventGroup = nullptr;
+    uint32_t windowBit = 0;
 
     CameraHandle camHandle = nullptr;
 
@@ -52,8 +54,10 @@ struct Context {
     bool appliedFlashOn = false;
     std::atomic<bool> stopping {false};
 
-    lv_display_rotation_t displayRotation = LV_DISPLAY_ROTATION_0;
+    std::atomic<lv_display_rotation_t> displayRotation {LV_DISPLAY_ROTATION_0};
 
+    // Widgets, guarded by the LVGL lock and null while the window isn't visible
+    lv_obj_t* captureButton = nullptr;
     lv_obj_t* previewContainer = nullptr;
     lv_obj_t* previewCanvas = nullptr;
     lv_obj_t* toastLabel = nullptr;
@@ -62,11 +66,7 @@ struct Context {
 
 static void anim_opa_cb(void* var, int32_t v) {
     lv_obj_set_style_opa((lv_obj_t*)var, v, 0);
-}
-
-static void toast_fade_out_ready_cb(lv_anim_t* a) {
-    lv_obj_t* toast = (lv_obj_t*)a->var;
-    lv_obj_set_hidden(toast, true);
+    lv_obj_set_hidden((lv_obj_t*)var, v == LV_OPA_TRANSP);
 }
 
 static void toastTimerCb(lv_timer_t *timer) {
@@ -81,17 +81,17 @@ static void toastTimerCb(lv_timer_t *timer) {
             lv_anim_set_values(&a, LV_OPA_90, LV_OPA_TRANSP);
             lv_anim_set_time(&a, 300);
             lv_anim_set_exec_cb(&a, anim_opa_cb);
-            lv_anim_set_completed_cb(&a, toast_fade_out_ready_cb);
             lv_anim_start(&a);
         }
     }
 }
 
 static void showToast(Context* ctx, const char *text) {
-    if (ctx == nullptr || ctx->toastLabel == nullptr) {
+    if (!lvgl_try_lock(pdMS_TO_TICKS(100))) return;
+    if (ctx->toastLabel == nullptr) {
+        lvgl_unlock();
         return;
     }
-    if (!lvgl_try_lock(pdMS_TO_TICKS(100))) return;
 
     lv_anim_delete(ctx->toastLabel, anim_opa_cb);
 
@@ -185,7 +185,6 @@ bool saveJpeg(Context* ctx) {
 }
 
 static void syncRotation(Context* ctx) {
-    if (!ctx->camHandleMutex) return;
     xSemaphoreTake(ctx->camHandleMutex, portMAX_DELAY);
 
     if (!ctx->camHandle) {
@@ -194,7 +193,7 @@ static void syncRotation(Context* ctx) {
     }
 
     CameraRotation rot;
-    switch (ctx->displayRotation) {
+    switch (ctx->displayRotation.load()) {
         case LV_DISPLAY_ROTATION_90:  rot = CAMERA_ROTATION_90;  break;
         case LV_DISPLAY_ROTATION_180: rot = CAMERA_ROTATION_180; break;
         case LV_DISPLAY_ROTATION_270: rot = CAMERA_ROTATION_270; break;
@@ -213,7 +212,7 @@ void onDisplayRotation(lv_event_t* e) {
     if (!ctx) return;
     // Called on LVGL task - safe to read display rotation here
     lv_display_t* disp = static_cast<lv_display_t*>(lv_event_get_target(e));
-    if (disp) ctx->displayRotation = lv_display_get_rotation(disp);
+    if (disp) ctx->displayRotation.store(lv_display_get_rotation(disp));
     syncRotation(ctx);
 }
 
@@ -242,12 +241,28 @@ static void applyFlash(Context* ctx, CameraHandle handle) {
     }
 }
 
+/** Replaces the preview, so LVGL stops using its buffer */
+static void showCameraFailed(Context* ctx) {
+    lvgl_lock();
+    if (ctx->previewCanvas != nullptr) {
+        lv_obj_delete(ctx->previewCanvas);
+        ctx->previewCanvas = nullptr;
+        auto* label = lv_label_create(ctx->previewContainer);
+        lv_label_set_text(label, tr("Camera unavailable"));
+        lv_obj_set_style_text_color(label, lv_color_white(), 0);
+        lv_obj_center(label);
+        lv_obj_set_state(ctx->captureButton, LV_STATE_DISABLED, true);
+    }
+    lvgl_unlock();
+}
+
 int32_t cameraThreadMain(void* arg) {
     auto* ctx = static_cast<Context*>(arg);
 
     Device* camDev = nullptr;
     if (device_get_first_active_by_type(&CAMERA_TYPE, &camDev) != ERROR_NONE) {
         LOG_E("Camera", "Camera device not found");
+        showCameraFailed(ctx);
         return 0;
     }
 
@@ -255,6 +270,7 @@ int32_t cameraThreadMain(void* arg) {
     if (camera_open(camDev, &handle) != ERROR_NONE) {
         LOG_E("Camera", "camera_open failed");
         device_put(camDev);
+        showCameraFailed(ctx);
         return 0;
     }
     device_put(camDev);
@@ -280,6 +296,7 @@ int32_t cameraThreadMain(void* arg) {
                 memory_free(ctx->displayBuf[j]);
                 ctx->displayBuf[j] = nullptr;
             }
+            showCameraFailed(ctx);
             return 0;
         }
     }
@@ -304,6 +321,7 @@ int32_t cameraThreadMain(void* arg) {
         if (err == ERROR_TIMEOUT) continue;
         if (err != ERROR_NONE) {
             LOG_E("Camera", "get_frame error: %d", (int)err);
+            showCameraFailed(ctx);
             break;
         }
 
@@ -344,15 +362,13 @@ int32_t cameraThreadMain(void* arg) {
 }
 
 void startCamera(Context* ctx) {
-    ctx->camHandleMutex = xSemaphoreCreateMutex();
-    check(ctx->camHandleMutex != nullptr);
-
     // The thread writes files, so its stack stays in internal RAM
     ctx->camThread = thread_alloc_full("cam", 8 * 1024, cameraThreadMain, ctx, 0);
     check(ctx->camThread != nullptr);
     thread_set_priority(ctx->camThread, THREAD_PRIORITY_HIGH);
     if (thread_start(ctx->camThread) != ERROR_NONE) {
         LOG_E("Camera", "Failed to start the camera thread");
+        showCameraFailed(ctx);
     }
 }
 
@@ -362,9 +378,20 @@ void stopCamera(Context* ctx) {
     thread_join(ctx->camThread, portMAX_DELAY, pdMS_TO_TICKS(20));
     thread_free(ctx->camThread);
     ctx->camThread = nullptr;
+}
 
-    vSemaphoreDelete(ctx->camHandleMutex);
-    ctx->camHandleMutex = nullptr;
+/** Runs the camera while the window is visible. Runs on the app task, because stopping waits for files that are written. */
+void updateCamera(Context* ctx) {
+    if (ctx->stopping.load()) stopCamera(ctx);
+
+    lvgl_lock();
+    const bool visible = ctx->previewContainer != nullptr;
+    // The window can be hidden and shown again before the camera stopped
+    const bool stopped = ctx->camThread == nullptr;
+    if (stopped) ctx->stopping.store(!visible);
+    lvgl_unlock();
+
+    if (visible && stopped) startCamera(ctx);
 }
 
 void onBackPressed(lv_event_t* event) {
@@ -374,8 +401,6 @@ void onBackPressed(lv_event_t* event) {
 
 void createWidgets(lv_obj_t* parent, void* userData) {
     auto* ctx = static_cast<Context*>(userData);
-    ctx->stopping.store(false);
-
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
@@ -394,7 +419,7 @@ void createWidgets(lv_obj_t* parent, void* userData) {
         return;
     }
 
-    lvgl_toolbar_add_text_button_action(toolbar, LV_SYMBOL_EYE_OPEN, onCaptureBtn, ctx);
+    ctx->captureButton = lvgl_toolbar_add_text_button_action(toolbar, LV_SYMBOL_EYE_OPEN, onCaptureBtn, ctx);
     if (ctx->hasFlash) {
         auto* flashSwitch = lvgl_toolbar_add_switch_action(toolbar);
         lv_obj_set_state(flashSwitch, LV_STATE_CHECKED, ctx->flashOn.load());
@@ -441,11 +466,11 @@ void createWidgets(lv_obj_t* parent, void* userData) {
 
     lv_display_t* disp = lv_display_get_default();
     if (disp) {
-        ctx->displayRotation = lv_display_get_rotation(disp);
+        ctx->displayRotation.store(lv_display_get_rotation(disp));
         lv_display_add_event_cb(disp, onDisplayRotation, LV_EVENT_RESOLUTION_CHANGED, ctx);
     }
 
-    startCamera(ctx);
+    task_event_group_signal(ctx->eventGroup, ctx->windowBit);
 }
 
 void destroyWidgets(void* userData) {
@@ -464,19 +489,19 @@ void destroyWidgets(void* userData) {
     }
 
     ctx->stopping.store(true);
+    ctx->captureNext.store(false);
 
     if (ctx->previewCanvas != nullptr) {
         lv_obj_delete(ctx->previewCanvas);
     }
     ctx->previewCanvas = nullptr;
-
-    stopCamera(ctx);
-
     ctx->previewContainer = nullptr;
+    ctx->captureButton = nullptr;
     if (ctx->toastLabel != nullptr) {
         lv_obj_delete(ctx->toastLabel);
         ctx->toastLabel = nullptr;
     }
+    task_event_group_signal(ctx->eventGroup, ctx->windowBit);
 }
 
 } // namespace
@@ -486,6 +511,8 @@ extern "C" int main(int argc, char* argv[]) {
     uint32_t appInstanceId = app_scheduler_current_app_id();
     Context ctx {};
     ctx.appInstanceId = appInstanceId;
+    ctx.camHandleMutex = xSemaphoreCreateMutex();
+    check(ctx.camHandleMutex != nullptr);
 
     Device* cameraDevice = nullptr;
     if (device_get_first_active_by_type(&CAMERA_TYPE, &cameraDevice) == ERROR_NONE) {
@@ -496,6 +523,8 @@ extern "C" int main(int argc, char* argv[]) {
 
     TaskEventGroup event_group {};
     task_event_group_construct(&event_group);
+    ctx.eventGroup = &event_group;
+    check(task_event_group_claim_bit(&event_group, &ctx.windowBit) == ERROR_NONE);
 
     AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
@@ -504,7 +533,9 @@ extern "C" int main(int argc, char* argv[]) {
 
     bool shouldClose = false;
     while (!shouldClose) {
-        task_event_group_wait_any(&event_group, nullptr, portMAX_DELAY);
+        uint32_t flags = 0;
+        task_event_group_wait_any(&event_group, &flags, portMAX_DELAY);
+        if ((flags & ctx.windowBit) != 0) updateCamera(&ctx);
 
         AppEvent event {};
         while (app_event_poll(&sub, &event) == ERROR_NONE) {
@@ -520,7 +551,10 @@ extern "C" int main(int argc, char* argv[]) {
     }
 
     window_manager_remove(window);
+    stopCamera(&ctx);
+    vSemaphoreDelete(ctx.camHandleMutex);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
+    task_event_group_release_bit(&event_group, ctx.windowBit);
     task_event_group_destruct(&event_group);
 
     return 0;

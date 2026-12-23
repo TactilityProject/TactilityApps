@@ -36,6 +36,9 @@ struct Session {
     /** The message to write */
     uint8_t message[NFC_TAG_NDEF_MAX_LENGTH] {};
     size_t messageLength = 0;
+    /** Whether writing to writtenTag has started */
+    bool writeStarted = false;
+    NfcTag writtenTag {};
     /** The message that was read */
     uint8_t received[NFC_TAG_NDEF_MAX_LENGTH] {};
     size_t receivedLength = 0;
@@ -168,8 +171,13 @@ static error_t readTag(Session& session) {
     return error == ERROR_NOT_FOUND ? ERROR_NONE : ERROR_INVALID_ARGUMENT;
 }
 
-/** Writes the message and reads it back */
+/** Writes the message and reads it back. Only tries again with the same tag. */
 static error_t writeTag(Session& session) {
+    const bool isSameTag = session.tag.uid_length == session.writtenTag.uid_length &&
+        memcmp(session.tag.uid, session.writtenTag.uid, session.tag.uid_length) == 0;
+    if (session.writeStarted && !isSameTag) return ERROR_RESOURCE;
+    session.writeStarted = true;
+    session.writtenTag = session.tag;
     error_t error = nfc_tag_write_ndef(session.reader, &session.tag, session.message, session.messageLength);
     if (error == ERROR_NONE) {
         error = nfc_tag_read_ndef(session.reader, &session.tag, session.received, sizeof(session.received), &session.receivedLength);
@@ -237,8 +245,9 @@ static error_t dumpIso15693(Session& session) {
         size_t length = 0;
         const error_t error = nfc_transceive(session.reader, request, sizeof(request), data, sizeof(data), &length, READ_TIMEOUT_MS);
         // Tags report an error for a block that they don't have, or don't answer
-        const bool isEnd = block > 0 && (error == ERROR_TIMEOUT || (error == ERROR_NONE && length > 0 && (data[0] & responseError) != 0));
-        if (isEnd) return ERROR_NONE;
+        const bool isRefused = error == ERROR_NONE && length > 0 && (data[0] & responseError) != 0;
+        if (block > 0 && (isRefused || error == ERROR_TIMEOUT)) return ERROR_NONE;
+        if (isRefused) return ERROR_NOT_ALLOWED;
         if (error != ERROR_NONE) return error;
         if (length < 2) return ERROR_IO;
         printf("%3u: ", block);
@@ -263,9 +272,10 @@ static error_t dumpTag(Session& session) {
 static const char* getErrorText(error_t error) {
     switch (error) {
         case ERROR_NOT_SUPPORTED: return "this type of tag isn't supported";
-        case ERROR_NOT_ALLOWED: return "this tag is read-only";
+        case ERROR_NOT_ALLOWED: return "this tag is read-only or protected";
         case ERROR_BUFFER_OVERFLOW: return "the content doesn't fit";
         case ERROR_INVALID_ARGUMENT: return "the content of this tag is damaged";
+        case ERROR_RESOURCE: return "this is another tag, and writing to the first one didn't finish";
         default: return error_to_string(error);
     }
 }
@@ -297,6 +307,9 @@ static int runWithTag(Session& session, TagAction action, uint32_t timeoutMs) {
         if (!fieldEnabled) error = nfc_set_field_enabled(session.reader, true);
         fieldEnabled = error == ERROR_NONE;
         if (fieldEnabled) error = nfc_detect(session.reader, TECHNOLOGIES, &session.tag);
+        // The handler of Ctrl+C only runs during a libc call
+        usleep(0);
+        if (interrupted != 0) break;
 
         if (error == ERROR_NONE) {
             failures = 0;
@@ -415,7 +428,11 @@ static int run(Session& session, int count, char* arguments[]) {
         signal(SIGINT, onInterrupt);
         signal(SIGTERM, onInterrupt);
         result = runWithTag(session, action, timeoutMs);
-        nfc_set_field_enabled(session.reader, false);
+        const error_t error = nfc_set_field_enabled(session.reader, false);
+        if (error != ERROR_NONE) {
+            printf("error: the reader can't be turned off: %s\n", error_to_string(error));
+            if (result == EXIT_OK) result = EXIT_FAILED;
+        }
     }
     device_put(session.reader);
     return result;

@@ -27,5 +27,8 @@ msgstr "保存しました: %s"
 msgid "Flash unavailable"
 msgstr "フラッシュを使用できません"
 
+msgid "Camera unavailable"
+msgstr "カメラを使用できません"
+
 msgid "No camera found"
 msgstr "カメラが見つかりません"

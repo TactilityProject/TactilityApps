@@ -27,5 +27,8 @@ msgstr "Salvo: %s"
 msgid "Flash unavailable"
 msgstr "Flash indisponível"
 
+msgid "Camera unavailable"
+msgstr "Câmera indisponível"
+
 msgid "No camera found"
 msgstr "Nenhuma câmera encontrada"

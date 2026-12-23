@@ -29,7 +29,8 @@ static bool hasRandomUid(const NfcTag& tag) {
 
 static bool isSameTag(const NfcTag& a, const NfcTag& b) {
     if (a.technology != b.technology || a.uid_length != b.uid_length) return false;
-    return memcmp(a.uid, b.uid, a.uid_length) == 0 || (hasRandomUid(a) && hasRandomUid(b));
+    if (memcmp(a.uid, b.uid, a.uid_length) == 0) return true;
+    return hasRandomUid(a) && hasRandomUid(b) && a.sak == b.sak && memcmp(a.atqa, b.atqa, sizeof(a.atqa)) == 0;
 }
 
 static bool isTagGone(error_t error) {
@@ -40,7 +41,8 @@ static void setFieldEnabled(Context* ctx, bool enabled) {
     if (enabled == ctx->fieldEnabled) return;
     const error_t error = nfc_set_field_enabled(ctx->reader, enabled);
     if (error != ERROR_NONE) LOG_E(TAG, "Switching the reader failed: %s", error_to_string(error));
-    ctx->fieldEnabled = enabled && error == ERROR_NONE;
+    // Turning it on or off is tried again after an error
+    ctx->fieldEnabled = enabled == (error == ERROR_NONE);
 }
 
 /** Finds a reader, also one that is connected later on. @return false when there is none */
@@ -140,6 +142,11 @@ static WriteResult toWriteResult(error_t error) {
 static void writeTag(Context* ctx, const NfcTag& tag) {
     TagDetails& scanned = ctx->scanned;
     lvgl_lock();
+    // The user can change the tab or cancel while the reader looks for a tag
+    if (!ctx->armed || ctx->request == Request::Cancel) {
+        lvgl_unlock();
+        return;
+    }
     const size_t length = ctx->messageLength;
     memcpy(scanned.message, ctx->message, length);
     lvgl_unlock();
@@ -155,6 +162,11 @@ static void writeTag(Context* ctx, const NfcTag& tag) {
     LOG_I(TAG, "Write: %s", error_to_string(error));
 
     lvgl_lock();
+    // The result isn't shown after the user changed the tab
+    if (!ctx->armed) {
+        lvgl_unlock();
+        return;
+    }
     ctx->writeResult = toWriteResult(error);
     if (error == ERROR_NONE) {
         ctx->armed = false;

@@ -27,5 +27,8 @@ msgstr "Kaydedildi: %s"
 msgid "Flash unavailable"
 msgstr "Flaş kullanılamıyor"
 
+msgid "Camera unavailable"
+msgstr "Kamera kullanılamıyor"
+
 msgid "No camera found"
 msgstr "Kamera bulunamadı"

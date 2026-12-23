@@ -27,5 +27,8 @@ msgstr "Gespeichert: %s"
 msgid "Flash unavailable"
 msgstr "Blitz nicht verfügbar"
 
+msgid "Camera unavailable"
+msgstr "Kamera nicht verfügbar"
+
 msgid "No camera found"
 msgstr "Keine Kamera gefunden"

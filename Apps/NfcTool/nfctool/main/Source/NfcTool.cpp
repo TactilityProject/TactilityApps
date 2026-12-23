@@ -367,7 +367,7 @@ void nfcToolRunRequest(Context* ctx) {
     ctx->request = Request::None;
     if (request == Request::AskContent && kind == WriteKind::Erase) {
         arm(ctx, ndef_create_empty(ctx->message, sizeof(ctx->message), &ctx->messageLength));
-    } else if (request == Request::Cancel) {
+    } else if (request == Request::Cancel && ctx->armed) {
         ctx->armed = false;
         ctx->writeResult = WriteResult::None;
         nfcToolRender(ctx, true);
@@ -414,6 +414,7 @@ static void onTabChanged(lv_event_t* event) {
     auto* ctx = contextOf(event);
     ctx->tab = lvgl_tabs_get_selected(ctx->tabs);
     ctx->hasDetails = false;
+    ctx->request = Request::None;
     ctx->armed = false;
     ctx->writeResult = WriteResult::None;
     nfcToolRender(ctx, false);

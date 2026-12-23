@@ -27,5 +27,8 @@ msgstr "已儲存：%s"
 msgid "Flash unavailable"
 msgstr "閃光燈無法使用"
 
+msgid "Camera unavailable"
+msgstr "相機無法使用"
+
 msgid "No camera found"
 msgstr "找不到相機"
