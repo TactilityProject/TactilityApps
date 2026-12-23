@@ -1,0 +1,34 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ja-JP\n"
+
+msgid "Camera"
+msgstr "カメラ"
+
+msgid "Camera Started..."
+msgstr "カメラを起動しました..."
+
+msgid "Capture failed: cannot write file"
+msgstr "撮影に失敗しました: ファイルを書き込めません"
+
+msgid "Capture failed: driver unavailable"
+msgstr "撮影に失敗しました: ドライバーを利用できません"
+
+msgid "Capture failed: encode error"
+msgstr "撮影に失敗しました: エンコードエラー"
+
+msgid "Capturing..."
+msgstr "撮影中..."
+
+msgid "Saved: %s"
+msgstr "保存しました: %s"
+
+msgid "Flash unavailable"
+msgstr "フラッシュを使用できません"
+
+msgid "Camera unavailable"
+msgstr "カメラを使用できません"
+
+msgid "No camera found"
+msgstr "カメラが見つかりません"

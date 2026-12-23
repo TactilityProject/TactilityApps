@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u bytes"
+msgstr "%u 字节"
+
+msgid "Address to open"
+msgstr "要打开的地址"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Capacity: %u bytes"
+msgstr "容量：%u 字节"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Erase tag"
+msgstr "擦除标签"
+
+msgid "Hold a tag against the reader"
+msgstr "将标签靠近读卡器"
+
+msgid "Hold the tag to erase against the reader"
+msgstr "将要擦除的标签靠近读卡器"
+
+msgid "Hold the tag to write against the reader"
+msgstr "将要写入的标签靠近读卡器"
+
+msgid "Link"
+msgstr "链接"
+
+msgid "Network name"
+msgstr "网络名称"
+
+msgid "No NFC reader found"
+msgstr "未找到 NFC 读卡器"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Password, or nothing for an open network"
+msgstr "密码，开放网络请留空"
+
+msgid "Password: %s"
+msgstr "密码：%s"
+
+msgid "Protected"
+msgstr "受保护"
+
+msgid "Read"
+msgstr "读取"
+
+msgid "Read-only"
+msgstr "只读"
+
+msgid "Sector %u"
+msgstr "扇区 %u"
+
+msgid "Sector %u, key %s %s"
+msgstr "扇区 %u，密钥 %s %s"
+
+msgid "Text"
+msgstr "文本"
+
+msgid "Text to write"
+msgstr "要写入的文本"
+
+msgid "The NFC reader doesn't respond"
+msgstr "NFC 读卡器无响应"
+
+msgid "The content doesn't fit on this tag"
+msgstr "内容超出此标签的容量"
+
+msgid "The content of this tag can't be read"
+msgstr "无法读取此标签的内容"
+
+msgid "The content of this tag is damaged"
+msgstr "此标签的内容已损坏"
+
+msgid "The network name is too long"
+msgstr "网络名称过长"
+
+msgid "The password must have 8 to 63 characters"
+msgstr "密码必须为 8 到 63 个字符"
+
+msgid "The tag was written"
+msgstr "标签已写入"
+
+msgid "This content can't be shown"
+msgstr "无法显示此内容"
+
+msgid "This sector is protected with its own keys"
+msgstr "此扇区受专用密钥保护"
+
+msgid "This tag is read-only"
+msgstr "此标签为只读"
+
+msgid "This type of tag can't be written"
+msgstr "无法写入此类型的标签"
+
+msgid "Wi-Fi network"
+msgstr "Wi-Fi 网络"
+
+msgid "Write"
+msgstr "写入"
+
+msgid "Writing failed. Hold the tag still."
+msgstr "写入失败。请保持标签不动。"

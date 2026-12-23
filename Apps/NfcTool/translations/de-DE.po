@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u bytes"
+msgstr "%u Byte"
+
+msgid "Address to open"
+msgstr "Adresse, die geöffnet wird"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Capacity: %u bytes"
+msgstr "Kapazität: %u Byte"
+
+msgid "Empty"
+msgstr "Leer"
+
+msgid "Erase tag"
+msgstr "Tag löschen"
+
+msgid "Hold a tag against the reader"
+msgstr "Tag an das Lesegerät halten"
+
+msgid "Hold the tag to erase against the reader"
+msgstr "Zu löschendes Tag an das Lesegerät halten"
+
+msgid "Hold the tag to write against the reader"
+msgstr "Zu beschreibendes Tag an das Lesegerät halten"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Network name"
+msgstr "Netzwerkname"
+
+msgid "No NFC reader found"
+msgstr "Kein NFC-Lesegerät gefunden"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Password, or nothing for an open network"
+msgstr "Passwort, oder leer für ein offenes Netzwerk"
+
+msgid "Password: %s"
+msgstr "Passwort: %s"
+
+msgid "Protected"
+msgstr "Geschützt"
+
+msgid "Read"
+msgstr "Lesen"
+
+msgid "Read-only"
+msgstr "Schreibgeschützt"
+
+msgid "Sector %u"
+msgstr "Sektor %u"
+
+msgid "Sector %u, key %s %s"
+msgstr "Sektor %u, Schlüssel %s %s"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Text to write"
+msgstr "Text zum Schreiben"
+
+msgid "The NFC reader doesn't respond"
+msgstr "Das NFC-Lesegerät antwortet nicht"
+
+msgid "The content doesn't fit on this tag"
+msgstr "Der Inhalt passt nicht auf dieses Tag"
+
+msgid "The content of this tag can't be read"
+msgstr "Der Inhalt dieses Tags kann nicht gelesen werden"
+
+msgid "The content of this tag is damaged"
+msgstr "Der Inhalt dieses Tags ist beschädigt"
+
+msgid "The network name is too long"
+msgstr "Der Netzwerkname ist zu lang"
+
+msgid "The password must have 8 to 63 characters"
+msgstr "Das Passwort muss 8 bis 63 Zeichen haben"
+
+msgid "The tag was written"
+msgstr "Das Tag wurde beschrieben"
+
+msgid "This content can't be shown"
+msgstr "Dieser Inhalt kann nicht angezeigt werden"
+
+msgid "This sector is protected with its own keys"
+msgstr "Dieser Sektor ist mit eigenen Schlüsseln geschützt"
+
+msgid "This tag is read-only"
+msgstr "Dieses Tag ist schreibgeschützt"
+
+msgid "This type of tag can't be written"
+msgstr "Diese Art von Tag kann nicht beschrieben werden"
+
+msgid "Wi-Fi network"
+msgstr "WLAN-Netzwerk"
+
+msgid "Write"
+msgstr "Schreiben"
+
+msgid "Writing failed. Hold the tag still."
+msgstr "Schreiben fehlgeschlagen. Tag ruhig halten."

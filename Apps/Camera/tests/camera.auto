@@ -1,0 +1,10 @@
+# Camera: opens and closes, with or without a camera
+timeout 5000
+start tactility.camera
+wait app tactility.camera
+sleep 1000
+check app tactility.camera
+check exists label[text="Camera"]
+stop tactility.camera
+wait stopped tactility.camera
+check stopped tactility.camera
