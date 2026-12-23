@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u bytes"
+msgstr "%u 位元組"
+
+msgid "Address to open"
+msgstr "要開啟的網址"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Capacity: %u bytes"
+msgstr "容量：%u 位元組"
+
+msgid "Empty"
+msgstr "空白"
+
+msgid "Erase tag"
+msgstr "清除標籤"
+
+msgid "Hold a tag against the reader"
+msgstr "將標籤靠近讀卡機"
+
+msgid "Hold the tag to erase against the reader"
+msgstr "將要清除的標籤靠近讀卡機"
+
+msgid "Hold the tag to write against the reader"
+msgstr "將要寫入的標籤靠近讀卡機"
+
+msgid "Link"
+msgstr "連結"
+
+msgid "Network name"
+msgstr "網路名稱"
+
+msgid "No NFC reader found"
+msgstr "找不到 NFC 讀卡機"
+
+msgid "OK"
+msgstr "確定"
+
+msgid "Password, or nothing for an open network"
+msgstr "密碼，開放網路請留空"
+
+msgid "Password: %s"
+msgstr "密碼：%s"
+
+msgid "Protected"
+msgstr "受保護"
+
+msgid "Read"
+msgstr "讀取"
+
+msgid "Read-only"
+msgstr "唯讀"
+
+msgid "Sector %u"
+msgstr "磁區 %u"
+
+msgid "Sector %u, key %s %s"
+msgstr "磁區 %u，金鑰 %s %s"
+
+msgid "Text"
+msgstr "文字"
+
+msgid "Text to write"
+msgstr "要寫入的文字"
+
+msgid "The NFC reader doesn't respond"
+msgstr "NFC 讀卡機沒有回應"
+
+msgid "The content doesn't fit on this tag"
+msgstr "內容超出此標籤的容量"
+
+msgid "The content of this tag can't be read"
+msgstr "無法讀取此標籤的內容"
+
+msgid "The content of this tag is damaged"
+msgstr "此標籤的內容已損毀"
+
+msgid "The network name is too long"
+msgstr "網路名稱過長"
+
+msgid "The password must have 8 to 63 characters"
+msgstr "密碼必須為 8 到 63 個字元"
+
+msgid "The tag was written"
+msgstr "標籤已寫入"
+
+msgid "This content can't be shown"
+msgstr "無法顯示此內容"
+
+msgid "This sector is protected with its own keys"
+msgstr "此磁區受專用金鑰保護"
+
+msgid "This tag is read-only"
+msgstr "此標籤為唯讀"
+
+msgid "This type of tag can't be written"
+msgstr "無法寫入此類型的標籤"
+
+msgid "Wi-Fi network"
+msgstr "Wi-Fi 網路"
+
+msgid "Write"
+msgstr "寫入"
+
+msgid "Writing failed. Hold the tag still."
+msgstr "寫入失敗。請保持標籤不動。"

@@ -1,0 +1,18 @@
+# NFC Tool: shows the header and switches between the tabs
+timeout 5000
+start tactility.nfctool
+wait app tactility.nfctool
+wait settle
+check app tactility.nfctool
+check exists tabs_tab[text="Read"]
+check exists tabs_tab[text="Write"]
+check checked tabs_tab[text="Read"]
+# The simulator has no NFC reader
+check exists label[text="No NFC reader found"]
+click tabs_tab[text="Write"]
+check checked tabs_tab[text="Write"]
+check exists label[text="No NFC reader found"]
+check missing label[text="Erase tag"]
+stop tactility.nfctool
+wait stopped tactility.nfctool
+check stopped tactility.nfctool

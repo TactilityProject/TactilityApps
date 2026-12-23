@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u bytes"
+msgstr "%u bytes"
+
+msgid "Address to open"
+msgstr "Dirección que se abrirá"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Capacity: %u bytes"
+msgstr "Capacidad: %u bytes"
+
+msgid "Empty"
+msgstr "Vacía"
+
+msgid "Erase tag"
+msgstr "Borrar etiqueta"
+
+msgid "Hold a tag against the reader"
+msgstr "Acerca una etiqueta al lector"
+
+msgid "Hold the tag to erase against the reader"
+msgstr "Acerca al lector la etiqueta que quieres borrar"
+
+msgid "Hold the tag to write against the reader"
+msgstr "Acerca al lector la etiqueta que quieres escribir"
+
+msgid "Link"
+msgstr "Enlace"
+
+msgid "Network name"
+msgstr "Nombre de la red"
+
+msgid "No NFC reader found"
+msgstr "No se encontró ningún lector NFC"
+
+msgid "OK"
+msgstr "Aceptar"
+
+msgid "Password, or nothing for an open network"
+msgstr "Contraseña, o nada si la red es abierta"
+
+msgid "Password: %s"
+msgstr "Contraseña: %s"
+
+msgid "Protected"
+msgstr "Protegido"
+
+msgid "Read"
+msgstr "Leer"
+
+msgid "Read-only"
+msgstr "Solo lectura"
+
+msgid "Sector %u"
+msgstr "Sector %u"
+
+msgid "Sector %u, key %s %s"
+msgstr "Sector %u, clave %s %s"
+
+msgid "Text"
+msgstr "Texto"
+
+msgid "Text to write"
+msgstr "Texto que se escribirá"
+
+msgid "The NFC reader doesn't respond"
+msgstr "El lector NFC no responde"
+
+msgid "The content doesn't fit on this tag"
+msgstr "El contenido no cabe en esta etiqueta"
+
+msgid "The content of this tag can't be read"
+msgstr "No se puede leer el contenido de esta etiqueta"
+
+msgid "The content of this tag is damaged"
+msgstr "El contenido de esta etiqueta está dañado"
+
+msgid "The network name is too long"
+msgstr "El nombre de la red es demasiado largo"
+
+msgid "The password must have 8 to 63 characters"
+msgstr "La contraseña debe tener entre 8 y 63 caracteres"
+
+msgid "The tag was written"
+msgstr "La etiqueta se ha escrito"
+
+msgid "This content can't be shown"
+msgstr "No se puede mostrar este contenido"
+
+msgid "This sector is protected with its own keys"
+msgstr "Este sector está protegido con sus propias claves"
+
+msgid "This tag is read-only"
+msgstr "Esta etiqueta es de solo lectura"
+
+msgid "This type of tag can't be written"
+msgstr "No se puede escribir en este tipo de etiqueta"
+
+msgid "Wi-Fi network"
+msgstr "Red Wi-Fi"
+
+msgid "Write"
+msgstr "Escribir"
+
+msgid "Writing failed. Hold the tag still."
+msgstr "Error al escribir. No muevas la etiqueta."
