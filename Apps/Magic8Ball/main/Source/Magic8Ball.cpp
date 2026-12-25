@@ -2,7 +2,7 @@
 
 #include <AppLocalisation.h>
 #include <lvgl/fonts.h>
-#include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/device.h>
 #include <tactility/drivers/keyboard.h>
 #include <stdlib.h>
@@ -125,7 +125,7 @@ void magic8BallCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
     /* Toolbar */
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Magic 8-Ball"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Magic 8-Ball"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     /* Main container */

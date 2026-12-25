@@ -191,7 +191,7 @@ void snakeCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
     // Create toolbar
-    ctx->toolbar = lvgl_toolbar_create(parent, tr("Snake"));
+    ctx->toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Snake"));
     lv_obj_align(ctx->toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     // Create main wrapper

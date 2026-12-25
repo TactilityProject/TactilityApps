@@ -873,7 +873,7 @@ void audiorecorderCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
     lv_obj_set_style_pad_gap(parent, 0, LV_STATE_DEFAULT);
 
-    ctx->toolbar = lvgl_toolbar_create(parent, tr("Recorder"));
+    ctx->toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Recorder"));
     ctx->refresh_btn = lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_REFRESH, refreshBtnCb, ctx);
 
     // A transparent page: the theme's surface shows through and its container padding

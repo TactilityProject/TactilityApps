@@ -16,7 +16,6 @@
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/card.h>
 #include <lvgl/widgets/chip.h>
-#include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/check.h>
@@ -552,11 +551,6 @@ bool validateConfig(Context& ctx) {
 
 // region UI events
 
-void onClose(lv_event_t* event) {
-    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
-    app_event_emit_close(ctx->appInstanceId);
-}
-
 void onOrientationPressed(lv_event_t* event) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     auto* chip = static_cast<lv_obj_t*>(lv_event_get_current_target_obj(event));
@@ -840,8 +834,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scrollable(root, false);
 
-    auto* toolbar = lvgl_toolbar_create(root, "ILI9341 Panel");
-    lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onClose, &ctx);
+    window_manager_toolbar_create(root, ctx.appInstanceId, "ILI9341 Panel");
 
     auto* content = lv_obj_create(root);
     lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);

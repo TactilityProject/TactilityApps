@@ -212,7 +212,7 @@ void tamaTacCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_style_pad_all(parent, 0, 0);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    ctx->toolbar = lvgl_toolbar_create(parent, "TamaTac");
+    ctx->toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "TamaTac");
 
     ctx->menuButton = lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_LIST, onMenuClicked, ctx);
     lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_TRASH, onCleanClicked, ctx);

@@ -8,6 +8,7 @@
 #include <tactility/drivers/bluetooth.h>
 #include <tactility/drivers/usb_midi_device.h>
 #include <tactility/event.h>
+#include <tactility/freertos/queue.h>
 #include <atomic>
 #include <cstdint>
 #include <memory>
@@ -101,10 +102,13 @@ public:
     // window_manager_create()'s WindowCreateWidgetsFn - userData is the MidiController* for this instance.
     static void createWidgets(lv_obj_t* parent, void* userData);
 
+    // window_manager_create_ext()'s WindowDestroyWidgetsFn. Also runs when another window covers this one.
+    static void destroyWidgets(void* userData);
+
     // Call once, after the window has been torn down.
     void teardown();
 
-    // Send a 3-byte MIDI message via BLE MIDI (no-op if not connected)
+    // Queues a 3-byte MIDI message for the running transport. Doesn't block, safe on any task.
     void sendMidi(uint8_t cmd, uint8_t d1, uint8_t d2);
 
     // Send Note Off for all 128 notes on channel 1
@@ -118,7 +122,7 @@ public:
 
     // Called by main() on the app's own task. BLE and USB MIDI start and stop there, as they do
     // flash and NVS work, which the LVGL task can't do: its stack is in external RAM.
-    // attachEventGroup() claims the bit that the LVGL task signals transport requests with.
+    // attachEventGroup() claims the bits for transport requests and queued MIDI messages.
     void attachEventGroup(struct TaskEventGroup* group);
     // Checks whether the device has an audio output for the local sound transport
     void detectLocalSound();
@@ -128,7 +132,7 @@ public:
     // Picks up a BLE MIDI session that is already running, before the window is created.
     // Only when BLE is the chosen transport.
     void detectBleState();
-    // Handles the pending transport request and Bluetooth events. Call when the event group wakes.
+    // Handles the pending transport request, Bluetooth events and queued MIDI messages. Call when the event group wakes.
     void processEvents();
 
     // Active mode timers - each view creates its own, stored here so
@@ -167,7 +171,7 @@ public:
     lv_obj_t* currentViewRoot_ = nullptr;
 
     // -----------------------------------------------------------------------
-    // Per-mode state (inner structs - widget pointers nulled by switchToMode/teardown)
+    // Per-mode state (inner structs - widget pointers nulled by releaseView/teardown)
     // -----------------------------------------------------------------------
 
     struct KeysState {
@@ -544,6 +548,10 @@ private:
     std::atomic<int> transportRequest_ {-1};
     struct EventSubscription* btEventSub_ = nullptr;
 
+    // Messages for the MIDI port of BLE or USB, sent by the app's task
+    QueueHandle_t sendQueue_ = nullptr;
+    uint32_t sendBit_ = 0;
+
     // USB MIDI state - no radio-enable dance needed, claim/release is synchronous.
     std::atomic<bool> usbRunning_ {false};
 
@@ -563,6 +571,10 @@ private:
     void startLocalSound();
     void stopLocalSound();
 
+    // Returns the port of the running transport with a reference, or nullptr while nothing is connected
+    struct Device* getMidiPort() const;
+    void sendQueuedMidi();
+
     void showTransportSelect();  // opens the transport chooser over the current view
     void updateTransportButton();  // refresh the toolbar button label
     lv_obj_t* buildTransportSelectOverlay(lv_obj_t* parent);
@@ -572,6 +584,8 @@ private:
     void createWidgetsImpl(lv_obj_t* parent);
     void buildHomeView(lv_obj_t* parent);
     void stopAllModeTimers();
+    // Stops the mode that is playing and clears the pointers to the widgets of its view
+    void releaseView();
     void resetAllState();
 
     void handleBtEvent(const struct BtEvent& event);

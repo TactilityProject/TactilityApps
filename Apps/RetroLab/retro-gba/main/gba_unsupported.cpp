@@ -5,14 +5,13 @@
 #include <app/scheduler.h>
 
 #include <lvgl.h>
-#include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/check.h>
 #include <tactility/log.h>
 
-static void createWidgets(lv_obj_t* parent, void*) {
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Game Boy Advance");
+static void createWidgets(lv_obj_t* parent, void* userData) {
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, *static_cast<AppInstanceId*>(userData), "Game Boy Advance");
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_t* label = lv_label_create(parent);
@@ -31,7 +30,8 @@ extern "C" int main(int, char**) {
     AppEventSubscription subscription {};
     check(app_event_subscribe(&subscription, &eventGroup) == ERROR_NONE);
 
-    const WindowId window = window_manager_create(app_scheduler_current_app_id(), createWidgets, nullptr);
+    AppInstanceId appInstanceId = app_scheduler_current_app_id();
+    const WindowId window = window_manager_create(appInstanceId, createWidgets, &appInstanceId);
 
     bool shouldClose = false;
     while (!shouldClose) {

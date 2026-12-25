@@ -67,17 +67,23 @@ note-offs); leaving BEATS deletes it in `stopAllModeTimers()`.
 user taps tile
   └─ switchToMode(mode)
        1. close the transport chooser overlay, if open
-       2. stopAllModeTimers()
-       3. stop the BEATS sequencer when leaving BEATS
-       4. sendMidi(0xB0, 123, 0)        - All Notes Off
-       5. null all widget pointers      - prevents callbacks seeing stale widgets
-       6. encoderSetAllLeds(0); encoder_.btnSeedNext = true
-       7. lv_indev_wait_release()       - discard in-flight touch (pre-build)
-       8. lv_obj_del(currentViewRoot_)  - destroy old view tree
-       9. currentMode_ = mode; lcdSetMode(mode) + lcdUpdate()
-      10. build<Mode>View()             - create new LVGL tree
-      11. start the 20 ms UI timer when mode == BEATS
-      12. lv_indev_wait_release()       - discard any touch still in-flight
+       2. releaseView():
+          - stopAllModeTimers()
+          - stop the BEATS sequencer when leaving BEATS
+          - sendMidi(0xB0, 123, 0)      - All Notes Off
+          - null all widget pointers    - prevents callbacks seeing stale widgets
+       3. encoderSetAllLeds(0); encoder_.btnSeedNext = true
+       4. lv_indev_wait_release()       - discard in-flight touch (pre-build)
+       5. lv_obj_del(currentViewRoot_)  - destroy old view tree
+       6. currentMode_ = mode; lcdSetMode(mode) + lcdUpdate()
+       7. build<Mode>View()             - create new LVGL tree
+       8. start the 20 ms UI timer when mode == BEATS
+       9. lv_indev_wait_release()       - discard any touch still in-flight
+
+destroyWidgets()  (the window is removed, or another window covers it)
+  └─ releaseView()        - stop the mode timers and the BEATS sequencer, null view pointers
+  └─ stop the encoder poll timer, null toolbar and content pointers
+  When the window is on top again, createWidgets() opens HOME. The transport keeps running.
 
 teardown()  (after the window is removed)
   └─ encoderStop()        - stop poll timer, LEDs off, lcdStop()
@@ -110,9 +116,11 @@ The toolbar switch calls `handleTransportToggle(true/false)`, which starts or st
 **BLE:** uses Tactility's `bluetooth_midi` driver.
 1. If the BT radio is off, `bluetooth_set_radio_enabled(true)` is called and `startBleMidi()` runs from the `BT_RADIO_STATE_ON` event callback.
 2. `bluetooth_midi_start()` enables the MIDI profile and the app advertises as **Tactility MIDI**. The name is set before the profile starts, so the radio switches to the MIDI identity (own address and bond) when it is already on under another app's identity.
-3. `sendMidi(cmd, d1, d2)` calls `bluetooth_midi_send()`.
+3. While a computer or phone is connected, the driver has a `MIDI_TYPE` child device, the MIDI port.
 
-**USB:** `startUsbMidi()` calls `usb_midi_device_start()` and `sendMidi()` calls `usb_midi_device_send()`.
+**USB:** `startUsbMidi()` calls `usb_midi_device_start()`. The MIDI port is a child of the USB MIDI device while a computer is connected.
+
+**Sending over BLE and USB:** `midi_send()` can block, and `sendMidi()` is called from the LVGL and timer tasks. So `sendMidi()` queues the message, and `sendQueuedMidi()` sends the queue to the MIDI port on the app's own task. The queue is dropped when nothing is connected or when sending fails.
 
 **Sound:** offered when an audio stream device has an output. `startLocalSound()` opens the output (32 kHz, 16-bit stereo) and starts the render task of `LocalSynth`. `sendMidi()` queues the message for that task. The synth has 8 voices (triangle with some sawtooth, attack/decay/release envelope) and handles note on/off, pitch bend (±2 semitones) and CC 120/123. When the output stops working, the switch turns off.
 

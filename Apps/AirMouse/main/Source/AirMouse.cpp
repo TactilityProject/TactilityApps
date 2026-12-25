@@ -15,6 +15,7 @@
 #include <freertos/task.h>
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 
 namespace {
 
@@ -606,10 +607,10 @@ void buildView(Context* ctx) {
     ctx->autoClutchSwitch  = nullptr;
 
     if (ctx->view == AirMouseView::Settings) {
-        ctx->toolbar = lvgl_toolbar_create(ctx->root, tr("Settings"));
+        ctx->toolbar = window_manager_toolbar_create(ctx->root, ctx->appInstanceId, tr("Settings"));
         lvgl_toolbar_set_nav_action(ctx->toolbar, LV_SYMBOL_LEFT, onBackClicked, ctx);
     } else {
-        ctx->toolbar = lvgl_toolbar_create(ctx->root, tr("Air Mouse"));
+        ctx->toolbar = window_manager_toolbar_create(ctx->root, ctx->appInstanceId, tr("Air Mouse"));
         ctx->switchWidget = lvgl_toolbar_add_switch_action(ctx->toolbar);
         if (ctx->isEnabled) lv_obj_add_state(ctx->switchWidget, LV_STATE_CHECKED);
         lv_obj_add_event_cb(ctx->switchWidget, onSwitchToggled, LV_EVENT_VALUE_CHANGED, ctx);

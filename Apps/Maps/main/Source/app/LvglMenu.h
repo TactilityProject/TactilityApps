@@ -3,6 +3,7 @@
 
 #include "../ui/MenuIcons.h"
 
+#include <app/instance.h>
 #include <lvgl.h>
 #include <lvgl/widgets/tile_grid.h>
 
@@ -60,6 +61,9 @@ public:
 
     ~LvglMenu();
 
+    /** The app of the window. Call it before attach(). */
+    void setApp(AppInstanceId instanceId) { app = instanceId; }
+
     /** The window's widgets were built: the menu goes on root. Under the LVGL lock. */
     void attach(lv_obj_t* root);
     /** The window's widgets are gone. Under the LVGL lock. */
@@ -115,6 +119,7 @@ private:
     static void onTileClicked(lv_obj_t* grid, const LvglTileGridItem* item, void* userData);
     static void onTileKey(lv_obj_t* grid, const LvglTileGridItem* item, uint32_t key, void* userData);
 
+    AppInstanceId app = 0;
     lv_obj_t* root = nullptr;
     lv_obj_t* panel = nullptr;
     lv_obj_t* grid = nullptr;

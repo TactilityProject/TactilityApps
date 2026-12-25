@@ -12,6 +12,7 @@
 #include <app/start.h>
 
 #include <lvgl.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/Memory.hpp>
 #include <tactility/delay.h>
@@ -316,19 +317,7 @@ bool actionIsAppShown(AutomatronSession*, const char* appId) {
         return false;
     }
     AppInstanceId topmost = 0;
-    if (app_manager_get_topmost_instance_id(&topmost) != ERROR_NONE) {
-        return false;
-    }
-    if (topmost == instance) {
-        return true;
-    }
-    // Headless apps (like the automatron command) are topmost without a window
-    AppId topmostId;
-    AppManifest manifest;
-    return app_manager_get_app_id(topmost, topmostId, sizeof(topmostId)) == ERROR_NONE &&
-        app_manager_find_manifest(topmostId, &manifest) == ERROR_NONE &&
-        (manifest.flags & APP_MANIFEST_FLAG_HEADLESS) != 0 &&
-        topmost > instance;
+    return window_manager_get_topmost_app(&topmost) == ERROR_NONE && topmost == instance;
 }
 
 error_t actionWaitApp(AutomatronSession* session, const char* appId, uint32_t timeoutMs) {
@@ -510,7 +499,7 @@ error_t actionWaitSettled(AutomatronSession* session, uint32_t quietMs, uint32_t
         uint32_t signature = treeSignature();
         uiUnlock();
         AppInstanceId topmost = 0;
-        app_manager_get_topmost_instance_id(&topmost);
+        window_manager_get_topmost_app(&topmost);
         signature ^= topmost * 2654435761u;
 
         const size_t now = get_millis();

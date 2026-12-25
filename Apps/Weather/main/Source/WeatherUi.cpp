@@ -5,6 +5,8 @@
 #include "WeatherNowForecast.h"
 #include "WeatherSettingsView.h"
 
+#include <lvgl_window_manager/window_manager.h>
+
 /** lv_async_call() touches LVGL's timer list, so it needs the lock off the LVGL task */
 lv_result_t queueUi(lv_async_cb_t callback, void* argument) {
     lvgl_lock();
@@ -42,11 +44,6 @@ void showPage(Context* context, int page) {
 
 
 
-void onClose(lv_event_t* event) {
-    auto* context = static_cast<Context*>(lv_event_get_user_data(event));
-    app_event_emit_close(context->appInstanceId);
-}
-
 void onRefreshClicked(lv_event_t* event) {
     auto* context = static_cast<Context*>(lv_event_get_user_data(event));
     lv_obj_add_state(context->refreshButton, LV_STATE_DISABLED);
@@ -74,8 +71,7 @@ void onAutoRefresh(lv_timer_t* timer) {
 
 
 void createToolbar(Context* context, lv_obj_t* parent) {
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Weather"));
-    lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onClose, context);
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, context->appInstanceId, tr("Weather"));
     context->toolbarSpinner = lvgl_toolbar_add_spinner_action(toolbar);
     lv_obj_set_hidden(context->toolbarSpinner, true);
     lv_obj_t* locationButton = lvgl_toolbar_add_text_button_action(toolbar, LVGL_ICON_SHARED_LOCATION_ON, onCityClicked, context);

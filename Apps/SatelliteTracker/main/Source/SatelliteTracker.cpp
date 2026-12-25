@@ -2,12 +2,12 @@
 
 #include "LargeMemory.h"
 
-#include <app/event.h>
 #include <lvgl/devices/keyboard.h>
 #include <lvgl/fonts.h>
 #include <lvgl/icons/shared.h>
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
 #include <tactility/memory.h>
@@ -119,11 +119,6 @@ void freeMarkerIcons(Context* ctx) {
     }
 }
 
-void onCloseClicked(lv_event_t* event) {
-    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
-    app_event_emit_close(ctx->appInstanceId);
-}
-
 void onBackClicked(lv_event_t* event) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     switch (ctx->view) {
@@ -212,11 +207,10 @@ void buildView(Context* ctx) {
 
     ctx->toolbar = nullptr;
     if (ctx->view != View::Map) {
-        ctx->toolbar = lvgl_toolbar_create(ctx->root, viewTitle(ctx));
+        ctx->toolbar = window_manager_toolbar_create(ctx->root, ctx->appInstanceId, viewTitle(ctx));
         lvgl_toolbar_set_nav_action(ctx->toolbar, LV_SYMBOL_LEFT, onBackClicked, ctx);
     } else if (!ctx->settings.hideToolbar) {
-        ctx->toolbar = lvgl_toolbar_create(ctx->root, viewTitle(ctx));
-        lvgl_toolbar_set_nav_action(ctx->toolbar, LV_SYMBOL_CLOSE, onCloseClicked, ctx);
+        ctx->toolbar = window_manager_toolbar_create(ctx->root, ctx->appInstanceId, viewTitle(ctx));
         lv_obj_t* passesButton = lvgl_toolbar_add_text_button_action(ctx->toolbar, LVGL_ICON_SHARED_CALENDAR_MONTH, onPassesClicked, ctx);
         lv_obj_set_style_text_font(lv_obj_get_child(passesButton, 0), lvgl_get_shared_icon_default_font(), 0);
         lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_LIST, onSatellitesClicked, ctx);

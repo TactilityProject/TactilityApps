@@ -15,6 +15,7 @@
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl/icons/shared.h>
 #include <lvgl_window_manager/dialog.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/device.h>
 #include <tactility/drivers/audio_codec.h>
@@ -657,7 +658,7 @@ void rebuild(Context* ctx) {
     clearWidgetPointers(ctx);
     lv_obj_clean(root);
 
-    auto* toolbar = lvgl_toolbar_create(root, tr("Tone"));
+    auto* toolbar = window_manager_toolbar_create(root, ctx->appInstanceId, tr("Tone"));
 
     auto* body = createBox(root, LV_FLEX_FLOW_ROW, 0);
     lv_obj_set_flex_grow(body, 1);

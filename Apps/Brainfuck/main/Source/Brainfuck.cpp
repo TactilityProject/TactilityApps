@@ -9,6 +9,7 @@
 #include <lvgl/widgets/statusline.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -446,7 +447,7 @@ void brainfuckCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    ctx->toolbar = lvgl_toolbar_create(parent, "");
+    ctx->toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "");
     updateTitle(ctx);
     lvgl_toolbar_add_text_button_action(ctx->toolbar, LV_SYMBOL_PLAY, onRunClicked, ctx);
     lv_obj_t* menu = lvgl_toolbar_add_text_button_action(ctx->toolbar, LVGL_ICON_SHARED_MORE_VERT, onMenuClicked, ctx);

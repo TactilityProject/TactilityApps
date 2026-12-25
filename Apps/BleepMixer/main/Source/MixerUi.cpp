@@ -10,6 +10,7 @@
 #include <lvgl/widgets/toolbar.h>
 #include <src/misc/lv_event_private.h>
 #include <lvgl_window_manager/dialog.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <cstdio>
 #include <cstring>
@@ -560,7 +561,7 @@ void mixerCreateWidgets(lv_obj_t* root, void* userData) {
     lv_obj_set_scrollable(root, false);
     lv_obj_set_style_pad_row(root, 0, LV_STATE_DEFAULT);
 
-    ctx.toolbar = lvgl_toolbar_create(root, "BleepMixer");
+    ctx.toolbar = window_manager_toolbar_create(root, ctx.appInstanceId, "BleepMixer");
     lvgl_toolbar_set_nav_action(ctx.toolbar, LV_SYMBOL_CLOSE, onClose, &ctx);
     lvgl_toolbar_add_text_button_action(ctx.toolbar, LV_SYMBOL_DIRECTORY, onOpen, &ctx);
     lvgl_toolbar_add_text_button_action(ctx.toolbar, LV_SYMBOL_SAVE, onSave, &ctx);
