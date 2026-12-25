@@ -9,6 +9,7 @@
 #include <lvgl/fonts.h>
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 
 namespace {
 
@@ -484,7 +485,7 @@ void mediaKeysCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Media Keys"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Media Keys"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     ctx->switchWidget = lvgl_toolbar_add_switch_action(toolbar);

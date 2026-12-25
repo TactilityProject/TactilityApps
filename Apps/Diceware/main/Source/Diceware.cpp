@@ -8,6 +8,7 @@
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/log.h>
 #ifdef ESP_PLATFORM
@@ -234,7 +235,7 @@ void dicewareCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 4, 0);
 
-    auto* toolbar = lvgl_toolbar_create(parent, "Diceware");
+    auto* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "Diceware");
     lvgl_toolbar_add_text_button_action(toolbar, "?", onHelpClicked, ctx);
 
     // The phrase takes the space that is left, and scrolls when it doesn't fit

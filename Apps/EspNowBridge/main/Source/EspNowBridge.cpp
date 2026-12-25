@@ -11,7 +11,7 @@
 #include <tactility/check.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl/lvgl.h>
-#include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <esp_app_desc.h>
 #include <esp_app_format.h>
@@ -678,7 +678,7 @@ void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "ESP-NOW Bridge");
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "ESP-NOW Bridge");
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     auto* wrapper = lv_obj_create(parent);

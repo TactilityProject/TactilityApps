@@ -62,6 +62,7 @@ LvglOutput::~LvglOutput() {
 bool LvglOutput::begin(Device* displayDevice, AppInstanceId app, int renderPercent) {
     const DisplayColorFormat format = display_get_color_format(displayDevice);
     monochrome = format == DISPLAY_COLOR_FORMAT_MONOCHROME || format == DISPLAY_COLOR_FORMAT_GRAYSCALE8;
+    menu.setApp(app);
     window = window_manager_create_ext(app, createWidgets, destroyWidgets, this);
     if (window == 0) {
         logError("LVGL window not created");

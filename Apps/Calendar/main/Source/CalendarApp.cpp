@@ -17,6 +17,7 @@
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/system_bars.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/error.h>
 #include <tactility/preferences.h>
 #include <esp_random.h>
@@ -1704,7 +1705,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_border_width(parent, 0, LV_PART_MAIN);
 
-    context->toolbar = lvgl_toolbar_create(parent, tr("Calendar"));
+    context->toolbar = window_manager_toolbar_create(parent, context->appInstanceId, tr("Calendar"));
     lv_obj_align(context->toolbar, LV_ALIGN_TOP_MID, 0, 0);
     lvgl_toolbar_set_nav_action(context->toolbar, LV_SYMBOL_CLOSE, onClose, context);
     context->todayButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CIRCLE, onToday, context);

@@ -64,7 +64,7 @@ void serialConsoleCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    auto* toolbar = lvgl_toolbar_create(parent, tr("Serial Console"));
+    auto* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Serial Console"));
 
     ctx->disconnectButton = lvgl_toolbar_add_image_button_action(toolbar, LV_SYMBOL_POWER, onDisconnectPressed, ctx);
 

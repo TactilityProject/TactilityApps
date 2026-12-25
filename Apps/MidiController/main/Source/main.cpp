@@ -31,7 +31,7 @@ int main(int argc, char* argv[]) {
     mc->loadSettings();
     mc->detectBleState();
 
-    WindowId window = window_manager_create(app_instance_id, MidiController::createWidgets, mc.get());
+    WindowId window = window_manager_create_ext(app_instance_id, MidiController::createWidgets, MidiController::destroyWidgets, mc.get());
     mc->window = window;
 
     bool should_close = false;

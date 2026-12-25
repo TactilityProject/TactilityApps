@@ -11,6 +11,7 @@
 #include <lvgl/grid_navigation.h>
 #include <lvgl/icons/shared.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/Memory.hpp>
 #include <tactility/time.h>
 
@@ -646,11 +647,6 @@ void forgetWidgets(UiState& ui) {
     }
 }
 
-void onCloseButton(lv_event_t* event) {
-    auto* ui = static_cast<UiState*>(lv_event_get_user_data(event));
-    app_event_emit_close(ui->context->appInstanceId);
-}
-
 void onOpenLocationSettings(lv_event_t* event) {
     requestBits(*static_cast<UiState*>(lv_event_get_user_data(event)), REQUEST_OPEN_LOCATION_SETTINGS);
 }
@@ -669,8 +665,7 @@ void paintNight(lv_obj_t* object, const Theme& theme) {
 }
 
 void createHeader(UiState& ui) {
-    ui.header = lvgl_toolbar_create(ui.root, "GPS Viewer");
-    lvgl_toolbar_set_nav_action(ui.header, LV_SYMBOL_CLOSE, onCloseButton, &ui);
+    ui.header = window_manager_toolbar_create(ui.root, ui.context->appInstanceId, "GPS Viewer");
     // Fix state, filled in by updateHeader(). Opens the Status tab.
     lv_obj_t* badge = lvgl_toolbar_add_text_button_action(ui.header, "", onBadgeButton, &ui);
     // Action buttons are square, this one holds text

@@ -12,12 +12,15 @@
 #include <app/start.h>
 
 #include <lvgl.h>
+#include <lvgl/lvgl.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/Memory.hpp>
 #include <tactility/delay.h>
 #include <tactility/drivers/keyboard.h>
 #include <tactility/time.h>
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstring>
@@ -309,26 +312,51 @@ error_t actionAppStop(AutomatronSession* session, const char* appId) {
     return ERROR_NONE;
 }
 
+namespace {
+
+struct RunningApp {
+    AppInstanceId instance;
+    AppId id;
+};
+
+/** @return the running instances of apps with a window, the most recent instance of each app */
+tt::std::vector<RunningApp> findRunningWindowApps() {
+    tt::std::vector<RunningApp> manifests;
+    app_manager_for_each_manifest([](const AppManifest* manifest, void* context) {
+        if ((manifest->flags & APP_MANIFEST_FLAG_HEADLESS) == 0) {
+            auto* list = static_cast<tt::std::vector<RunningApp>*>(context);
+            list->emplace_back();
+            snprintf(list->back().id, sizeof(AppId), "%s", manifest->id);
+        }
+    }, &manifests);
+
+    tt::std::vector<RunningApp> running;
+    for (auto& app : manifests) {
+        if (app_manager_find_running_instance(app.id, &app.instance) == ERROR_NONE) {
+            running.push_back(app);
+        }
+    }
+    return running;
+}
+
+}
+
 bool actionIsAppShown(AutomatronSession*, const char* appId) {
     AppInstanceId instance = 0;
     if (app_manager_find_running_instance(appId, &instance) != ERROR_NONE ||
         app_manager_get_state(instance) != APP_INSTANCE_STATE_ACTIVE) {
         return false;
     }
+    if (!lvgl_is_running()) {
+        // A fullscreen app draws on the display itself, without a window: it's the last one that started
+        AppInstanceId last = 0;
+        for (const auto& app : findRunningWindowApps()) {
+            last = std::max(last, app.instance);
+        }
+        return last == instance;
+    }
     AppInstanceId topmost = 0;
-    if (app_manager_get_topmost_instance_id(&topmost) != ERROR_NONE) {
-        return false;
-    }
-    if (topmost == instance) {
-        return true;
-    }
-    // Headless apps (like the automatron command) are topmost without a window
-    AppId topmostId;
-    AppManifest manifest;
-    return app_manager_get_app_id(topmost, topmostId, sizeof(topmostId)) == ERROR_NONE &&
-        app_manager_find_manifest(topmostId, &manifest) == ERROR_NONE &&
-        (manifest.flags & APP_MANIFEST_FLAG_HEADLESS) != 0 &&
-        topmost > instance;
+    return window_manager_get_topmost_app(&topmost) == ERROR_NONE && topmost == instance;
 }
 
 error_t actionWaitApp(AutomatronSession* session, const char* appId, uint32_t timeoutMs) {
@@ -359,35 +387,6 @@ error_t actionWaitAppRunning(AutomatronSession* session, const char* appId, bool
         delay_millis(POLL_INTERVAL_MS);
     }
     return ERROR_NONE;
-}
-
-namespace {
-
-struct RunningApp {
-    AppInstanceId instance;
-    AppId id;
-};
-
-/** @return the running instances of apps with a window, the most recent instance of each app */
-tt::std::vector<RunningApp> findRunningWindowApps() {
-    tt::std::vector<RunningApp> manifests;
-    app_manager_for_each_manifest([](const AppManifest* manifest, void* context) {
-        if ((manifest->flags & APP_MANIFEST_FLAG_HEADLESS) == 0) {
-            auto* list = static_cast<tt::std::vector<RunningApp>*>(context);
-            list->emplace_back();
-            snprintf(list->back().id, sizeof(AppId), "%s", manifest->id);
-        }
-    }, &manifests);
-
-    tt::std::vector<RunningApp> running;
-    for (auto& app : manifests) {
-        if (app_manager_find_running_instance(app.id, &app.instance) == ERROR_NONE) {
-            running.push_back(app);
-        }
-    }
-    return running;
-}
-
 }
 
 error_t actionCloseApps(AutomatronSession* session) {
@@ -510,7 +509,7 @@ error_t actionWaitSettled(AutomatronSession* session, uint32_t quietMs, uint32_t
         uint32_t signature = treeSignature();
         uiUnlock();
         AppInstanceId topmost = 0;
-        app_manager_get_topmost_instance_id(&topmost);
+        window_manager_get_topmost_app(&topmost);
         signature ^= topmost * 2654435761u;
 
         const size_t now = get_millis();

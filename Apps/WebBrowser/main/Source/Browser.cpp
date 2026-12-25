@@ -18,6 +18,7 @@
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/system_bars.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/memory.h>
 
 #include <sys/stat.h>
@@ -944,7 +945,7 @@ void createSettingsScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_pad_all(parent, 0, 0);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Settings"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Settings"));
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_LEFT, onSettingsBack, ctx);
 
     const int32_t spacing = lvgl_theme_lerp(LV_DPX(4), LV_DPX(10), lvgl_theme_get_spacing());
@@ -1014,7 +1015,7 @@ void createBookmarksScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_pad_all(parent, 0, 0);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Bookmarks"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Bookmarks"));
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_LEFT, onSettingsBack, ctx);
 
     if (ctx->bookmarks.getAll().empty()) {
@@ -1124,7 +1125,7 @@ void createDownloadsScreen(Context* ctx, lv_obj_t* parent) {
     lv_obj_set_style_pad_all(parent, 0, 0);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Downloads"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Downloads"));
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_LEFT, onSettingsBack, ctx);
     lvgl_toolbar_add_text_button_action(toolbar, tr("Clear history"), onClearDownloads, ctx);
 

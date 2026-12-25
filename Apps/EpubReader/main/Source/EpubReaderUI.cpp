@@ -11,6 +11,7 @@
 #include <lvgl/widgets/list.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/device.h>
 #include <tactility/drivers/keyboard.h>
 #include <tactility/drivers/trackball.h>
@@ -890,7 +891,7 @@ void epubReaderCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_pad_row(parent, 0, 0);
 
-    ctx->toolbar_ = lvgl_toolbar_create(parent, tr("ePub Reader"));
+    ctx->toolbar_ = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("ePub Reader"));
 
     ctx->wrapperWidget_ = lv_obj_create(parent);
     lv_obj_set_width(ctx->wrapperWidget_, LV_PCT(100));

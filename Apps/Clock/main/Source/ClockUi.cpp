@@ -3,7 +3,6 @@
 
 #include <AppLocalisation.h>
 
-#include <app/event.h>
 #include <app/start.h>
 #include <lvgl/fonts.h>
 #include <lvgl/icons/shared.h>
@@ -14,6 +13,7 @@
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/system_bars.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/error.h>
 
 #include <cstddef>
@@ -104,11 +104,6 @@ lv_obj_t* createColumn(lv_obj_t* parent, int32_t width, lv_coord_t gap) {
 
 lv_obj_t* createRow(lv_obj_t* parent, int32_t width, lv_coord_t gap) {
     return createWrapper(parent, width, gap, LV_FLEX_FLOW_ROW);
-}
-
-void onClose(lv_event_t* event) {
-    auto* context = static_cast<Context*>(lv_event_get_user_data(event));
-    app_event_emit_close(context->appInstanceId);
 }
 
 enum MenuItem : int32_t { MENU_SWITCH_FACE, MENU_FULLSCREEN };
@@ -610,8 +605,7 @@ void buildUi(Context* context, lv_obj_t* parent) {
     lv_obj_set_style_pad_row(parent, 0, 0);
     lv_obj_set_scrollable(parent, false);
 
-    context->toolbar = lvgl_toolbar_create(parent, tr("Clock"));
-    lvgl_toolbar_set_nav_action(context->toolbar, LV_SYMBOL_CLOSE, onClose, context);
+    context->toolbar = window_manager_toolbar_create(parent, context->appInstanceId, tr("Clock"));
 
     context->menuButton = lvgl_toolbar_add_text_button_action(
         context->toolbar,
