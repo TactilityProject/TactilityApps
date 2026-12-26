@@ -865,9 +865,7 @@ void pollTimerCb(lv_timer_t* timer) {
 
 } // namespace
 
-void audiorecorderCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void audiorecorderCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);

@@ -165,8 +165,8 @@ constexpr int64_t PASS_SEARCH_SECONDS = 36 * 3600;
 /** Main task, before the window exists: reads the settings and the tracked satellites. */
 void satelliteTrackerLoad(Context* ctx);
 void satelliteTrackerInit(Context* ctx);
-void satelliteTrackerCreateWidgets(lv_obj_t* parent, void* userData);
-void satelliteTrackerDestroyWidgets(void* userData);
+void satelliteTrackerCreateWidgets(lv_obj_t* parent, Context* ctx);
+void satelliteTrackerDestroyWidgets(lv_event_t* event);
 /** Requests saving what is still unsaved and frees the marker icons. */
 void satelliteTrackerTeardown(Context* ctx);
 

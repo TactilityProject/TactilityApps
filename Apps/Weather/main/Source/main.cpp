@@ -239,12 +239,9 @@ extern "C" int main(int argc, char* argv[]) {
 
     preloadAssets(&context);
 
-    const WindowId window = window_manager_create_ext(
-        context.appInstanceId,
-        createWidgets,
-        destroyWidgets,
-        &context
-    );
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool closed = window_manager_open(context.appInstanceId, &context.events, &window, nullptr) != ERROR_NONE;
 
     if (context.wifiReady) {
         task_event_group_signal(&context.events, context.refreshBit);
@@ -252,10 +249,18 @@ extern "C" int main(int argc, char* argv[]) {
         showWifiDialog(&context);
     }
 
-    bool closed = false;
     while (!closed) {
         uint32_t flags = 0;
         task_event_group_wait_any(&context.events, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                createWidgets(content.root, &context);
+                lv_obj_add_event_cb(content.root, destroyWidgets, LV_EVENT_DELETE, &context);
+            }
+            window_manager_end(window);
+        }
 
         if ((flags & context.fetchBit) != 0) {
             bool cacheAccepted = false;
@@ -401,7 +406,7 @@ extern "C" int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     // Run UI updates that were already queued while the widgets still had a
     // chance to clean up. The callbacks return early once the widgets are gone.
     lvgl_lock();

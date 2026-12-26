@@ -41,8 +41,8 @@ struct Context {
     std::atomic<bool> radioWasOff     {false}; // true if we turned the radio on (restore on exit)
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void mediaKeysCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void mediaKeysCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Looks up the BT device and subscribes to its events, claiming a bit in ctx->eventGroup.
  *  Must be called once, before the app's main loop starts blocking on that event group (its bit

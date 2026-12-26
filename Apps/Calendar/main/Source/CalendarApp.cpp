@@ -1689,8 +1689,7 @@ void calendarLoadCachedEvents(CalendarContext* context) {
     context->statusShouldExpire = true;
 }
 
-void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* context = static_cast<CalendarContext*>(userData);
+void calendarCreateWidgets(lv_obj_t* parent, CalendarContext* context) {
     const CalendarSyncSettings settingsSnapshot = getCalendarSyncSettings(context);
     updateToday(context);
 
@@ -1804,8 +1803,8 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     }
 }
 
-void calendarDestroyWidgets(void* userData) {
-    auto* context = static_cast<CalendarContext*>(userData);
+void calendarDestroyWidgets(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
     if (context->statusTimer != nullptr) {
         lv_timer_delete(context->statusTimer);
         context->statusTimer = nullptr;

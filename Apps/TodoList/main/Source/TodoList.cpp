@@ -580,9 +580,7 @@ void todoListRunActions(Context* ctx) {
     lvgl_unlock();
 }
 
-void todoListCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void todoListCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, 0);
@@ -596,8 +594,8 @@ void todoListCreateWidgets(lv_obj_t* parent, void* userData) {
     queue(ctx, ActionType::Refresh);
 }
 
-void todoListDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void todoListDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     keepInput(ctx);
     ctx->toolbar = nullptr;
     ctx->wrapper = nullptr;

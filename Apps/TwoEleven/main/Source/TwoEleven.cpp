@@ -187,9 +187,8 @@ void onDialogResult(int32_t result, void* userData) {
 
 } // namespace
 
-void twoElevenCreateWidgets(lv_obj_t* parent, void* userData) {
+void twoElevenCreateWidgets(lv_obj_t* parent, Context* ctx) {
     LOG_I("TwoEleven", "twoElevenCreateWidgets called, parent=%p", parent);
-    auto* ctx = static_cast<Context*>(userData);
 
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);

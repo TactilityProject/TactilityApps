@@ -670,9 +670,7 @@ void espNowBridgeInit(Context* ctx, TaskEventGroup* eventGroup) {
     }
 }
 
-void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void espNowBridgeCreateWidgets(lv_obj_t* parent, Context* ctx) {
     ctx->isShown = false;
 
     lv_obj_set_scrollable(parent, false);
@@ -736,11 +734,9 @@ void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
     espNowBridgeApplyPendingUpdate(ctx);
 }
 
-void espNowBridgeDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-    // Per WindowDestroyWidgetsFn's contract: only touch memory that needs no other
-    // synchronization. isShown is exactly that - dispatchToUi() only ever reads it under this
-    // same flag, never a lock this callback could deadlock against.
+void espNowBridgeDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
+    // Runs with the LVGL lock held, so it must not wait for another lock
     ctx->isShown = false;
 }
 

@@ -548,8 +548,8 @@ void mixerSongChanged(Context& ctx) {
     if (ctx.grid != nullptr) lv_obj_invalidate(ctx.grid);
 }
 
-void mixerCreateWidgets(lv_obj_t* root, void* userData) {
-    Context& ctx = *static_cast<Context*>(userData);
+void mixerCreateWidgets(lv_obj_t* root, Context* context) {
+    Context& ctx = *context;
     static bool firstShow = true;
     if (firstShow) {
         // A keyboard plays notes; without one, the on-screen keypad is the way to enter them
@@ -649,8 +649,8 @@ void mixerCreateWidgets(lv_obj_t* root, void* userData) {
     updateLabels(ctx);
 }
 
-void mixerDestroyWidgets(void* userData) {
-    Context& ctx = *static_cast<Context*>(userData);
+void mixerDestroyWidgets(lv_event_t* event) {
+    Context& ctx = *static_cast<Context*>(lv_event_get_user_data(event));
     if (ctx.timer != nullptr) {
         lv_timer_delete(ctx.timer);
         ctx.timer = nullptr;

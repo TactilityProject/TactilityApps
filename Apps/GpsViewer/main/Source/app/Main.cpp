@@ -78,10 +78,19 @@ void run(AppContext& context, Sources& sources) {
 
     gps.start(context, &eventGroup);
 
-    WindowId window = window_manager_create_ext(context.appInstanceId, uiCreateWidgets, uiDestroyWidgets, &context);
-
-    bool close = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool close = window_manager_open(context.appInstanceId, &eventGroup, &window, nullptr) != ERROR_NONE;
     while (!close) {
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                uiCreateWidgets(content.root, &context);
+                lv_obj_add_event_cb(content.root, uiDestroyWidgets, LV_EVENT_DELETE, &context);
+            }
+            window_manager_end(window);
+        }
+
         gps.poll(context, POLL_MS, recorder);
 
         struct AppEvent event;
@@ -131,7 +140,7 @@ void run(AppContext& context, Sources& sources) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     recorder.stop();
     gps.stop();
     check(app_event_unsubscribe(&appEvents) == ERROR_NONE);

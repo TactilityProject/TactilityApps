@@ -118,9 +118,7 @@ void onKey(lv_event_t* e) {
 
 /* ── Lifecycle ────────────────────────────────────────────────────── */
 
-void magic8BallCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void magic8BallCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
@@ -209,7 +207,7 @@ void magic8BallCreateWidgets(lv_obj_t* parent, void* userData) {
 }
 
 void magic8BallTeardown(Context* ctx) {
-    // Don't touch ctx->ballObj here: by the time this runs, window_manager_remove() has already
+    // Don't touch ctx->ballObj here: by the time this runs, window_manager_close() has already
     // deleted the widget tree, and LVGL detaches a deleted object from its group automatically
     // as part of that deletion (see lvgl-module keyboard.cpp's comment on obj_delete_core()'s
     // ordering) - calling lv_group_remove_obj() on it here would be a use-after-free.

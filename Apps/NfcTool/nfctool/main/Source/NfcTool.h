@@ -92,8 +92,8 @@ struct Context {
     lv_obj_t* statusLabel = nullptr;
 };
 
-void nfcToolCreateWidgets(lv_obj_t* parent, void* userData);
-void nfcToolDestroyWidgets(void* userData);
+void nfcToolCreateWidgets(lv_obj_t* parent, Context* ctx);
+void nfcToolDestroyWidgets(lv_event_t* event);
 
 /**
  * Shows the current state. Requires the LVGL lock.

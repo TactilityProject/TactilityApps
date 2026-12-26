@@ -144,8 +144,8 @@ struct Context {
     uint32_t lastRenderedTotal = ~0u;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void audiorecorderCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void audiorecorderCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Frees the per-row strings while their widgets still exist (called before the window's widgets are deleted). */
 void recorderFreeRowData(Context* ctx);

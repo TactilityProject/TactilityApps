@@ -19,8 +19,8 @@ struct Context {
     ConsoleViewState consoleView;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void serialConsoleCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void serialConsoleCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Stops whatever view is active and releases widget-tracking state. Call once, after the
  *  window has been torn down. */

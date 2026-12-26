@@ -25,7 +25,7 @@ void onResetClicked(lv_event_t* e);
 void onTimerUpdate(TimerHandle_t timer);
 
 // Cleans up whatever view is currently active and, if requested, clears the wrapper widget.
-// @a cleanWrapperWidget must be false when called after window_manager_remove() has already
+// @a cleanWrapperWidget must be false when called after window_manager_close() has already
 // destroyed the widget tree (ctx->wrapperWidget is a dangling pointer at that point) - true
 // otherwise (ctx->wrapperWidget was just freshly recreated by the caller). Each view's onStop()
 // only deletes its own independent lv_timer_t objects and nulls its own widget pointers - it
@@ -204,9 +204,7 @@ void tamaTacInit(Context* ctx) {
     }
 }
 
-void tamaTacCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void tamaTacCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_all(parent, 0, 0);
@@ -279,7 +277,7 @@ void tamaTacTeardown(Context* ctx) {
         ctx->sfxEngine = nullptr;
     }
 
-    // Don't clean ctx->wrapperWidget here: window_manager_remove() already destroyed it (and
+    // Don't clean ctx->wrapperWidget here: window_manager_close() already destroyed it (and
     // everything under it) by the time this runs. stopActiveView(..., false) skips that step -
     // it still runs each view's onStop() to delete any still-alive independent lv_timer_t
     // objects, which is safe (see stopActiveView()'s comment).

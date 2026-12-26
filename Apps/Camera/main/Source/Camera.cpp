@@ -394,8 +394,7 @@ void updateCamera(Context* ctx) {
     if (visible && stopped) startCamera(ctx);
 }
 
-void createWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void createWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
@@ -467,8 +466,8 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     task_event_group_signal(ctx->eventGroup, ctx->windowBit);
 }
 
-void destroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void destroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
 
     lv_display_t* disp = lv_display_get_default();
     if (disp) lv_display_remove_event_cb_with_user_data(disp, onDisplayRotation, ctx);
@@ -523,12 +522,22 @@ extern "C" int main(int argc, char* argv[]) {
     AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create_ext(appInstanceId, createWidgets, destroyWidgets, &ctx);
-
-    bool shouldClose = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool shouldClose = window_manager_open(appInstanceId, &event_group, &window, nullptr) != ERROR_NONE;
     while (!shouldClose) {
         uint32_t flags = 0;
         task_event_group_wait_any(&event_group, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                createWidgets(content.root, &ctx);
+                lv_obj_add_event_cb(content.root, destroyWidgets, LV_EVENT_DELETE, &ctx);
+            }
+            window_manager_end(window);
+        }
+
         if ((flags & ctx.windowBit) != 0) updateCamera(&ctx);
 
         AppEvent event {};
@@ -544,7 +553,7 @@ extern "C" int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     stopCamera(&ctx);
     vSemaphoreDelete(ctx.camHandleMutex);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);

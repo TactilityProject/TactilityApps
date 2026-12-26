@@ -4,8 +4,10 @@ User interfaces should scale well from small displays (about 2", 170x320, and 38
 Margins and padding are set in density-independent pixels with `LV_DPX()`, not in raw pixels.
 
 - Any task must hold `lvgl_lock()` (`<lvgl/lvgl.h>`) before it touches LVGL objects, and release it with `lvgl_unlock()`.
-- The window manager keeps one window per app instance. Only the topmost window has live widgets: burying and resurfacing a window deletes and rebuilds its widget tree (Tactility ADR 0008). `create_widgets` can therefore run on another app's thread, so it must only rebuild already-committed state, never decide what happens next. State transitions belong in the app's own `main()` event loop, driven by real `APP_EVENT_RESULT`s.
-- Widget pointers an app keeps become dangling once its window is buried (e.g. by a dialog it started). Use `window_manager_create_ext()` with a `destroy_widgets` callback that clears them, and skip widget updates from the app's own thread while they're cleared.
+- The window manager keeps one window per app instance. Only the topmost window has live widgets: covering a window deletes its widget tree, and the app builds it again when the window is shown (Tactility ADR 0008 and 0046).
+- Open the window with `window_manager_open()` and build the widgets on the app's own task. After every wake-up of the main loop, call `window_manager_begin()`. When it returns true, build the widgets if `is_new` is set, update them, and call `window_manager_end()`. Don't use the functions with `create_widgets` callbacks (`window_manager_create()`, `window_manager_create_ext()`).
+- The widgets are built from state in the app's context, never decide what happens next while building them. The app's stack (`app.N.stack.depth`) must be large enough to build them.
+- Widget pointers an app keeps become dangling once its window is buried. Clear them in an `LV_EVENT_DELETE` callback on the root, and skip widget updates from timers and other code outside the loop while they're cleared.
 - `system_bars_set_main_action()` (`<lvgl_window_manager/system_bars.h>`) sets one main action icon. `system_bars_set_page_button_callbacks()` and `system_bars_set_page_buttons_visible()` control the previous and next page buttons.
 
 ## Lists in cards
@@ -15,9 +17,9 @@ Call `lvgl_list_hide_last_divider()` (`lvgl/widgets/list.h`) on the list, or on 
 
 ## No file operations on the LVGL thread
 
-Code that runs on the LVGL thread must not do file operations (including reading or writing settings): `create_widgets`, LVGL event callbacks, timers, and anything under the LVGL lock (Tactility ADR 0007).
+Code that runs on the LVGL thread must not do file operations (including reading or writing settings): LVGL event callbacks, timers, and anything under the LVGL lock, such as building the widgets (Tactility ADR 0007).
 
-- Do the file work in the app's own task and keep the results in the app's context. `create_widgets` and update functions only show what's cached.
+- Do the file work in the app's own task and keep the results in the app's context. The functions that build and update the widgets only show what's cached.
 - Callbacks signal the app's task, e.g. with an event group bit.
 - The same applies to calls that block on a service.
 

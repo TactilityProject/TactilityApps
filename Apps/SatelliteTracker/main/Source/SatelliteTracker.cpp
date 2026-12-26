@@ -588,8 +588,7 @@ void satelliteTrackerTeardown(Context* ctx) {
     freeMarkerIcons(ctx);
 }
 
-void satelliteTrackerCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void satelliteTrackerCreateWidgets(lv_obj_t* parent, Context* ctx) {
     ctx->root = parent;
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
@@ -608,8 +607,8 @@ void satelliteTrackerCreateWidgets(lv_obj_t* parent, void* userData) {
     ctx->updateTimer = lv_timer_create(onUpdateTimer, 1000, ctx);
 }
 
-void satelliteTrackerDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void satelliteTrackerDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     releaseKeyboard(ctx);
     if (ctx->updateTimer != nullptr) {
         lv_timer_delete(ctx->updateTimer);

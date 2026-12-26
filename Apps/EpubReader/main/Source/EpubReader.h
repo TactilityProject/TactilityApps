@@ -103,9 +103,10 @@ struct Context {
     lv_obj_t* statusLabel_    = nullptr;
 };
 
-/** window_manager_create_ext()'s callbacks - @a userData is the Context* for this instance. */
-void epubReaderCreateWidgets(lv_obj_t* parent, void* userData);
-void epubReaderDestroyWidgets(void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void epubReaderCreateWidgets(lv_obj_t* parent, Context* ctx);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted */
+void epubReaderDestroyWidgets(lv_event_t* event);
 
 /** Loads the recent books. Call on the app task, before the window is created. */
 void epubReaderInit(Context* ctx);

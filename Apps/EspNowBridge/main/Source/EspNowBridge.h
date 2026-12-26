@@ -83,13 +83,12 @@ void espNowBridgeInit(Context* ctx, TaskEventGroup* eventGroup);
  *  Call from the app's main loop after task_event_group_wait_any() returns. */
 void espNowBridgeProcessWifiEvents(Context* ctx);
 
-/** window_manager_create_ext()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void espNowBridgeCreateWidgets(lv_obj_t* parent, Context* ctx);
 
-/** window_manager_create_ext()'s WindowDestroyWidgetsFn - @a userData is the Context* for this
- *  instance. Clears isShown so dispatchToUi() stops touching this window's (now-deleted)
- *  lv_obj_t*s - fires whenever this window is buried, not just on final teardown. */
-void espNowBridgeDestroyWidgets(void* userData);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted. Clears isShown
+ *  so dispatchToUi() stops touching this window's (now-deleted) lv_obj_t*s - fires whenever this window is buried, not just on final teardown. */
+void espNowBridgeDestroyWidgets(lv_event_t* event);
 
 /** Starts the update task if ctx->pendingUpdateFilePath is set (consuming it). Called from
  *  espNowBridgeCreateWidgets() and by main()'s event loop after a file was picked. */

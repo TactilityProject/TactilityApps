@@ -479,9 +479,7 @@ void mediaKeysProcessBtEvents(Context* ctx) {
     }
 }
 
-void mediaKeysCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void mediaKeysCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
@@ -542,7 +540,7 @@ void mediaKeysCreateWidgets(lv_obj_t* parent, void* userData) {
 void mediaKeysTeardown(Context* ctx) {
     ctx->radioEnabling = false;
     ctx->isEnabled = false;
-    // Don't call exitKeyMode() here: by the time this runs, window_manager_remove() has already
+    // Don't call exitKeyMode() here: by the time this runs, window_manager_close() has already
     // deleted buttonMatrix, and LVGL detaches a deleted object from its group automatically as
     // part of that deletion - calling lv_group_remove_obj() on it here would be a use-after-free
     // (same reasoning as Magic8Ball.cpp's teardown). Just clear editing mode on the default
@@ -554,7 +552,7 @@ void mediaKeysTeardown(Context* ctx) {
     }
     teardownBt(ctx);
     // keyHighlightTimer is an app-owned lv_timer_t, not part of the window's widget subtree, so
-    // window_manager_remove() never touches it - still safe (and necessary) to delete here.
+    // window_manager_close() never touches it - still safe (and necessary) to delete here.
     if (ctx->keyHighlightTimer) {
         lv_timer_delete(ctx->keyHighlightTimer);
         ctx->keyHighlightTimer = nullptr;
