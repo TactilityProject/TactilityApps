@@ -997,14 +997,13 @@ void MidiController::detectBleState() {
     }
 }
 
-void MidiController::createWidgets(lv_obj_t* parent, void* userData) {
-    auto* mc = static_cast<MidiController*>(userData);
+void MidiController::createWidgets(lv_obj_t* parent, MidiController* mc) {
     s_instance = mc;
     mc->createWidgetsImpl(parent);
 }
 
-void MidiController::destroyWidgets(void* userData) {
-    auto* mc = static_cast<MidiController*>(userData);
+void MidiController::destroyWidgets(lv_event_t* event) {
+    auto* mc = static_cast<MidiController*>(lv_event_get_user_data(event));
     mc->releaseView();
     if (mc->encoderTimer_) {
         lv_timer_delete(mc->encoderTimer_);

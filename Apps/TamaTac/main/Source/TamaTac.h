@@ -80,11 +80,11 @@ struct Context {
 };
 
 /** Sets up state that must exist for the whole app instance lifetime: loads pet state, starts
- *  the SFX engine, and starts the 30s pet-update timer. Call once, before window_manager_create(). */
+ *  the SFX engine, and starts the 30s pet-update timer. Call once, before the window is opened. */
 void tamaTacInit(Context* ctx);
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void tamaTacCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void tamaTacCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Stops the update timer and SFX engine, saves pet state. Call once, after the window has been
  *  torn down. */

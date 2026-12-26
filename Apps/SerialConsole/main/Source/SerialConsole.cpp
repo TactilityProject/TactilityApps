@@ -22,7 +22,7 @@ void stopActiveView(Context* ctx) {
     }
 
     // wrapperWidget only exists while this window is topmost - skip cleaning it otherwise.
-    // Final app teardown calls this after window_manager_remove() already deleted it (same
+    // Final app teardown calls this after window_manager_close() already deleted it (same
     // reasoning as GPIO.cpp's periodic status timer guard).
     if (window_manager_get_state(ctx->window) == WINDOW_STATE_GRANTED) {
         lv_obj_clean(ctx->wrapperWidget);
@@ -58,9 +58,7 @@ void showConnectView(Context* app) {
     lv_obj_set_hidden(app->disconnectButton, true);
 }
 
-void serialConsoleCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void serialConsoleCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 

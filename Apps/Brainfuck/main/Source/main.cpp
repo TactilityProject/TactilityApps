@@ -34,12 +34,21 @@ int main(int argc, char* argv[]) {
     struct AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create_ext(app_instance_id, brainfuckCreateWidgets, brainfuckDestroyWidgets, ctx.get());
-
-    bool should_close = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &window, nullptr) != ERROR_NONE;
     while (!should_close) {
         uint32_t flags = 0;
         task_event_group_wait_any(&event_group, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                brainfuckCreateWidgets(content.root, ctx.get());
+                lv_obj_add_event_cb(content.root, brainfuckDestroyWidgets, LV_EVENT_DELETE, ctx.get());
+            }
+            window_manager_end(window);
+        }
 
         if ((flags & ctx->dialogBit) != 0) {
             brainfuckDialogResult(ctx.get());
@@ -57,7 +66,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_release_bit(&event_group, ctx->dialogBit);
     task_event_group_release_bit(&event_group, ctx->fileBit);

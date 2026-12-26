@@ -63,8 +63,8 @@ struct Context {
 };
 
 // MixerUi.cpp
-void mixerCreateWidgets(lv_obj_t* root, void* userData);
-void mixerDestroyWidgets(void* userData);
+void mixerCreateWidgets(lv_obj_t* root, Context* context);
+void mixerDestroyWidgets(lv_event_t* event);
 /** Refreshes the widgets after the song was replaced. Call with the LVGL lock held. */
 void mixerSongChanged(Context& ctx);
 

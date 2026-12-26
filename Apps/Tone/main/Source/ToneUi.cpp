@@ -775,9 +775,7 @@ void toneRunAction(Context* ctx) {
     lvgl_unlock();
 }
 
-void toneCreateWidgets(lv_obj_t* root, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void toneCreateWidgets(lv_obj_t* root, Context* ctx) {
     // The audio-stream device may appear at any point (e.g. a USB codec) so re-query on
     // every window build rather than caching a one-time lookup.
     Device* streamDevice = ctx->playback.streamDevice;
@@ -802,8 +800,8 @@ void toneCreateWidgets(lv_obj_t* root, void* userData) {
     ctx->refreshTimer = lv_timer_create(onRefreshTimer, REFRESH_PERIOD_MS, ctx);
 }
 
-void toneDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void toneDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
 
     if (ctx->refreshTimer != nullptr) {
         lv_timer_delete(ctx->refreshTimer);

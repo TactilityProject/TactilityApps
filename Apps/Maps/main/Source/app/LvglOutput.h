@@ -8,6 +8,7 @@
 
 #include <app/instance.h>
 #include <lvgl.h>
+#include <tactility/concurrent/task_event_group.h>
 #include <tactility/device.h>
 
 #include <cstdint>
@@ -19,8 +20,8 @@ namespace maps {
  * between two frame buffers. The map draws the next frame into one while LVGL reads the other. Fingers pressed on the
  * image are the map's touches; fingers on widgets above it are not.
  *
- * The window manager deletes the widgets while another window covers the map and builds them again when it
- * returns, possibly from another task: every widget access is under the LVGL lock and checks that the image exists.
+ * The window manager deletes the widgets while another window covers the map, and update() builds them again when it
+ * returns: every widget access is under the LVGL lock and checks that the image exists.
  */
 class LvglOutput final : public FrameOutput {
 public:
@@ -36,6 +37,7 @@ public:
     uint16_t* drawBuffer() override { return renderBuffer != nullptr ? renderBuffer : buffers[1 - shown]; }
     const uint16_t* shownBuffer() const override { return renderBuffer != nullptr ? renderBuffer : buffers[shown]; }
     void present() override;
+    void update() override;
 
     int width() const override { return renderWidth; }
     int height() const override { return renderHeight; }
@@ -53,13 +55,14 @@ public:
     bool readTouch(TouchState& state);
 
 private:
-    static void createWidgets(lv_obj_t* root, void* userData);
-    static void destroyWidgets(void* userData);
+    static void onWindowDeleted(lv_event_t* event);
     static void onPointerEvent(lv_event_t* event);
     void build(lv_obj_t* root);
     void setSource();
 
     uint32_t window = 0;
+    /** Signaled when the window is shown or hidden. Valid while there is a window. */
+    TaskEventGroup eventGroup {};
     lv_obj_t* image = nullptr;
     lv_image_dsc_t descriptors[2] {};
     uint16_t* buffers[2] = { nullptr, nullptr };

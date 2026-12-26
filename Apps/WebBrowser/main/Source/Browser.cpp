@@ -1330,14 +1330,13 @@ void setFieldText(Context* ctx, const std::string& text) {
     if (web::formButton(page->document, form) == web::NO_FIELD) submitForm(ctx, form, web::NO_FIELD);
 }
 
-void browserCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void browserCreateWidgets(lv_obj_t* parent, Context* ctx) {
     ctx->root = parent;
     createScreen(ctx);
 }
 
-void browserDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void browserDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     // The text field is saved when the window goes away while the settings are open
     if (ctx->screen == Screen::Settings) {
         applySettings(ctx);

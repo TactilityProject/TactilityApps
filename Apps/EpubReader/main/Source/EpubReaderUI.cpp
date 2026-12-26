@@ -876,9 +876,7 @@ void showView(Context* ctx) {
     buildReaderUI(ctx, ctx->wrapperWidget_);
 }
 
-void epubReaderCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void epubReaderCreateWidgets(lv_obj_t* parent, Context* ctx) {
     // Hard requirement: without PSRAM this app cannot parse EPUBs or hold fonts.
     // main() shows an alert and then closes the app.
     if (heap_caps_get_total_size(MALLOC_CAP_SPIRAM) == 0) {
@@ -905,8 +903,8 @@ void epubReaderCreateWidgets(lv_obj_t* parent, void* userData) {
     showView(ctx);
 }
 
-void epubReaderDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void epubReaderDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     rememberPosition(ctx);
     ctx->contentWidget_ = nullptr;
     ctx->statusLabel_ = nullptr;

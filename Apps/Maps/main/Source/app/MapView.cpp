@@ -1371,6 +1371,7 @@ void MapView::run() {
         const uint32_t now = nowMs();
         probe.heartbeat(now);
         probe.phase("keys");
+        output->update();
         syncLvgl();
         pollDialog();
         pollTouchKeyboard();

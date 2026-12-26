@@ -660,8 +660,7 @@ void buildView(Context* ctx) {
     }
 }
 
-void airMouseCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void airMouseCreateWidgets(lv_obj_t* parent, Context* ctx) {
     ctx->root = parent;
     ctx->view = AirMouseView::Main;
 
@@ -692,7 +691,7 @@ void airMouseTeardown(Context* ctx) {
     if (ctx->imuDevice) { device_put(ctx->imuDevice); ctx->imuDevice = nullptr; }
     if (ctx->extI2cCtrl) { device_put(ctx->extI2cCtrl); ctx->extI2cCtrl = nullptr; }
     // motionTimer is app-owned, not part of the window's widget subtree, so
-    // window_manager_remove() never touches it - still safe (and necessary) to delete here.
+    // window_manager_close() never touches it - still safe (and necessary) to delete here.
     if (ctx->motionTimer) {
         lv_timer_delete(ctx->motionTimer);
         ctx->motionTimer = nullptr;

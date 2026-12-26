@@ -176,8 +176,7 @@ lv_obj_t* createChipGroup(Context* context, lv_obj_t* parent, const char* captio
 }
 
 
-void createWidgets(lv_obj_t* parent, void* userData) {
-    auto* context = static_cast<Context*>(userData);
+void createWidgets(lv_obj_t* parent, Context* context) {
     lv_display_t* display = lv_display_get_default();
     context->wide = display != nullptr && lv_display_get_horizontal_resolution(display) >= 600;
 
@@ -226,8 +225,8 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     applyData(context);
 }
 
-void destroyWidgets(void* userData) {
-    auto* context = static_cast<Context*>(userData);
+void destroyWidgets(lv_event_t* event) {
+    auto* context = static_cast<Context*>(lv_event_get_user_data(event));
     if (context->refreshTimer != nullptr) {
         lv_timer_delete(context->refreshTimer);
         context->refreshTimer = nullptr;

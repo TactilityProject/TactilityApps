@@ -601,8 +601,7 @@ void render(App* app) {
     if (!app->toast.empty()) showToast(app);
 }
 
-void createWidgets(lv_obj_t* parent, void* userData) {
-    auto* app = static_cast<App*>(userData);
+void createWidgets(lv_obj_t* parent, App* app) {
     lv_obj_set_scrollable(parent, false);
     // Dialogs are added to the parent, so views are built in a container that can be emptied
     app->container = lv_obj_create(parent);
@@ -614,8 +613,8 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     render(app);
 }
 
-void destroyWidgets(void* userData) {
-    auto* app = static_cast<App*>(userData);
+void destroyWidgets(lv_event_t* event) {
+    auto* app = static_cast<App*>(lv_event_get_user_data(event));
     if (app->view == View::Form) readForm(app);
     if (app->toastTimer != nullptr) lv_timer_delete(app->toastTimer);
     app->toastTimer = nullptr;

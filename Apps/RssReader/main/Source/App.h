@@ -94,8 +94,8 @@ struct App {
 void pushAction(App* app, ActionType type, int32_t value = 0);
 /** Builds the current view. Requires the LVGL lock. */
 void render(App* app);
-void createWidgets(lv_obj_t* parent, void* userData);
-void destroyWidgets(void* userData);
+void createWidgets(lv_obj_t* parent, App* app);
+void destroyWidgets(lv_event_t* event);
 /** On the app task, without the LVGL lock */
 void handleActions(App* app);
 void handleFetch(App* app);

@@ -22,8 +22,8 @@ namespace {
 // state (recordings, selection, the audio task) must survive burial since
 // audiorecorderCreateWidgets() reruns and rebuilds the widgets from scratch when this
 // window resurfaces.
-void audiorecorderDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void audiorecorderDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     if (ctx->pollTimer != nullptr) {
         lv_timer_del(ctx->pollTimer);
         ctx->pollTimer = nullptr;
@@ -52,13 +52,20 @@ int main(int argc, char* argv[]) {
     struct AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create_ext(app_instance_id, audiorecorderCreateWidgets, audiorecorderDestroyWidgets, &ctx);
-    ctx.window = window;
-
-    bool should_close = false;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &ctx.window, nullptr) != ERROR_NONE;
     while (!should_close) {
         uint32_t flags = 0;
         task_event_group_wait_any(&event_group, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(ctx.window, &content)) {
+            if (content.is_new) {
+                audiorecorderCreateWidgets(content.root, &ctx);
+                lv_obj_add_event_cb(content.root, audiorecorderDestroyWidgets, LV_EVENT_DELETE, &ctx);
+            }
+            window_manager_end(ctx.window);
+        }
 
         if ((flags & ctx.deleteBit) != 0) {
             std::string path;
@@ -102,7 +109,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(ctx.window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_release_bit(&event_group, ctx.deleteBit);
     task_event_group_destruct(&event_group);

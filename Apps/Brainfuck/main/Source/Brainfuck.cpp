@@ -440,9 +440,7 @@ static lv_obj_t* createTextArea(lv_obj_t* parent, const char* placeholder) {
     return textarea;
 }
 
-void brainfuckCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void brainfuckCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, 0);
@@ -476,8 +474,8 @@ void brainfuckCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_hidden(ctx->statusline, true);
 }
 
-void brainfuckDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void brainfuckDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     // Kept for when the window is rebuilt
     ctx->code = lv_textarea_get_text(ctx->inputTa);
     ctx->inputTa = nullptr;

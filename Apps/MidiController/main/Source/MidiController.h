@@ -99,11 +99,11 @@ void encoderSetAllLeds(MidiController* mc, uint32_t rgb);            // set all 
 
 class MidiController final {
 public:
-    // window_manager_create()'s WindowCreateWidgetsFn - userData is the MidiController* for this instance.
-    static void createWidgets(lv_obj_t* parent, void* userData);
+    // Builds the widgets of the window. Requires the LVGL lock.
+    static void createWidgets(lv_obj_t* parent, MidiController* mc);
 
-    // window_manager_create_ext()'s WindowDestroyWidgetsFn. Also runs when another window covers this one.
-    static void destroyWidgets(void* userData);
+    // For LV_EVENT_DELETE of the window's root. Also runs when another window covers this one.
+    static void destroyWidgets(lv_event_t* event);
 
     // Call once, after the window has been torn down.
     void teardown();

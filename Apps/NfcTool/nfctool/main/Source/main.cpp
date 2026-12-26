@@ -26,13 +26,22 @@ int main(int argc, char* argv[]) {
 
     AppEventSubscription subscription {};
     check(app_event_subscribe(&subscription, &eventGroup) == ERROR_NONE);
-    const WindowId window = window_manager_create_ext(ctx->appInstanceId, nfcToolCreateWidgets, nfcToolDestroyWidgets, ctx);
-
-    bool shouldClose = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool shouldClose = window_manager_open(ctx->appInstanceId, &eventGroup, &window, nullptr) != ERROR_NONE;
     uint32_t pause = WAIT_FOREVER;
     while (!shouldClose) {
         uint32_t flags = 0;
         task_event_group_wait_any(&eventGroup, &flags, pause == WAIT_FOREVER ? portMAX_DELAY : pdMS_TO_TICKS(pause));
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                nfcToolCreateWidgets(content.root, ctx);
+                lv_obj_add_event_cb(content.root, nfcToolDestroyWidgets, LV_EVENT_DELETE, ctx);
+            }
+            window_manager_end(window);
+        }
 
         AppEvent event;
         while (app_event_poll(&subscription, &event) == ERROR_NONE) {
@@ -43,7 +52,7 @@ int main(int argc, char* argv[]) {
         pause = nfcToolScan(ctx);
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&subscription) == ERROR_NONE);
     nfcToolStop(ctx);
     task_event_group_release_bit(&eventGroup, ctx->actionBit);

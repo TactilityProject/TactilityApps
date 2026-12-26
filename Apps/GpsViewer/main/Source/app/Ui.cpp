@@ -844,8 +844,7 @@ void uiFree(UiState* ui) {
     }
 }
 
-void uiCreateWidgets(lv_obj_t* root, void* userData) {
-    auto* context = static_cast<AppContext*>(userData);
+void uiCreateWidgets(lv_obj_t* root, AppContext* context) {
     UiState& ui = *context->ui;
     ui.root = root;
     build(ui);
@@ -857,8 +856,8 @@ void setNightMode(AppContext& context, bool enable) {
     }
 }
 
-void uiDestroyWidgets(void* userData) {
-    auto* context = static_cast<AppContext*>(userData);
+void uiDestroyWidgets(lv_event_t* event) {
+    auto* context = static_cast<AppContext*>(lv_event_get_user_data(event));
     UiState& ui = *context->ui;
     forgetWidgets(ui);
     ui.root = nullptr;

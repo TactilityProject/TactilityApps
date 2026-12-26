@@ -39,12 +39,21 @@ int main(int argc, char* argv[]) {
     AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &eventGroup) == ERROR_NONE);
 
-    WindowId window = window_manager_create_ext(appInstanceId, toneCreateWidgets, toneDestroyWidgets, &ctx);
-
-    bool shouldClose = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool shouldClose = window_manager_open(appInstanceId, &eventGroup, &window, nullptr) != ERROR_NONE;
     while (!shouldClose) {
         uint32_t flags = 0;
         task_event_group_wait_any(&eventGroup, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                toneCreateWidgets(content.root, &ctx);
+                lv_obj_add_event_cb(content.root, toneDestroyWidgets, LV_EVENT_DELETE, &ctx);
+            }
+            window_manager_end(window);
+        }
 
         if ((flags & ctx.actionBit) != 0) {
             toneRunAction(&ctx);
@@ -68,7 +77,7 @@ int main(int argc, char* argv[]) {
     // Stop playback and join the audio task before the window (and its widgets) are destroyed.
     tone_playback_stop(&ctx.playback);
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_release_bit(&eventGroup, ctx.actionBit);
     task_event_group_destruct(&eventGroup);

@@ -63,11 +63,15 @@ bool LvglOutput::begin(Device* displayDevice, AppInstanceId app, int renderPerce
     const DisplayColorFormat format = display_get_color_format(displayDevice);
     monochrome = format == DISPLAY_COLOR_FORMAT_MONOCHROME || format == DISPLAY_COLOR_FORMAT_GRAYSCALE8;
     menu.setApp(app);
-    window = window_manager_create_ext(app, createWidgets, destroyWidgets, this);
-    if (window == 0) {
+    task_event_group_construct(&eventGroup);
+    if (window_manager_open(app, &eventGroup, &window, nullptr) != ERROR_NONE) {
+        window = 0;
+        task_event_group_destruct(&eventGroup);
         logError("LVGL window not created");
         return false;
     }
+    // The size of the image is needed below
+    update();
     lvgl_lock();
     if (image != nullptr) {
         lv_obj_update_layout(lv_screen_active());
@@ -127,8 +131,9 @@ void LvglOutput::end() {
     menu.hide();
     keyboard.hide();
     if (window != 0) {
-        window_manager_remove(window);
+        window_manager_close(window);
         window = 0;
+        task_event_group_destruct(&eventGroup);
     }
     const bool scaled = renderBuffer != nullptr;
     for (auto*& buffer : buffers) {
@@ -285,14 +290,24 @@ bool LvglOutput::readTouch(TouchState& state) {
     return state.count > 0;
 }
 
-void LvglOutput::createWidgets(lv_obj_t* root, void* userData) {
-    static_cast<LvglOutput*>(userData)->build(root);
+void LvglOutput::update() {
+    if (window == 0 || task_event_group_wait_any(&eventGroup, nullptr, 0) != ERROR_NONE) {
+        return;
+    }
+    WindowContent content {};
+    if (window_manager_begin(window, &content)) {
+        if (content.is_new) {
+            build(content.root);
+        }
+        window_manager_end(window);
+    }
 }
 
 void LvglOutput::build(lv_obj_t* root) {
     lv_obj_set_style_pad_all(root, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(root, 0, LV_PART_MAIN);
     lv_obj_set_scrollable(root, false);
+    lv_obj_add_event_cb(root, onWindowDeleted, LV_EVENT_DELETE, this);
     image = lv_image_create(root);
     // The frame's size: the image stays put when the window gets shorter for the on-screen keyboard
     if (frameWidth > 0 && frameHeight > 0) {
@@ -310,8 +325,8 @@ void LvglOutput::build(lv_obj_t* root) {
     keyboard.attach(root, image);
 }
 
-void LvglOutput::destroyWidgets(void* userData) {
-    auto* self = static_cast<LvglOutput*>(userData);
+void LvglOutput::onWindowDeleted(lv_event_t* event) {
+    auto* self = static_cast<LvglOutput*>(lv_event_get_user_data(event));
     self->keyboard.detach();
     self->menu.detach();
     self->image = nullptr;

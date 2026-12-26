@@ -20,5 +20,5 @@ struct Context {
     std::string historyResult;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void calculatorCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void calculatorCreateWidgets(lv_obj_t* parent, Context* ctx);

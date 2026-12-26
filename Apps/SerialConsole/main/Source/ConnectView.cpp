@@ -196,7 +196,7 @@ void connectViewStop(Context* app) {
     releaseUartDevices(state);
 
     // busDropdown/speedTextarea only exist while this window is topmost - skip reading them
-    // otherwise (final app teardown runs this after window_manager_remove() already deleted
+    // otherwise (final app teardown runs this after window_manager_close() already deleted
     // them; same reasoning as GPIO.cpp's periodic status timer guard).
     if (window_manager_get_state(app->window) != WINDOW_STATE_GRANTED) {
         return;
