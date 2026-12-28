@@ -1,0 +1,10 @@
+# Mystify Demo: starts the demo, which draws without LVGL widgets, and stops it again
+timeout 5000
+start tactility.mystifydemo
+wait app tactility.mystifydemo
+sleep 1000
+check app tactility.mystifydemo
+check running tactility.mystifydemo
+stop tactility.mystifydemo
+wait stopped tactility.mystifydemo
+check stopped tactility.mystifydemo

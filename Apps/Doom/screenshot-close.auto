@@ -1,0 +1,7 @@
+# Doom doesn't stop on request: quit through the main menu that screenshot.auto opened (Up wraps to Quit Game, Enter, then y to confirm)
+key up
+sleep 300
+key enter
+sleep 300
+key y
+wait stopped tactility.doom 20000

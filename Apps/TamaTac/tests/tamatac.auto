@@ -1,0 +1,19 @@
+# TamaTac: the pet screen and its menu
+timeout 5000
+start tactility.tamatac
+wait app tactility.tamatac
+sleep 1000
+check app tactility.tamatac
+check exists label[text="TamaTac"]
+check exists button[text="Feed"]
+check exists button[text="Sleep"]
+# The menu button of the toolbar shows LV_SYMBOL_LIST
+click "\uF00B"
+wait list_button[text="Stats"]
+check exists list_button[text="Achievements"]
+click "\uF00B"
+wait button[text="Feed"]
+check missing list_button[text="Stats"]
+stop tactility.tamatac
+wait stopped tactility.tamatac
+check stopped tactility.tamatac

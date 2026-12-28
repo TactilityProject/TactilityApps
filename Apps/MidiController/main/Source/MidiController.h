@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <memory>
 
+#include "LocalSynth.h"
 #include "MidiScales.h"
 #include "Sequencer.h"
 #include "UiKit.h"
@@ -22,6 +23,7 @@
 enum class MidiTransport {
     BLE = 0,
     USB = 1,
+    LOCAL = 2,  // the device's own audio output
 };
 
 // ---------------------------------------------------------------------------
@@ -117,10 +119,13 @@ public:
     // flash and NVS work, which the LVGL task can't do: its stack is in external RAM.
     // attachEventGroup() claims the bit that the LVGL task signals transport requests with.
     void attachEventGroup(struct TaskEventGroup* group);
+    // Checks whether the device has an audio output for the local sound transport
+    void detectLocalSound();
     // Restores the transport chosen in an earlier session (selection only, not its on/off state).
-    // Call before detectBleState() so a BLE session that is already running still wins.
+    // Call after detectLocalSound() and before detectBleState().
     void loadSettings();
-    // Picks up a BLE MIDI session that is already running, before the window is created
+    // Picks up a BLE MIDI session that is already running, before the window is created.
+    // Only when BLE is the chosen transport.
     void detectBleState();
     // Handles the pending transport request and Bluetooth events. Call when the event group wakes.
     void processEvents();
@@ -520,7 +525,7 @@ private:
     lv_timer_t* uiTimer_      = nullptr;  // 20ms BEATS step-cursor/note-off refresh
 
     // Which transport sendMidi() targets. Chosen in the transport selector before the switch is
-    // turned on; only one of bleRunning_/usbRunning_ is ever true.
+    // turned on; only one of bleRunning_/usbRunning_/localRunning_ is ever true.
     MidiTransport activeTransport_ = MidiTransport::BLE;
     // True once a transport has been chosen, either from the selector this session or from the
     // settings file. When set, the app opens the home view instead of the chooser on launch.
@@ -542,6 +547,11 @@ private:
     // USB MIDI state - no radio-enable dance needed, claim/release is synchronous.
     std::atomic<bool> usbRunning_ {false};
 
+    // Local sound: MIDI played on the device's audio output
+    bool localSoundAvailable_ = false;
+    std::atomic<bool> localRunning_ {false};
+    LocalSynth localSynth_;
+
     void handleTransportToggle(bool enabled);  // LVGL task: updates the UI and requests the transport change
     void applyTransport(bool enabled);         // App task: starts or stops the transport
     void failTransportStart();                 // Switches the UI back to off
@@ -550,8 +560,10 @@ private:
     void stopBleMidi();    // sends all-notes-off and stops BLE MIDI
     void startUsbMidi();
     void stopUsbMidi();    // sends all-notes-off and stops USB MIDI
+    void startLocalSound();
+    void stopLocalSound();
 
-    void showTransportSelect();  // opens the BLE/USB chooser over the current view
+    void showTransportSelect();  // opens the transport chooser over the current view
     void updateTransportButton();  // refresh the toolbar button label
     lv_obj_t* buildTransportSelectOverlay(lv_obj_t* parent);
     // Queues the chosen transport for the kernel file_ops task (this is called from the LVGL task).

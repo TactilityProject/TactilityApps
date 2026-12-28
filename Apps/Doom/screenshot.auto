@@ -1,0 +1,5 @@
+# The title screen takes a while to show
+sleep 6500
+# Escape opens the main menu, and any key hides the touch controls
+key esc
+sleep 800

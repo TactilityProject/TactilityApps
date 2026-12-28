@@ -210,7 +210,7 @@ bool TrackRecorder::start(IoTask& io, const char* root, uint32_t nowMs) {
                 return false;
             }
             char text[512];
-            const int header = gpxHeader(text, sizeof(text), APP_VERSION);
+            const int header = gpxHeader(text, sizeof(text), appVersion());
             const int track = header >= 0 ? gpxTrackStart(text + header, sizeof(text) - static_cast<size_t>(header), name) : -1;
             made = track >= 0 && fwrite(text, 1, static_cast<size_t>(header + track), file) == static_cast<size_t>(header + track);
             fclose(file);

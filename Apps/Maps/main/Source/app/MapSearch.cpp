@@ -317,8 +317,9 @@ void MapView::closeSearch() {
 
 void MapView::layoutSearch() {
     syncTouchKeyboard();
-    if (touchKeyboard.isOpen()) {
-        searchSheet.layout(width, height - TouchKeyboard::heightFor(width, height, sheetFont().lineHeight()), sheetFont(), true);
+    LvglTextInput* keyboard = output->textInput();
+    if (keyboard != nullptr && keyboard->isShown()) {
+        searchSheet.layout(width, rowsAboveKeyboard(), sheetFont(), true);
     } else {
         searchSheet.layout(width, height, sheetFont());
     }

@@ -118,7 +118,7 @@ public:
     bool fieldFocused() const { return focusField; }
 
     Event handleKey(uint32_t key);
-    /** A tap on the sheet (the caller sends taps on the on-screen keyboard to TouchKeyboard::tap and the key here). */
+    /** A tap on the sheet. */
     Event handleTap(int x, int y);
     /** A finger moved dy pixels (positive: down) while dragging on the list: scrolls whole rows, the selection stays. */
     Event handleDrag(int dy);

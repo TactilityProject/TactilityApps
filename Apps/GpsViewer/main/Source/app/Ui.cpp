@@ -743,6 +743,7 @@ void build(UiState& ui) {
         lv_obj_add_state(root, NIGHT_STATE);
     } else {
         lv_obj_remove_state(root, NIGHT_STATE);
+        ui.theme.background = lv_obj_get_style_bg_color(root, LV_PART_MAIN);
     }
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(root, 0, LV_PART_MAIN);

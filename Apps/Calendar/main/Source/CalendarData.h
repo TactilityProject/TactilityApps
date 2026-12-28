@@ -5,6 +5,11 @@
 #include <string>
 #include <vector>
 
+// The UTC offset in seconds of a local time, from the VTIMEZONE of tzid. unfolded holds one content line per '\n'.
+// false when the zone is missing or uses rules that aren't supported.
+bool calendarIcsZoneOffset(const std::string& unfolded, const std::string& tzid,
+                           int year, int month, int day, int minutes, int& offset);
+
 struct CalendarTimeZoneTransition {
     char start[16] {};
     int32_t offsetFrom = 0;
@@ -83,12 +88,30 @@ private:
 };
 
 bool calendarParseResponse(const std::string& xml, std::vector<CalendarEvent>& events);
+
+// A calendar object as the server stores it.
+struct CalendarObject {
+    std::string href;
+    std::string etag;
+    std::string ics;
+};
+// Moves the next complete entry of a partly received multistatus reply into a reply of its own.
+// Returns false while no entry is complete.
+bool calendarTakeResponse(std::string& buffer, std::string& reply);
+// The objects of a CalDAV multistatus reply. Returns false when the reply can't be read.
+bool calendarParseObjects(const std::string& xml, std::vector<CalendarObject>& objects);
 bool calendarExpandEventsForMonth(const std::vector<CalendarEvent>& events,
                                  int year, int month,
                                  std::vector<CalendarEvent>& monthEvents);
 bool calendarExpandEventsForDateRange(const std::vector<CalendarEvent>& events,
                                      const char* startDate, const char* endDateExclusive,
                                      std::vector<CalendarEvent>& rangeEvents);
+// The instant the event starts at. Returns false when its timing can't be resolved.
+bool calendarEventStartTime(const CalendarEvent& event, int64_t& start);
+// The local id in the object's events of an occurrence from another list, which is named by localId and the day
+// it starts. A list that the server expanded names occurrences in UTC, so the instant counts too.
+bool calendarFindOccurrence(const std::vector<CalendarEvent>& events, const char* startDate, const char* localId,
+                            int64_t startTime, char (&foundLocalId)[20]);
 bool calendarExpandEventsForInterval(const std::vector<CalendarEvent>& events,
                                     int64_t start, int64_t end,
                                     std::vector<CalendarEvent>& intervalEvents,

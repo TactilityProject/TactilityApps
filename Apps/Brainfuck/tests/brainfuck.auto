@@ -1,0 +1,16 @@
+# Brainfuck: runs a program that prints A
+timeout 5000
+start tactility.brainfuck
+wait app tactility.brainfuck
+wait settle
+check app tactility.brainfuck
+check exists label[text="Brainfuck"]
+check count textarea 2
+settext textarea:nth(0) "++++++++[>++++++++<-]>+."
+# The play button of the toolbar
+click button[text="\uF04B"]
+wait label[text*="Finished in"]
+check text textarea:nth(1) "A"
+stop tactility.brainfuck
+wait stopped tactility.brainfuck
+check stopped tactility.brainfuck

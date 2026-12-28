@@ -26,10 +26,6 @@ static const char* WHITE_NAME[7] = { "C","D","E","F","G","A","B" };
 static lv_color_t keyColorWhiteDefault() { return lv_color_hex(0xE8E8D4); }
 static lv_color_t keyColorBlackDefault() { return lv_color_hex(0x111111); }
 
-static inline lv_coord_t dispW() {
-    return (lv_coord_t)lv_display_get_horizontal_resolution(nullptr);
-}
-
 static void resetKeyColors(MidiController* mc) {
     auto& ks = mc->keys_;
 
@@ -231,7 +227,7 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
     // All Notes Off; clear the per-slot state so the next tap always sends Note On.
     for (auto& n : ks.lastNote) n = -1;
 
-    lv_coord_t W = dispW();
+    lv_coord_t W = mcLayout.contentW;
     const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
     const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
@@ -253,14 +249,12 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
     // -- Single control row: [<] [OCT-] [OCT] [OCT+] | [SCALE] [KEY-] [KEY] [KEY+] --
     lv_obj_t* ctrl = mcRow(root, rowH);
 
-    int btnH = MC_BTN_H;
-
     // Back button
     mcBackBtn(ctrl, cbBack, mc, MC_W_S);
 
     // OCT -
     lv_obj_t* octDownBtn = mcButton(ctrl);
-    lv_obj_set_size(octDownBtn, 144, btnH);
+    mcSetCtrlSize(octDownBtn, 144, MC_BTN_H);
     lv_obj_add_event_cb(octDownBtn, cbOctDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* odLbl = lv_label_create(octDownBtn);
     lv_label_set_text(odLbl, "OCT-");
@@ -273,27 +267,23 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(ks.octLbl, obuf);
     lv_obj_set_style_text_font(ks.octLbl, fontSmall, 0);
     lv_obj_set_style_text_color(ks.octLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_width(ks.octLbl, 144);
+    mcSetW(ks.octLbl, 144);
     lv_obj_set_style_text_align(ks.octLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     // OCT +
     lv_obj_t* octUpBtn = mcButton(ctrl);
-    lv_obj_set_size(octUpBtn, 144, btnH);
+    mcSetCtrlSize(octUpBtn, 144, MC_BTN_H);
     lv_obj_add_event_cb(octUpBtn, cbOctUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* ouLbl = lv_label_create(octUpBtn);
     lv_label_set_text(ouLbl, "OCT+");
     lv_obj_set_style_text_font(ouLbl, fontSmall, 0);
     lv_obj_center(ouLbl);
 
-    // Divider label
-    lv_obj_t* div = lv_label_create(ctrl);
-    lv_label_set_text(div, "|");
-    lv_obj_set_style_text_color(div, lv_color_hex(0x334455), 0);
-    lv_obj_set_style_text_font(div, fontSmall, 0);
+    mcSep(ctrl);
 
     // Scale cycle button
     lv_obj_t* scaleBtn = mcButton(ctrl);
-    lv_obj_set_size(scaleBtn, 224, btnH);
+    mcSetCtrlSize(scaleBtn, 224, MC_BTN_H);
     lv_obj_add_event_cb(scaleBtn, cbScaleCycle, LV_EVENT_CLICKED, mc);
     ks.scaleLbl = lv_label_create(scaleBtn);
     lv_label_set_text(ks.scaleLbl, MIDI_SCALES[ks.scale % NUM_MIDI_SCALES].name);
@@ -302,7 +292,7 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
 
     // KEY -
     lv_obj_t* keyDownBtn = mcButton(ctrl);
-    lv_obj_set_size(keyDownBtn, 112, btnH);
+    mcSetCtrlSize(keyDownBtn, 112, MC_BTN_H);
     lv_obj_add_event_cb(keyDownBtn, cbKeyDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* kdLbl = lv_label_create(keyDownBtn);
     lv_label_set_text(kdLbl, "KEY-");
@@ -314,12 +304,12 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(ks.keyLbl, KEY_NAMES[ks.key % 12]);
     lv_obj_set_style_text_font(ks.keyLbl, fontNormal, 0);
     lv_obj_set_style_text_color(ks.keyLbl, MC_VALUE(), 0);
-    lv_obj_set_width(ks.keyLbl, 96);
+    mcSetW(ks.keyLbl, 96);
     lv_obj_set_style_text_align(ks.keyLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     // KEY +
     lv_obj_t* keyUpBtn = mcButton(ctrl);
-    lv_obj_set_size(keyUpBtn, 112, btnH);
+    mcSetCtrlSize(keyUpBtn, 112, MC_BTN_H);
     lv_obj_add_event_cb(keyUpBtn, cbKeyUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* kuLbl = lv_label_create(keyUpBtn);
     lv_label_set_text(kuLbl, "KEY+");
@@ -342,7 +332,7 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
 
     ks.pianoArea = pianoArea;
 
-    int wkGap = 2;              // seam between white keys (dark bg shows through)
+    int wkGap = mcS(2);         // seam between white keys (dark bg shows through)
     int wkw   = W / 7;          // white key cell width
     int bkw   = (wkw * 3) / 5;  // black key width (~60%)
 
@@ -379,7 +369,7 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
         }
         lv_obj_set_style_text_font(lbl, fontSmall, 0);
         lv_obj_set_style_text_color(lbl, lv_color_hex(0x555566), 0);
-        lv_obj_align(lbl, LV_ALIGN_BOTTOM_MID, 0, -6);
+        lv_obj_align(lbl, LV_ALIGN_BOTTOM_MID, 0, -mcY(6));
 
         ks.whiteKey[k] = btn;
     }
@@ -408,14 +398,15 @@ void buildKeysView(MidiController* mc, lv_obj_t* parent) {
         ks.blackKey[k] = btn;
     }
 
-    // -- Status bar ------------------------------------------------------------
+    // -- Status bar (the control row shows the same on small displays) -------
     lv_obj_t* statusBar = mcContainer(root);
-    lv_obj_set_size(statusBar, LV_PCT(100), statusH);
+    lv_obj_set_size(statusBar, LV_PCT(100), mcY(statusH));
     lv_obj_set_style_bg_color(statusBar, lv_color_hex(0x0A0C14), 0);
     lv_obj_set_style_bg_opa(statusBar, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(statusBar, 0, 0);
-    lv_obj_set_style_pad_all(statusBar, 8, 0);
+    lv_obj_set_style_pad_all(statusBar, mcS(8), 0);
     lv_obj_set_scrollable(statusBar, false);
+    mcHideCompact(statusBar);
 
     ks.statusLbl = lv_label_create(statusBar);
     lv_obj_set_style_text_font(ks.statusLbl, fontSmall, 0);

@@ -1,4 +1,5 @@
 #include "CalendarData.h"
+#include "CalendarDate.h"
 
 #include <algorithm>
 #include <cerrno>
@@ -693,6 +694,25 @@ bool timeZoneOffsetAt(const std::string& tzid, const IcsDateTime& dateTime,
     return false;
 }
 
+} // namespace
+
+bool calendarIcsZoneOffset(const std::string& unfolded, const std::string& tzid,
+                           int year, int month, int day, int minutes, int& offset) {
+    const std::vector<TimeZoneTransition> transitions = parseTimeZoneTransitions(unfolded);
+    for (const TimeZoneTransition& transition : transitions) {
+        if (transition.tzid == tzid && !transition.recurrenceSupported) return false;
+    }
+    IcsDateTime dateTime {};
+    dateTime.year = year;
+    dateTime.month = month;
+    dateTime.day = day;
+    dateTime.hour = minutes / 60;
+    dateTime.minute = minutes % 60;
+    return timeZoneOffsetAt(tzid, dateTime, transitions, offset);
+}
+
+namespace {
+
 bool getCachedTimeZoneTransitions(const CalendarEvent& event,
                                   std::vector<TimeZoneTransition>& transitions) {
     if (event.timeZoneTransitionsIncomplete || event.timeZoneTransitionCount == 0) return false;
@@ -924,7 +944,9 @@ void parseVEvents(const std::string& calendarData,
         } else if (inEvent && equalsIgnoreCase(line, "END:VEVENT") && componentDepth == 1) {
             if ((!cancelled || !recurrenceId.empty()) &&
                 (!start.empty() || !recurrenceId.empty())) {
-                CalendarEvent event {};
+                // Built in the list: a local event is over 1 KB and this runs deep in the sync call chain.
+                events.emplace_back();
+                CalendarEvent& event = events.back();
                 copyText(event.uid, sizeof(event.uid), uid.c_str());
                 const std::string& occurrenceValue = recurrenceId.empty() ? start : recurrenceId;
                 const std::string& occurrenceParameters =
@@ -1012,7 +1034,8 @@ void parseVEvents(const std::string& calendarData,
                     event.recurrenceUnsupported = recurrenceUnsupported ||
                         recurrenceRule.size() >= sizeof(event.recurrenceRule);
                     event.excludedDatesIncomplete = excludedDatesIncomplete;
-                    events.push_back(event);
+                } else {
+                    events.pop_back();
                 }
             }
             inEvent = false;
@@ -1445,6 +1468,55 @@ bool CalendarResponseParser::append(const std::vector<CalendarEvent>& parsed) {
             events.reserve(capacity);
         }
         events.push_back(event);
+    }
+    return true;
+}
+
+// The decoded text of the first element with this name, empty without one.
+static std::string elementText(const std::string& xml, const XmlElement& parent, const char* name) {
+    XmlElement element;
+    bool found = false;
+    if (!findNextElement(xml, parent.contentStart, parent.contentEnd, name, element, found) || !found ||
+        element.selfClosing) {
+        return "";
+    }
+    return decodeXml(xml.substr(element.contentStart, element.contentEnd - element.contentStart));
+}
+
+bool calendarTakeResponse(std::string& buffer, std::string& reply) {
+    size_t position = 0;
+    XmlTag tag;
+    bool found = false;
+    while (nextXmlTag(buffer, position, tag, found) && found) {
+        if (!tag.closing && !tag.selfClosing && tag.localName == "response") {
+            size_t contentEnd = 0;
+            size_t end = 0;
+            if (!findElementEnd(buffer, tag, contentEnd, end)) return false;
+            reply = "<multistatus>" + buffer.substr(tag.start, end - tag.start) + "</multistatus>";
+            buffer.erase(0, end);
+            return true;
+        }
+        position = tag.end;
+    }
+    return false;
+}
+
+bool calendarParseObjects(const std::string& xml, std::vector<CalendarObject>& objects) {
+    objects.clear();
+    XmlElement root;
+    bool found = false;
+    if (!findNextElement(xml, 0, xml.size(), "multistatus", root, found) || !found) return false;
+    size_t position = root.contentStart;
+    while (position < root.contentEnd) {
+        XmlElement response;
+        if (!findDirectChild(xml, position, root.contentEnd, "response", response, found)) return false;
+        if (!found) break;
+        position = response.end;
+        CalendarObject object;
+        object.href = elementText(xml, response, "href");
+        object.etag = elementText(xml, response, "getetag");
+        object.ics = elementText(xml, response, "calendar-data");
+        if (!object.href.empty() && !object.ics.empty()) objects.push_back(std::move(object));
     }
     return true;
 }
@@ -2174,6 +2246,11 @@ bool eventInterval(const CalendarEvent& event, int64_t& start, int64_t& end) {
 
 } // namespace
 
+bool calendarEventStartTime(const CalendarEvent& event, int64_t& start) {
+    int64_t end = 0;
+    return eventInterval(event, start, end);
+}
+
 bool calendarExpandEventsForInterval(const std::vector<CalendarEvent>& events,
                                     int64_t start, int64_t end,
                                     std::vector<CalendarEvent>& intervalEvents,
@@ -2270,4 +2347,35 @@ bool calendarExpandEventsForDateRange(const std::vector<CalendarEvent>& events,
     }
     std::sort(rangeEvents.begin(), rangeEvents.end(), eventStartLess);
     return complete;
+}
+
+bool calendarFindOccurrence(const std::vector<CalendarEvent>& events, const char* startDate, const char* localId,
+                            int64_t startTime, char (&foundLocalId)[20]) {
+    int year = 0;
+    int month = 0;
+    int day = 0;
+    if (sscanf(startDate, "%d-%d-%d", &year, &month, &day) != 3) return false;
+    // The day in the list can differ from the day in the time zone of the series.
+    const CalendarDate date {year, month, day};
+    char first[11] {};
+    char last[11] {};
+    calendarDateKey(calendarAddDays(date, -3), first);
+    calendarDateKey(calendarAddDays(date, 4), last);
+    std::vector<CalendarEvent> occurrences;
+    calendarExpandEventsForDateRange(events, first, last, occurrences);
+    for (const CalendarEvent& candidate : occurrences) {
+        if (strcmp(candidate.recurrenceLocalId, localId) == 0) {
+            memcpy(foundLocalId, candidate.recurrenceLocalId, sizeof(candidate.recurrenceLocalId));
+            return true;
+        }
+    }
+    if (startTime == 0) return false;
+    for (const CalendarEvent& candidate : occurrences) {
+        int64_t candidateStart = 0;
+        if (calendarEventStartTime(candidate, candidateStart) && candidateStart == startTime) {
+            memcpy(foundLocalId, candidate.recurrenceLocalId, sizeof(candidate.recurrenceLocalId));
+            return true;
+        }
+    }
+    return false;
 }

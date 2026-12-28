@@ -28,10 +28,6 @@ static const char* SPEED_NAMES[] = { "1/4", "1/8", "1/16", "1/32" };
 static const int   SPEED_DIVS[]  = { 1,     2,     4,      8    };  // subdivisions of quarter note
 static const bool  IS_SHARP[12]  = { false,true,false,true,false,false,true,false,true,false,true,false };
 
-static inline lv_coord_t dispW() {
-    return (lv_coord_t)lv_display_get_horizontal_resolution(nullptr);
-}
-
 // ---------------------------------------------------------------------------
 // Arpeggio timer
 // ---------------------------------------------------------------------------
@@ -358,9 +354,8 @@ static void cbArpRootDelete(lv_event_t* e) {
 void buildArpView(MidiController* mc, lv_obj_t* parent) {
     auto& ap = mc->arp_;
 
-    lv_coord_t W = dispW();
+    lv_coord_t W = mcLayout.contentW;
     const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
     int hdrH    = MC_HDR_H;
     int ctrlH   = 88;
@@ -374,7 +369,7 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(root, 0, 0);
     lv_obj_set_style_pad_all(root, 0, 0);
-    lv_obj_set_style_pad_gap(root, 1, 0);
+    lv_obj_set_style_pad_gap(root, mcS(1), 0);
     lv_obj_set_scrollable(root, false);
     mc->currentViewRoot_ = root;
 
@@ -389,22 +384,21 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
         return mcValue(parent_, txt, w, col);
     };
 
-    // -- Header row -----------------------------------------------------------
+    // -- Header row (small displays have the back button in the pattern row) --
     lv_obj_t* hdr = makeRow(hdrH);
     mcBackBtn(hdr, cbBack, mc, MC_W_M);
-
-    lv_obj_t* titleLbl = lv_label_create(hdr);
-    lv_label_set_text(titleLbl, "ARPEGGIATOR");
-    lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-    lv_obj_set_style_text_color(titleLbl, lv_color_hex(0xFF8000), 0);
-    lv_obj_set_flex_grow(titleLbl, 1);
+    mcTitle(hdr, "ARPEGGIATOR", lv_color_hex(0xFF8000));
+    mcHideCompact(hdr);
 
     // -- Pattern row ---------------------------------------------------------
+    // Small displays leave out the captions of values that speak for themselves
     lv_obj_t* patRow = makeRow(ctrlH);
+    if (mcCompact()) mcBackBtn(patRow, cbBack, mc, MC_W_M);
     lv_obj_t* patLblHead = lv_label_create(patRow);
     lv_label_set_text(patLblHead, "PTRN:");
     lv_obj_set_style_text_font(patLblHead, fontSmall, 0);
     lv_obj_set_style_text_color(patLblHead, lv_color_hex(0x666688), 0);
+    mcHideCompact(patLblHead);
     makeSmallBtn(patRow, "<", cbPatternPrev);
     ap.patternLbl = makeLbl(patRow, ARP_PATTERNS[ap.pattern], 144, lv_color_hex(0x00DFFF));
     makeSmallBtn(patRow, ">", cbPatternNext);
@@ -413,8 +407,9 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(sep1, " CHORD:");
     lv_obj_set_style_text_font(sep1, fontSmall, 0);
     lv_obj_set_style_text_color(sep1, lv_color_hex(0x666688), 0);
+    mcHideCompact(sep1);
     lv_obj_t* chordBtn = mcButton(patRow);
-    lv_obj_set_size(chordBtn, 144, MC_BTN_H);
+    mcSetCtrlSize(chordBtn, 144, MC_BTN_H);
     lv_obj_add_event_cb(chordBtn, cbChordCycle, LV_EVENT_CLICKED, mc);
     ap.chordLbl = lv_label_create(chordBtn);
     lv_label_set_text(ap.chordLbl, CHORD_NAMES[ap.chordType]);
@@ -436,6 +431,7 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(spdHead, " SPD:");
     lv_obj_set_style_text_font(spdHead, fontSmall, 0);
     lv_obj_set_style_text_color(spdHead, lv_color_hex(0x666688), 0);
+    mcHideCompact(spdHead);
     makeSmallBtn(paramRow, "<", cbSpeedDown);
     ap.speedLbl = makeLbl(paramRow, SPEED_NAMES[ap.speedIdx], 144, lv_color_hex(0x00DFFF));
     makeSmallBtn(paramRow, ">", cbSpeedUp);
@@ -444,21 +440,23 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(bpmHead, " BPM:");
     lv_obj_set_style_text_font(bpmHead, fontSmall, 0);
     lv_obj_set_style_text_color(bpmHead, lv_color_hex(0x666688), 0);
+    mcHideCompact(bpmHead);
     makeSmallBtn(paramRow, "-", cbBpmDown);
     char bpmBuf[8]; snprintf(bpmBuf, sizeof(bpmBuf), "%d", ap.bpm);
     ap.bpmLbl = makeLbl(paramRow, bpmBuf, 160, lv_color_hex(0xFFE000));
     makeSmallBtn(paramRow, "+", cbBpmUp);
 
-    // -- Status + note label row -----------------------------------------------
+    // -- Status + note label row (small displays only highlight the key) -------
     lv_obj_t* statusRow = mcContainer(root);
-    lv_obj_set_size(statusRow, LV_PCT(100), statusH);
+    lv_obj_set_size(statusRow, LV_PCT(100), mcY(statusH));
     lv_obj_set_flex_flow(statusRow, LV_FLEX_FLOW_ROW);
     lv_obj_set_flex_align(statusRow, LV_FLEX_ALIGN_SPACE_BETWEEN, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_bg_color(statusRow, lv_color_hex(0x0A0C14), 0);
     lv_obj_set_style_bg_opa(statusRow, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(statusRow, 0, 0);
-    lv_obj_set_style_pad_all(statusRow, 8, 0);
+    lv_obj_set_style_pad_all(statusRow, mcS(8), 0);
     lv_obj_set_scrollable(statusRow, false);
+    mcHideCompact(statusRow);
 
     ap.statusLbl = lv_label_create(statusRow);
     lv_label_set_text(ap.statusLbl, "Tap a key to start");
@@ -477,7 +475,7 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_text_font(pOctHead, fontSmall, 0);
     lv_obj_set_style_text_color(pOctHead, lv_color_hex(0x666688), 0);
     lv_obj_t* pOctDown = mcButton(pianoHdrRow);
-    lv_obj_set_size(pOctDown, 88, 56);
+    mcSetCtrlSize(pOctDown, 88, 56);
     lv_obj_add_event_cb(pOctDown, cbPianoOctDown, LV_EVENT_CLICKED, mc);
     lv_obj_t* podl = lv_label_create(pOctDown); lv_label_set_text(podl, "-");
     lv_obj_set_style_text_font(podl, fontSmall, 0); lv_obj_center(podl);
@@ -486,10 +484,10 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
     lv_label_set_text(ap.pianoOctLbl, pianoOctBuf);
     lv_obj_set_style_text_font(ap.pianoOctLbl, fontSmall, 0);
     lv_obj_set_style_text_color(ap.pianoOctLbl, lv_color_hex(0xFFFFFF), 0);
-    lv_obj_set_width(ap.pianoOctLbl, 72);
+    mcSetW(ap.pianoOctLbl, 72);
     lv_obj_set_style_text_align(ap.pianoOctLbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_t* pOctUp = mcButton(pianoHdrRow);
-    lv_obj_set_size(pOctUp, 88, 56);
+    mcSetCtrlSize(pOctUp, 88, 56);
     lv_obj_add_event_cb(pOctUp, cbPianoOctUp, LV_EVENT_CLICKED, mc);
     lv_obj_t* poul = lv_label_create(pOctUp); lv_label_set_text(poul, "+");
     lv_obj_set_style_text_font(poul, fontSmall, 0); lv_obj_center(poul);
@@ -521,7 +519,7 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
         lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
         lv_obj_set_style_border_color(btn, lv_color_hex(0x444444), 0);
         lv_obj_set_style_border_width(btn, 1, 0);
-        lv_obj_set_style_radius(btn, 2, 0);
+        lv_obj_set_style_radius(btn, mcS(2), 0);
         lv_obj_set_style_pad_all(btn, 0, 0);
         lv_obj_set_user_data(btn, (void*)(intptr_t)note);
         lv_obj_add_event_cb(btn, cbPianoKey, LV_EVENT_CLICKED, mc);
@@ -533,7 +531,7 @@ void buildArpView(MidiController* mc, lv_obj_t* parent) {
         lv_label_set_text(lbl, noteName);
         lv_obj_set_style_text_font(lbl, fontSmall, 0);
         lv_obj_set_style_text_color(lbl, isSharp ? lv_color_hex(0x333333) : lv_color_hex(0x888888), 0);
-        lv_obj_align(lbl, LV_ALIGN_BOTTOM_MID, 0, -2);
+        lv_obj_align(lbl, LV_ALIGN_BOTTOM_MID, 0, -mcY(2));
         lv_obj_set_clickable(lbl, false);
 
         ap.pianoKey[k] = btn;

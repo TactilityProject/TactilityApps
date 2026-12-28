@@ -42,10 +42,6 @@ Theme makeTheme(bool night) {
     LvglThemeSettings settings;
     lvgl_theme_get_settings(&settings);
     const bool dark = settings.is_dark;
-    theme.background = dark ? lv_color_hex(0x21222B) : lv_color_hex(0xF3F3F3);
-    if (settings.surface_override) {
-        theme.background = settings.color_surface;
-    }
     theme.paintBackground = false;
     theme.text = dark ? lv_color_hex(0xE2E2E2) : lv_color_hex(0x1C1C1C);
     theme.dim = dark ? lv_color_hex(0x919191) : lv_color_hex(0x5E5E5E);

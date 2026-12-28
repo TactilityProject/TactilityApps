@@ -1,0 +1,354 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Weather"
+msgstr "天气"
+
+msgid "Now"
+msgstr "现在"
+
+msgid "Forecast"
+msgstr "预报"
+
+msgid "Details"
+msgstr "详情"
+
+msgid "Waiting for data"
+msgstr "等待数据"
+
+msgid "Updating..."
+msgstr "正在更新..."
+
+msgid "Feels like %d°"
+msgstr "体感 %d°"
+
+msgid "High %d°"
+msgstr "最高 %d°"
+
+msgid "Low %d°"
+msgstr "最低 %d°"
+
+msgid "Updated %H:%M"
+msgstr "更新于 %H:%M"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Temperature, next %d hours"
+msgstr "气温，未来 %d 小时"
+
+msgid "Low %s   High %s"
+msgstr "最低 %s   最高 %s"
+
+msgid "Found %s"
+msgstr "已找到 %s"
+
+msgid "Could not start the request"
+msgstr "无法启动请求"
+
+msgid "Could not start the search"
+msgstr "无法启动搜索"
+
+msgid "Type at least two characters"
+msgstr "请至少输入两个字符"
+
+msgid "Searching..."
+msgstr "搜索中..."
+
+msgid "Latitude must be between -90 and 90"
+msgstr "纬度必须介于 -90 和 90 之间"
+
+msgid "Longitude must be between -180 and 180"
+msgstr "经度必须介于 -180 和 180 之间"
+
+msgid "Locations"
+msgstr "地点"
+
+msgid "Keep at least one location"
+msgstr "至少保留一个地点"
+
+msgid "Location services are off. Enable them in Settings."
+msgstr "定位服务已关闭。请在设置中启用。"
+
+msgid "Waiting for a location fix..."
+msgstr "正在等待定位..."
+
+msgid "Could not start location services"
+msgstr "无法启动定位服务"
+
+msgid "My location"
+msgstr "我的位置"
+
+msgid "Humidity"
+msgstr "湿度"
+
+msgid "Wind"
+msgstr "风"
+
+msgid "Precipitation"
+msgstr "降水量"
+
+msgid "%d-day forecast"
+msgstr "%d 天预报"
+
+msgid "Temperature"
+msgstr "气温"
+
+msgid "N"
+msgstr "北"
+
+msgid "NE"
+msgstr "东北"
+
+msgid "E"
+msgstr "东"
+
+msgid "SE"
+msgstr "东南"
+
+msgid "S"
+msgstr "南"
+
+msgid "SW"
+msgstr "西南"
+
+msgid "W"
+msgstr "西"
+
+msgid "NW"
+msgstr "西北"
+
+msgid "Low"
+msgstr "低"
+
+msgid "Moderate"
+msgstr "中等"
+
+msgid "High"
+msgstr "高"
+
+msgid "Very high"
+msgstr "很高"
+
+msgid "Extreme"
+msgstr "极高"
+
+msgid "New moon"
+msgstr "新月"
+
+msgid "Waxing crescent"
+msgstr "娥眉月"
+
+msgid "First quarter"
+msgstr "上弦月"
+
+msgid "Waxing gibbous"
+msgstr "盈凸月"
+
+msgid "Full moon"
+msgstr "满月"
+
+msgid "Waning gibbous"
+msgstr "亏凸月"
+
+msgid "Last quarter"
+msgstr "下弦月"
+
+msgid "Waning crescent"
+msgstr "残月"
+
+msgid "UV index"
+msgstr "紫外线指数"
+
+msgid "Pressure"
+msgstr "气压"
+
+msgid "Visibility"
+msgstr "能见度"
+
+msgid "Dew point"
+msgstr "露点"
+
+msgid "Cloud cover"
+msgstr "云量"
+
+msgid "Sun & moon"
+msgstr "太阳和月亮"
+
+msgid "Sunrise %s"
+msgstr "日出 %s"
+
+msgid "Sunset %s"
+msgstr "日落 %s"
+
+msgid "Daylight %s"
+msgstr "日照 %s"
+
+msgid "Golden hour %s-%s, %s-%s"
+msgstr "黄金时刻 %s-%s，%s-%s"
+
+msgid "Location"
+msgstr "地点"
+
+msgid "Search a place"
+msgstr "搜索地点"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Latitude"
+msgstr "纬度"
+
+msgid "Longitude"
+msgstr "经度"
+
+msgid "Use my location"
+msgstr "使用我的位置"
+
+msgid "Saved locations"
+msgstr "已保存的地点"
+
+msgid "Units and refresh"
+msgstr "单位和刷新"
+
+msgid "Celsius"
+msgstr "摄氏度"
+
+msgid "Fahrenheit"
+msgstr "华氏度"
+
+msgid "Units"
+msgstr "单位"
+
+msgid "5 minutes"
+msgstr "5 分钟"
+
+msgid "10 minutes"
+msgstr "10 分钟"
+
+msgid "30 minutes"
+msgstr "30 分钟"
+
+msgid "Refresh every"
+msgstr "刷新间隔"
+
+msgid "Apply"
+msgstr "应用"
+
+msgid "Clear sky"
+msgstr "晴"
+
+msgid "Mainly clear"
+msgstr "大部晴朗"
+
+msgid "Partly cloudy"
+msgstr "局部多云"
+
+msgid "Overcast"
+msgstr "阴"
+
+msgid "Fog"
+msgstr "雾"
+
+msgid "Rime fog"
+msgstr "雾凇"
+
+msgid "Light drizzle"
+msgstr "小毛毛雨"
+
+msgid "Drizzle"
+msgstr "毛毛雨"
+
+msgid "Heavy drizzle"
+msgstr "大毛毛雨"
+
+msgid "Freezing drizzle"
+msgstr "冻毛毛雨"
+
+msgid "Light rain"
+msgstr "小雨"
+
+msgid "Rain"
+msgstr "雨"
+
+msgid "Heavy rain"
+msgstr "大雨"
+
+msgid "Freezing rain"
+msgstr "冻雨"
+
+msgid "Light snow"
+msgstr "小雪"
+
+msgid "Snow"
+msgstr "雪"
+
+msgid "Heavy snow"
+msgstr "大雪"
+
+msgid "Snow grains"
+msgstr "米雪"
+
+msgid "Rain showers"
+msgstr "阵雨"
+
+msgid "Heavy showers"
+msgstr "强阵雨"
+
+msgid "Snow showers"
+msgstr "阵雪"
+
+msgid "Thunderstorm"
+msgstr "雷暴"
+
+msgid "Thunder and hail"
+msgstr "雷暴伴冰雹"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid " %s, gusts %s"
+msgstr " %s，阵风 %s"
+
+msgid "Sun"
+msgstr "周日"
+
+msgid "Mon"
+msgstr "周一"
+
+msgid "Tue"
+msgstr "周二"
+
+msgid "Wed"
+msgstr "周三"
+
+msgid "Thu"
+msgstr "周四"
+
+msgid "Fri"
+msgstr "周五"
+
+msgid "Sat"
+msgstr "周六"
+
+msgid "Wi-Fi is off. Enable it in Settings."
+msgstr "Wi-Fi 已关闭。请在设置中启用。"
+
+msgid "Wi-Fi is not connected."
+msgstr "Wi-Fi 未连接。"
+
+msgid "Retry"
+msgstr "重试"
+
+msgid "OK"
+msgstr "确定"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "Saved locations are full. Delete one first."
+msgstr "已保存的地点已满。请先删除一个。"

@@ -6,6 +6,7 @@
 Apps/MidiController/main/Source/
 ├── MidiController.h          - mode enum, all state structs, class declaration
 ├── MidiController.cpp        - mode switching, HOME view, BLE/USB MIDI, app lifecycle
+├── LocalSynth.h / .cpp       - polyphonic synth that plays MIDI on the audio output
 ├── main.cpp                  - Tactility app entry point
 ├── MidiScales.h              - scale/key definitions and MIDI note helpers
 ├── UiKit.h                   - shared colours, metrics, and widget builders
@@ -102,7 +103,7 @@ Each mode has its own state struct nested inside `MidiController` (e.g. `RagaSta
 
 ## MIDI transport
 
-MIDI is sent over either Bluetooth LE or USB. On launch the app shows a transport chooser (unless BLE MIDI is already running). The toolbar `USB`/`BLE` button reopens the chooser while sending is stopped. The choice is stored in `activeTransport_` for the session.
+MIDI is sent over Bluetooth LE or USB, or played on the device's audio output. On the first launch the app shows a transport chooser. The choice is saved in `settings.properties` and restored on the next launch. The toolbar transport button reopens the chooser while sending is stopped. When BLE is the chosen transport and the radio is already on, BLE MIDI starts at launch.
 
 The toolbar switch calls `handleTransportToggle(true/false)`, which starts or stops the selected transport.
 
@@ -112,6 +113,8 @@ The toolbar switch calls `handleTransportToggle(true/false)`, which starts or st
 3. `sendMidi(cmd, d1, d2)` calls `bluetooth_midi_send()`.
 
 **USB:** `startUsbMidi()` calls `usb_midi_device_start()` and `sendMidi()` calls `usb_midi_device_send()`.
+
+**Sound:** offered when an audio stream device has an output. `startLocalSound()` opens the output (32 kHz, 16-bit stereo) and starts the render task of `LocalSynth`. `sendMidi()` queues the message for that task. The synth has 8 voices (triangle with some sawtooth, attack/decay/release envelope) and handles note on/off, pitch bend (±2 semitones) and CC 120/123. When the output stops working, the switch turns off.
 
 On stop or hide, `CC 123` (All Notes Off) is sent before the transport is stopped. Every `*_get()` helper returns a referenced `Device`, so each caller pairs it with `device_put()`.
 

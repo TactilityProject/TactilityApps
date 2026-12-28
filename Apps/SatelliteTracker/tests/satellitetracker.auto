@@ -1,0 +1,16 @@
+# Satellite Tracker: shows the map view and opens the settings view
+timeout 5000
+start tactility.satellitetracker
+wait app tactility.satellitetracker
+sleep 1000
+check app tactility.satellitetracker
+check exists label[text="Satellite Tracker"]
+# Settings button in the toolbar
+click button[text="\uF013"]
+wait label[text="Settings"]
+check exists label[text="Use the device location (GPS or network) when available"]
+check exists switch
+check missing label[text="Satellite Tracker"]
+stop tactility.satellitetracker
+wait stopped tactility.satellitetracker
+check stopped tactility.satellitetracker

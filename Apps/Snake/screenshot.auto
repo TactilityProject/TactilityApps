@@ -1,0 +1,4 @@
+# Starts an Easy game, which has no walls, so the snake survives until the screenshot
+click list_button[text="Easy"]
+wait label[text*="SCORE: "]
+sleep 1500

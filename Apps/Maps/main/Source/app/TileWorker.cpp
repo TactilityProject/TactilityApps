@@ -998,6 +998,7 @@ void TileWorker::want(const TileKey* tiles, int count, int visibleCount) {
     const int room = std::max(1, tileCache.slotCount() - CACHE_SPARE_SLOTS);
     wantedCount = std::min({ count, static_cast<int>(MAX_WANTED), room });
     visibleWanted = visibleCount < wantedCount ? visibleCount : wantedCount;
+    visibleLeftOut = visibleCount > wantedCount;
     if (wantedCount > 0 && tiles[0].z != wantedZoom) {
         // Another zoom level: tiles that failed are tried again when it comes back (one stayed magnified until a restart)
         wantedZoom = tiles[0].z;
@@ -1045,6 +1046,19 @@ bool TileWorker::isSettled(const TileKey& tile) const {
         }
     }
     return false;
+}
+
+bool TileWorker::isLeftOut(const TileKey& visibleTile) const {
+    // During a zoom animation the wanted tiles are still those of the previous zoom level
+    if (!visibleLeftOut || visibleTile.z != wantedZoom) {
+        return false;
+    }
+    for (int i = 0; i < visibleWanted; i++) {
+        if (wanted[i] == visibleTile) {
+            return false;
+        }
+    }
+    return true;
 }
 
 void TileWorker::tilesArrived(const TileKey* tiles, int count) {

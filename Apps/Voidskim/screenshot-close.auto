@@ -1,0 +1,12 @@
+# Voidskim doesn't stop on request. Escape pauses the race, Up wraps to Quit and Enter returns to the main menu.
+key esc
+sleep 300
+key up
+sleep 300
+key enter
+sleep 1000
+# On the main menu, Escape selects Quit and Enter activates it
+key esc
+sleep 300
+key enter
+wait stopped tactility.voidskim 10000

@@ -23,3 +23,7 @@ screenshots/
 
 *.code-workspace
 *.lnk
+
+# Output of Scripts/ci-tests.sh
+automatron-report.txt
+simulator.log

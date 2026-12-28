@@ -1,0 +1,8 @@
+# Opens the Hello World example from the menu and runs it
+click button[text=""]
+click list_button[text="Examples"]
+click list_button[text="Hello World"]
+wait gone list_button[text="Hello World"]
+# The play button of the toolbar
+click button[text=""]
+wait label[text*="Finished in"]

@@ -1,0 +1,18 @@
+# Tone: the waveform chips switch and the play button is shown, without playing
+timeout 5000
+start tactility.tone
+wait app tactility.tone
+wait settle
+check app tactility.tone
+check exists label[text="Tone"]
+check exists button[text*="Play"]
+check exists label[text*="ready"]
+check checked chip[text="Sine"]
+click chip[text="Square"]
+check checked chip[text="Square"]
+check unchecked chip[text="Sine"]
+click chip[text="Sine"]
+check checked chip[text="Sine"]
+stop tactility.tone
+wait stopped tactility.tone
+check stopped tactility.tone

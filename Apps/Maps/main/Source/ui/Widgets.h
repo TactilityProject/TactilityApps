@@ -109,7 +109,6 @@ public:
     void scrollPixels(int pixels);
 
     void layoutFullScreen(int width, int height, Font& font);
-    void layoutPopup(int width, int height, Font& font, int popupWidth);
     void draw(Canvas& canvas, Font& font, const UiTheme& theme);
 
     /**
@@ -158,79 +157,6 @@ private:
     int rowPixels = 24;
     int listTop = 0;
     bool fullScreen = true;
-};
-
-/** A question with a confirm and a cancel button. */
-class Dialog {
-public:
-    void open(const char* message, const char* confirmLabel, bool danger);
-    void close() { visible = false; }
-    bool isOpen() const { return visible; }
-
-    void layout(int width, int height, Font& font);
-    void draw(Canvas& canvas, Font& font, const UiTheme& theme);
-
-    /** Enter or Y confirm the focused button, Esc or N cancel, left/right/up/down/Tab move the focus. */
-    UiAction handleKey(uint32_t key);
-    /** Chosen for the confirm button, Back for cancel or a tap outside. */
-    UiAction handleTap(int x, int y);
-    /** Returns Chosen when the confirm button is focused. */
-    UiAction press();
-
-    /** For tests: the dialog, its buttons. */
-    const Rect& bounds() const { return frame; }
-    const Rect& confirmRect() const { return confirmButton; }
-    const Rect& cancelRect() const { return cancelButton; }
-
-private:
-    bool visible = false;
-    bool danger = false;
-    bool confirmFocused = false;
-    char text[96] = "";
-    char confirm[24] = "";
-    Rect frame {};
-    Rect confirmButton {};
-    Rect cancelButton {};
-    char lines[3][80] {};
-    int lineCount = 0;
-};
-
-/**
- * A one-line text field in a dialog, for names: typed on a keyboard, Backspace deletes, Enter or OK keeps the text,
- * Esc or Cancel drops it. Boards without a keyboard can only press OK or Cancel.
- */
-class TextPrompt {
-public:
-    static constexpr int TEXT_LENGTH = 48;
-
-    void open(const char* title, const char* text);
-    void close() { visible = false; }
-    bool isOpen() const { return visible; }
-    const char* text() const { return value; }
-
-    void layout(int width, int height, Font& font);
-    void draw(Canvas& canvas, Font& font, const UiTheme& theme);
-    /** Chosen: OK, Back: cancelled, Moved: the text changed. */
-    UiAction handleKey(uint32_t key);
-    UiAction handleTap(int x, int y);
-
-    /** For tests: the dialog, its text field and buttons. */
-    const Rect& bounds() const { return frame; }
-    const Rect& fieldRect() const { return field; }
-    const Rect& okRect() const { return okButton; }
-    const Rect& cancelRect() const { return cancelButton; }
-
-private:
-    void append(uint32_t codepoint);
-    void erase();
-
-    bool visible = false;
-    char heading[64] = "";
-    char value[TEXT_LENGTH] = "";
-    Rect frame {};
-    Rect field {};
-    Rect okButton {};
-    Rect cancelButton {};
 };
 
 } // namespace maps

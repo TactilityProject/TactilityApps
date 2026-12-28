@@ -133,6 +133,8 @@ public:
     }
     /** Whether a tile is cached or known to have no data. Call between lock() and unlock(). */
     bool isSettled(const TileKey& tile) const;
+    /** Whether a tile on screen is not drawn, because the cache is too small for all of them. Call between lock() and unlock(). */
+    bool isLeftOut(const TileKey& visibleTile) const;
     /**
      * New vector tiles are on the card: tiles without data and tiles drawn from lower zoom levels are drawn again,
      * only those the given tiles cover, or all of them when count is -1.
@@ -352,6 +354,8 @@ private:
     TileKey wanted[MAX_WANTED] {};
     int wantedCount = 0;
     int visibleWanted = 0;
+    /** Whether the cache has no room for some of the tiles on screen. */
+    bool visibleLeftOut = false;
     TileKey missing[64] {};
     int missingCount = 0;
     int missingNext = 0;

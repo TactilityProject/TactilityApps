@@ -174,6 +174,12 @@ static void cbTb3CanvasDraw(lv_event_t* e) {
 
     const lv_font_t* font = lvgl_get_text_font(FONT_SIZE_SMALL);
     int lineH = lv_font_get_line_height(font);
+    // Note names and step flags only when the widest of them fits a cell
+    int32_t widestText = 0;
+    for (const char* c = "C#"; *c != '\0'; c++) {
+        widestText += lv_font_get_glyph_width(font, (uint32_t)c[0], (uint32_t)c[1]);
+    }
+    bool showText = widestText <= cellW;
 
     lv_draw_rect_dsc_t cell;
     lv_draw_rect_dsc_init(&cell);
@@ -214,7 +220,7 @@ static void cbTb3CanvasDraw(lv_event_t* e) {
             label.text  = NOTES[midi % 12];
             label.color = lv_color_hex(isCurrent ? 0x000000 : 0xDDDDDD);
             label.ofs_y = (cellH - lineH) / 2;
-            lv_draw_label(layer, &label, &cellArea);
+            if (showText) lv_draw_label(layer, &label, &cellArea);
         }
 
         // Row 1: Oct up/down
@@ -228,7 +234,7 @@ static void cbTb3CanvasDraw(lv_event_t* e) {
             cell.bg_color = lv_color_hex(bgCol);
             lv_draw_rect(layer, &cell, &cellArea);
 
-            if (s.oct_up || s.oct_down) {
+            if (showText && (s.oct_up || s.oct_down)) {
                 label.text  = s.oct_up ? "+" : "-";
                 label.color = lv_color_hex(0xFFFFFF);
                 label.ofs_y = (cellH - lineH) / 2;
@@ -247,7 +253,7 @@ static void cbTb3CanvasDraw(lv_event_t* e) {
             cell.bg_color = lv_color_hex(bgCol);
             lv_draw_rect(layer, &cell, &cellArea);
 
-            if (s.accent || s.slide) {
+            if (showText && (s.accent || s.slide)) {
                 label.text  = (s.accent && s.slide) ? "AS" : (s.accent ? "A" : "S");
                 label.color = lv_color_hex(0xFFFFFF);
                 label.ofs_y = (cellH - lineH) / 2;
@@ -508,7 +514,7 @@ void buildTb3poView(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(root, 0, 0);
     lv_obj_set_style_pad_all(root, 0, 0);
-    lv_obj_set_style_pad_gap(root, 8, 0);
+    lv_obj_set_style_pad_gap(root, mcY(8), 0);
     lv_obj_set_scrollable(root, false);
     mc->currentViewRoot_ = root;
 
@@ -522,12 +528,6 @@ void buildTb3poView(MidiController* mc, lv_obj_t* parent) {
         return mcValue(par, txt, w, col);
     };
 
-    auto makeSep = [&](lv_obj_t* par) {
-        lv_obj_t* sep = lv_label_create(par);
-        lv_label_set_text(sep, "|");
-        lv_obj_set_style_text_font(sep, fontSmall, 0);
-        lv_obj_set_style_text_color(sep, lv_color_hex(0x334455), 0);
-    };
 
     // -- Control row -----------------------------------------------------------
     {
@@ -535,17 +535,17 @@ void buildTb3poView(MidiController* mc, lv_obj_t* parent) {
         mcBackBtn(row, cbTb3Back, mc, MC_W_S);
         lv_obj_t* playBtn = makeBtn(row, ts.playing ? "STOP" : "PLAY", 176, cbTb3Play, mc);
         ts.playLbl = lv_obj_get_child(playBtn, 0);
-        makeSep(row);
+        mcSep(row);
         makeBtn(row, "<", sBtnW, cbTb3BpmDown, mc);
         char bpmBuf[8]; snprintf(bpmBuf, sizeof(bpmBuf), "%d", ts.bpm);
         ts.bpmLbl = makeLbl(row, bpmBuf, 136, lv_color_hex(0xFFE000));
         makeBtn(row, ">", sBtnW, cbTb3BpmUp, mc);
-        makeSep(row);
+        mcSep(row);
         makeBtn(row, "<", sBtnW, cbTb3DensDown, mc);
         char densBuf[6]; snprintf(densBuf, sizeof(densBuf), "D:%d", ts.density);
         ts.densityLbl = makeLbl(row, densBuf, 112, lv_color_hex(0xFF8844));
         makeBtn(row, ">", sBtnW, cbTb3DensUp, mc);
-        makeSep(row);
+        mcSep(row);
         makeBtn(row, "REGEN", 200, cbTb3Regen, mc);
     }
 
@@ -569,17 +569,20 @@ void buildTb3poView(MidiController* mc, lv_obj_t* parent) {
         makeBtn(row, "<", sBtnW, cbTb3KeyDown, mc);
         ts.keyLbl = makeLbl(row, KEY_NAMES[ts.key], 88, lv_color_hex(0x88DDFF));
         makeBtn(row, ">", sBtnW, cbTb3KeyUp, mc);
-        makeSep(row);
+        mcSep(row);
         makeBtn(row, "<", sBtnW, cbTb3ScaleDown, mc);
         ts.scaleLbl = makeLbl(row, TB3_SCALE_NAMES[ts.scale], 176, lv_color_hex(0xAAFF88));
         makeBtn(row, ">", sBtnW, cbTb3ScaleUp, mc);
-        makeSep(row);
+        mcSep(row);
+        // The seed is only shown on larger displays
         lv_obj_t* seedHdr = lv_label_create(row);
         lv_label_set_text(seedHdr, "Seed:");
         lv_obj_set_style_text_font(seedHdr, fontSmall, 0);
         lv_obj_set_style_text_color(seedHdr, lv_color_hex(0x666688), 0);
+        mcHideCompact(seedHdr);
         char seedBuf[16]; snprintf(seedBuf, sizeof(seedBuf), "%08lX", (unsigned long)ts.seed);
         ts.seedLbl = makeLbl(row, seedBuf, 256, lv_color_hex(0x8888AA));
+        mcHideCompact(ts.seedLbl);
     }
 
     // -- Initial pattern + draw -------------------------------------------------

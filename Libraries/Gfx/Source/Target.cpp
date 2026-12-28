@@ -466,8 +466,8 @@ bool Target::set_transform(const Transform& transform) {
 
 #if GFX_HAS_PPA
     if (info_.format != DISPLAY_COLOR_FORMAT_RGB565) {
-        LOG_W(TAG, "Rotation/scaling needs an RGB565 display");
-        return false;
+        // The PPA path only handles native RGB565. The software scaler takes every 16-bit format.
+        return setupSoftwareTransform();
     }
 
     const MemoryPolicy source_policy { 0, MEMORY_CAPABILITY_EXTERNAL, 64 };
@@ -568,6 +568,11 @@ bool Target::setupSoftwareTransform() {
     if (!info_.fullFrameRequired) {
         const MemoryPolicy band_policy { MEMORY_CAPABILITY_INTERNAL | MEMORY_CAPABILITY_DMA, 0, 64 };
         band_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, rows, &band_policy);
+        // An ESP32 rarely has a large block of internal DMA memory left
+        while (band_buffer_ == nullptr && rows > 8) {
+            rows /= 2;
+            band_buffer_ = pixel_buffer_create_with_policy(info_.format, info_.width, rows, &band_policy);
+        }
         if (band_buffer_ != nullptr) {
             software_banded_ = true;
             software_band_rows_ = rows;
@@ -863,7 +868,10 @@ void Target::presentTransformed(struct PixelBuffer* output) {
         },
         .out = {
             .buffer = pixel_buffer_get_data(output),
-            .buffer_size = static_cast<uint32_t>(out_w * out_h * 2),
+            // The PPA only accepts whole cache lines. Owned pixel buffers are padded to 64 bytes.
+            .buffer_size = using_hw_output_
+                ? static_cast<uint32_t>(out_w * out_h * 2)
+                : static_cast<uint32_t>((out_w * out_h * 2 + 63) & ~63),
             .pic_w = static_cast<uint32_t>(out_w),
             .pic_h = static_cast<uint32_t>(out_h),
             .block_offset_x = 0,

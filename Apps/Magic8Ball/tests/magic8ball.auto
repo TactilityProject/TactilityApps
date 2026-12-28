@@ -1,0 +1,13 @@
+# Magic 8-Ball: shows the ball with its initial 8 and the input hint
+timeout 5000
+start tactility.magic8ball
+wait app tactility.magic8ball
+wait settle
+check app tactility.magic8ball
+check exists label[text="Magic 8-Ball"]
+check exists label[text="8"]
+# The hint depends on whether a keyboard is attached
+check exists 'label[text="Touch the ball to ask"], label[text="Touch or Space to ask  Q to exit"]'
+stop tactility.magic8ball
+wait stopped tactility.magic8ball
+check stopped tactility.magic8ball

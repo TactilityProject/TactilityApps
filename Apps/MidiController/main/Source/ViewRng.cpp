@@ -236,7 +236,6 @@ void buildRngView(MidiController* mc, lv_obj_t* parent) {
     auto& rn = mc->rng_;
 
     const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
     const lv_font_t* fontLarge  = lvgl_get_text_font(FONT_SIZE_LARGE);
 
     lv_obj_t* root = mcContainer(parent);
@@ -268,14 +267,10 @@ void buildRngView(MidiController* mc, lv_obj_t* parent) {
     // -- Row 1: header + play -------------------------------------------------
     lv_obj_t* row1 = makeRow();
     mcBackBtn(row1, cbBack, mc, MC_W_M);
-    lv_obj_t* titleLbl = lv_label_create(row1);
-    lv_label_set_text(titleLbl, "RNG JAMS");
-    lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-    lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x44FF88), 0);
-    lv_obj_set_flex_grow(titleLbl, 1);
+    mcTitle(row1, "RNG JAMS", lv_color_hex(0x44FF88));
 
     rn.playBtn = mcButton(row1);
-    lv_obj_set_size(rn.playBtn, 224, MC_BTN_H);
+    mcSetCtrlSize(rn.playBtn, 224, MC_BTN_H);
     lv_obj_set_style_bg_color(rn.playBtn, lv_color_hex(0x00AA44), 0);
     lv_obj_add_event_cb(rn.playBtn, cbPlayStop, LV_EVENT_CLICKED, mc);
     rn.playLbl = lv_label_create(rn.playBtn);
@@ -292,7 +287,7 @@ void buildRngView(MidiController* mc, lv_obj_t* parent) {
 
     makeHdr(row2, " Scale:");
     lv_obj_t* scaleBtn = mcButton(row2);
-    lv_obj_set_size(scaleBtn, 240, MC_BTN_H);
+    mcSetCtrlSize(scaleBtn, 240, MC_BTN_H);
     lv_obj_add_event_cb(scaleBtn, cbScaleCycle, LV_EVENT_CLICKED, mc);
     rn.scaleLbl = lv_label_create(scaleBtn);
     lv_label_set_text(rn.scaleLbl, MIDI_SCALES[rn.scaleIdx % NUM_MIDI_SCALES].name);

@@ -12,6 +12,7 @@
 #include <tactility/drivers/display.h>
 
 #include <lvgl.h>
+#include <lvgl/listener.h>
 #include <lvgl/lvgl.h>
 
 #include <cstdlib>
@@ -25,6 +26,7 @@ constexpr uint32_t TICK_INTERVAL_MS = 50;
 constexpr uint32_t AUTO_OFF_MS = 5 * 60 * 1000;
 
 struct Idle {
+    /** Only exists while LVGL is running, like the overlay */
     lv_timer_t* timer = nullptr;
     lv_obj_t* overlay = nullptr;
     std::unique_ptr<screensaver::Screensaver> animation;
@@ -161,30 +163,39 @@ void onTick(lv_timer_t*) {
     }
 }
 
+void onLvglStarted(void*) {
+    lvgl_lock();
+    idle->timer = lv_timer_create(onTick, TICK_INTERVAL_MS, nullptr);
+    lvgl_unlock();
+}
+
+void onLvglStopping(void*) {
+    lvgl_lock();
+    stopScreensaver();
+    lv_timer_delete(idle->timer);
+    idle->timer = nullptr;
+    lvgl_unlock();
+}
+
+LvglListener lvglListener = {
+    .on_started = onLvglStarted,
+    .on_stopping = onLvglStopping,
+    .context = nullptr,
+};
+
 }
 
 bool idleStart(const ScreensaverSettings& settings) {
-    if (!lvgl_is_running()) {
-        return false;
-    }
     srand(static_cast<unsigned int>(time(nullptr)));
-    lvgl_lock();
     idle = new Idle();
     idle->settings = settings;
-    idle->timer = lv_timer_create(onTick, TICK_INTERVAL_MS, nullptr);
-    lvgl_unlock();
-    return true;
+    return lvgl_listener_add(&lvglListener) == ERROR_NONE;
 }
 
 void idleStop() {
-    lvgl_lock();
-    if (idle != nullptr) {
-        stopScreensaver();
-        lv_timer_delete(idle->timer);
-        delete idle;
-        idle = nullptr;
-    }
-    lvgl_unlock();
+    lvgl_listener_remove(&lvglListener);
+    delete idle;
+    idle = nullptr;
 }
 
 void idleApplySettings(const ScreensaverSettings& settings) {
@@ -197,7 +208,7 @@ void idleApplySettings(const ScreensaverSettings& settings) {
 
 void idlePreview() {
     lvgl_lock();
-    if (idle != nullptr) {
+    if (idle != nullptr && idle->timer != nullptr) {
         startScreensaver();
     }
     lvgl_unlock();

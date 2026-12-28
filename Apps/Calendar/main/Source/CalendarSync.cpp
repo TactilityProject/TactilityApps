@@ -1,4 +1,5 @@
 #include "CalendarSync.h"
+#include "CalendarIcsEditor.h"
 
 #include <AppLocalisation.h>
 
@@ -12,6 +13,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <strings.h>
 #include <ctime>
 #include <string>
 #include <utility>
@@ -32,6 +34,12 @@ constexpr time_t HISTORY_SECONDS = 365 * 24 * 60 * 60;
 // Left free for the rest of the system while the event list grows.
 constexpr size_t MEMORY_RESERVE_BYTES = 64 * 1024;
 constexpr int HTTP_TIMEOUT_MS = 20000;
+// The sync buffers are off the task stack, which is too small for them during the TLS and parsing calls.
+const MemoryPolicy EXTERNAL_MEMORY_POLICY = { .required = 0, .desired = MEMORY_CAPABILITY_EXTERNAL, .alignment = 0 };
+constexpr size_t REPORT_BYTES = 768;
+constexpr size_t READ_BYTES = 2048;
+// The reply with the one event that is edited.
+constexpr size_t MAX_EVENT_REPLY_BYTES = 64 * 1024;
 
 // Room for the new list and for the copy of it that is made to write the cache.
 bool hasMemoryForEvents(size_t bytes) {
@@ -137,35 +145,66 @@ bool makeUpcomingReport(char* report, size_t size,
     return true;
 }
 
-bool performReport(const CalendarSyncSettings& settings, const char* report,
-                   CalendarResponseParser& parser, const char* invalidMessage,
-                   char* message, size_t messageSize) {
-    HttpClient* client = http_client_alloc();
-    if (client == nullptr) {
-        copyText(message, messageSize, tr("Could not create the HTTPS connection."));
-        return false;
-    }
+void configureClient(HttpClient* client, const CalendarSyncSettings& settings) {
     http_client_set_timeout(client, HTTP_TIMEOUT_MS);
     // A calendar server may redirect the collection URL, for example to its calendar path
     http_client_set_max_redirects(client, 3);
-    http_client_set_header(client, "Depth", "1");
-    http_client_set_header(client, "Content-Type", "application/xml; charset=utf-8");
-    http_client_set_header(client, "Accept", "application/xml");
     if (settings.username[0] != '\0') {
         // Sent right away, as the client doesn't answer a challenge. It isn't sent to another server after a redirect.
         const std::string authorization = makeBasicAuthorization(settings.username, settings.password);
         http_client_set_header(client, "Authorization", authorization.c_str());
     }
+}
+
+// Whether two https URLs name the same host and port.
+bool hasSameServer(const char* left, const char* right) {
+    if (strncmp(left, "https://", 8) != 0 || strncmp(right, "https://", 8) != 0) return false;
+    const size_t length = strcspn(left + 8, "/?#");
+    return length == strcspn(right + 8, "/?#") && strncasecmp(left + 8, right + 8, length) == 0;
+}
+
+// An href of the server resolved against the URL that answered: a full URL, a path on that server, or a name
+// next to the path of that URL.
+std::string resolveHref(const std::string& base, const std::string& href) {
+    if (href.compare(0, 8, "https://") == 0) return href;
+    const std::string origin = base.substr(0, base.find_first_of("/?#", 8));
+    if (!href.empty() && href[0] == '/') return origin + href;
+    std::string directory = base.substr(0, base.find_first_of("?#", 8));
+    const size_t slash = directory.rfind('/');
+    if (slash < 8) return origin + "/" + href;
+    directory.erase(slash + 1);
+    return directory + href;
+}
+
+void copyTransferFailure(char* message, size_t messageSize, int statusCode) {
+    if (statusCode == 401 || statusCode == 403) {
+        copyText(message, messageSize, tr("CalDAV authentication failed or access was denied."));
+    } else {
+        snprintf(message, messageSize, tr("CalDAV server returned HTTP %d."), statusCode);
+    }
+}
+
+bool performReport(const CalendarSyncSettings& settings, const char* report,
+                   CalendarResponseParser& parser, const char* invalidMessage,
+                   char* message, size_t messageSize, char* readBuffer) {
+    HttpClient* client = http_client_alloc();
+    if (client == nullptr) {
+        copyText(message, messageSize, tr("Could not create the HTTPS connection."));
+        return false;
+    }
+    configureClient(client, settings);
+    http_client_set_header(client, "Depth", "1");
+    http_client_set_header(client, "Content-Type", "application/xml; charset=utf-8");
+    http_client_set_header(client, "Accept", "application/xml");
 
     bool received = http_client_send(client, "REPORT", settings.calendarUrl, report, strlen(report)) == ERROR_NONE;
     const int statusCode = received ? http_client_get_status_code(client) : 0;
     // The bodies of redirects and authentication challenges are not part of the report.
     if (received && statusCode >= 200 && statusCode < 300) {
-        char buffer[2048];
         while (true) {
-            const int read = http_client_read(client, buffer, sizeof(buffer));
+            const int read = http_client_read(client, readBuffer, READ_BYTES);
             if (read == 0) break;
-            if (read < 0 || !parser.feed(buffer, static_cast<size_t>(read))) {
+            if (read < 0 || !parser.feed(readBuffer, static_cast<size_t>(read))) {
                 received = false;
                 break;
             }
@@ -209,8 +248,15 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
         return false;
     }
 
-    char fullReport[768] {};
-    char upcomingReport[768] {};
+    // The two reports are sent one after the other, so they share the report buffer.
+    char* report = static_cast<char*>(memory_alloc_with_policy(REPORT_BYTES + READ_BYTES, &EXTERNAL_MEMORY_POLICY));
+    if (report == nullptr) {
+        copyText(sync.fullError, sizeof(sync.fullError),
+                 tr("The calendar has too many events for the memory of this device."));
+        copyText(sync.upcomingError, sizeof(sync.upcomingError), sync.fullError);
+        return false;
+    }
+    char* readBuffer = report + REPORT_BYTES;
     char keepFrom[11] {};
     const time_t now = time(nullptr);
     tm oldest {};
@@ -219,26 +265,27 @@ bool syncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync
         strftime(keepFrom, sizeof(keepFrom), "%Y-%m-%d", &oldest);
     }
 
-    if (makeFullCalendarReport(fullReport, sizeof(fullReport),
+    if (makeFullCalendarReport(report, REPORT_BYTES,
                                sync.fullError, sizeof(sync.fullError))) {
         CalendarResponseParser parser(sync.events, keepFrom[0] != '\0' ? keepFrom : nullptr,
                                       hasMemoryForEvents);
-        sync.fullSucceeded = performReport(settings, fullReport, parser,
+        sync.fullSucceeded = performReport(settings, report, parser,
             tr("The full-calendar response is incomplete or invalid."),
-            sync.fullError, sizeof(sync.fullError));
+            sync.fullError, sizeof(sync.fullError), readBuffer);
     }
     // Frees the memory too: the next report needs it.
     if (!sync.fullSucceeded) std::vector<CalendarEvent>().swap(sync.events);
 
-    if (makeUpcomingReport(upcomingReport, sizeof(upcomingReport),
+    if (makeUpcomingReport(report, REPORT_BYTES,
                            sync.upcomingWindowStart, sizeof(sync.upcomingWindowStart),
                            sync.upcomingWindowEnd, sizeof(sync.upcomingWindowEnd),
                            sync.upcomingError, sizeof(sync.upcomingError))) {
         CalendarResponseParser parser(sync.upcomingEvents, nullptr, hasMemoryForEvents);
-        sync.upcomingSucceeded = performReport(settings, upcomingReport, parser,
+        sync.upcomingSucceeded = performReport(settings, report, parser,
             tr("The upcoming-events response is incomplete or invalid."),
-            sync.upcomingError, sizeof(sync.upcomingError));
+            sync.upcomingError, sizeof(sync.upcomingError), readBuffer);
     }
+    memory_free(report);
     if (!sync.upcomingSucceeded) std::vector<CalendarEvent>().swap(sync.upcomingEvents);
     const auto eventLess = [](const CalendarEvent& left, const CalendarEvent& right) {
         const int startCompare = strcmp(left.start, right.start);
@@ -639,6 +686,188 @@ bool calendarUpcomingWindowCoversNow(const char* windowStart, const char* window
 
 bool calendarSyncCalendar(const CalendarSyncSettings& settings, CalendarSyncResult& sync) {
     return syncCalendar(settings, sync);
+}
+
+bool calendarFetchEvent(const CalendarSyncSettings& settings, const char* uid, CalendarObject& object,
+                        std::string& reply, char* message, size_t messageSize) {
+    if (strncmp(settings.calendarUrl, "https://", 8) != 0 ||
+        strpbrk(settings.calendarUrl, "\r\n ") != nullptr) {
+        copyText(message, messageSize, tr("Enter a valid HTTPS calendar collection URL in Settings."));
+        return false;
+    }
+    std::string query =
+        "<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+        "<c:calendar-query xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\">"
+        "<d:prop><d:getetag/><c:calendar-data/></d:prop>"
+        "<c:filter><c:comp-filter name=\"VCALENDAR\"><c:comp-filter name=\"VEVENT\">"
+        "<c:prop-filter name=\"UID\"><c:text-match collation=\"i;octet\">";
+    for (const char* c = uid; *c != '\0'; ++c) {
+        if (*c == '&') query += "&amp;";
+        else if (*c == '<') query += "&lt;";
+        else if (*c == '>') query += "&gt;";
+        else query += *c;
+    }
+    query += "</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>";
+
+    char* readBuffer = static_cast<char*>(memory_alloc_with_policy(READ_BYTES, &EXTERNAL_MEMORY_POLICY));
+    HttpClient* client = readBuffer != nullptr ? http_client_alloc() : nullptr;
+    if (client == nullptr) {
+        memory_free(readBuffer);
+        copyText(message, messageSize, tr("Could not create the HTTPS connection."));
+        return false;
+    }
+    configureClient(client, settings);
+    http_client_set_header(client, "Depth", "1");
+    http_client_set_header(client, "Content-Type", "application/xml; charset=utf-8");
+    http_client_set_header(client, "Accept", "application/xml");
+
+    bool received = http_client_send(client, "REPORT", settings.calendarUrl, query.c_str(), query.size()) == ERROR_NONE;
+    const int statusCode = received ? http_client_get_status_code(client) : 0;
+    bool tooLarge = false;
+    bool found = false;
+    reply.clear();
+    std::string effectiveUrl;
+    if (received && statusCode >= 200 && statusCode < 300) {
+        const char* url = http_client_get_url(client);
+        effectiveUrl = url != nullptr ? url : settings.calendarUrl;
+        // Some servers ignore the filter and send the whole calendar, so only one entry is kept at a time.
+        std::string buffer;
+        std::string entry;
+        std::vector<CalendarObject> objects;
+        while (!found && !tooLarge) {
+            const int read = http_client_read(client, readBuffer, READ_BYTES);
+            if (read == 0) break;
+            if (read < 0) {
+                received = false;
+                break;
+            }
+            buffer.append(readBuffer, static_cast<size_t>(read));
+            while (!found && calendarTakeResponse(buffer, entry)) {
+                // The filter matches parts of a UID too.
+                if (calendarParseObjects(entry, objects) && !objects.empty() &&
+                    calendarIcsHasUid(objects.front().ics, uid)) {
+                    object = std::move(objects.front());
+                    reply = std::move(entry);
+                    found = true;
+                }
+            }
+            tooLarge = !found && buffer.size() > MAX_EVENT_REPLY_BYTES;
+        }
+    }
+    http_client_free(client);
+    memory_free(readBuffer);
+
+    if (tooLarge) {
+        copyText(message, messageSize, tr("This event is too large to edit."));
+        return false;
+    }
+    if (!received) {
+        copyText(message, messageSize, tr("Could not load the event. Check Wi-Fi, URL and HTTPS certificate."));
+        return false;
+    }
+    if (statusCode < 200 || statusCode >= 300) {
+        copyTransferFailure(message, messageSize, statusCode);
+        return false;
+    }
+    if (found) {
+        object.href = resolveHref(effectiveUrl, object.href);
+        return true;
+    }
+    copyText(message, messageSize, tr("The event was not found on the server. Sync and try again."));
+    return false;
+}
+
+bool calendarUpdateEvent(const CalendarSyncSettings& settings, const CalendarObject& object, const std::string& ics,
+                         char* message, size_t messageSize) {
+    // Without a version tag, the PUT could undo a change that another client made.
+    if (object.etag.empty()) {
+        copyText(message, messageSize, tr("The server sent no version of the event, so it can't be changed safely."));
+        return false;
+    }
+    HttpClient* client = http_client_alloc();
+    if (client == nullptr) {
+        copyText(message, messageSize, tr("Could not create the HTTPS connection."));
+        return false;
+    }
+    CalendarSyncSettings target = settings;
+    // The href comes from the server, and another server must not get the password.
+    if (!hasSameServer(settings.calendarUrl, object.href.c_str())) target.username[0] = '\0';
+    configureClient(client, target);
+    http_client_set_header(client, "Content-Type", "text/calendar; charset=utf-8");
+    http_client_set_header(client, "If-Match", object.etag.c_str());
+    const bool received = http_client_send(client, "PUT", object.href.c_str(), ics.data(), ics.size()) == ERROR_NONE;
+    const int statusCode = received ? http_client_get_status_code(client) : 0;
+    http_client_free(client);
+    if (received && statusCode == 412) {
+        copyText(message, messageSize, tr("The event changed on the server. Sync and try again."));
+        return false;
+    }
+    if (!received) {
+        copyText(message, messageSize, tr("Upload failed. Check Wi-Fi, URL and HTTPS certificate."));
+        return false;
+    }
+    if (statusCode < 200 || statusCode >= 300) {
+        copyTransferFailure(message, messageSize, statusCode);
+        return false;
+    }
+    return true;
+}
+
+bool calendarCreateEvent(const CalendarSyncSettings& settings, const char* uid, const std::string& ics,
+                         char* message, size_t messageSize, bool* exists) {
+    if (exists != nullptr) *exists = false;
+    if (strncmp(settings.calendarUrl, "https://", 8) != 0 ||
+        strpbrk(settings.calendarUrl, "\r\n ") != nullptr) {
+        copyText(message, messageSize, tr("Enter a valid HTTPS calendar collection URL in Settings."));
+        return false;
+    }
+    HttpClient* client = http_client_alloc();
+    if (client == nullptr) {
+        copyText(message, messageSize, tr("Could not create the HTTPS connection."));
+        return false;
+    }
+    configureClient(client, settings);
+
+    // The object goes next to the collection where the redirects of an OPTIONS request end. A server that
+    // doesn't answer it keeps the configured URL, and the PUT reports what is wrong. So does a redirect to
+    // another server, which must not get the password.
+    bool received = http_client_send(client, "OPTIONS", settings.calendarUrl, nullptr, 0) == ERROR_NONE;
+    int statusCode = received ? http_client_get_status_code(client) : 0;
+    const bool answered = received && statusCode >= 200 && statusCode < 300;
+    const char* effectiveUrl = answered ? http_client_get_url(client) : nullptr;
+    std::string url = effectiveUrl != nullptr && hasSameServer(settings.calendarUrl, effectiveUrl)
+        ? effectiveUrl
+        : settings.calendarUrl;
+    // The name goes into the path, before any query.
+    std::string tail;
+    const size_t tailStart = url.find_first_of("?#", 8);
+    if (tailStart != std::string::npos) {
+        tail = url.substr(tailStart);
+        url.erase(tailStart);
+    }
+    if (url.back() != '/') url += '/';
+    url += uid;
+    url += ".ics";
+    url += tail;
+
+    http_client_set_header(client, "Content-Type", "text/calendar; charset=utf-8");
+    http_client_set_header(client, "If-None-Match", "*");
+    received = http_client_send(client, "PUT", url.c_str(), ics.data(), ics.size()) == ERROR_NONE;
+    statusCode = received ? http_client_get_status_code(client) : 0;
+    http_client_free(client);
+    if (!received) {
+        copyText(message, messageSize, tr("Upload failed. Check Wi-Fi, URL and HTTPS certificate."));
+    } else if (statusCode == 405) {
+        copyText(message, messageSize, tr("The calendar does not accept new events."));
+    } else if (statusCode == 412) {
+        if (exists != nullptr) *exists = true;
+        copyText(message, messageSize, tr("An event with this ID already exists on the server."));
+    } else if (statusCode < 200 || statusCode >= 300) {
+        copyTransferFailure(message, messageSize, statusCode);
+    } else {
+        return true;
+    }
+    return false;
 }
 
 bool calendarSaveCache(const CalendarSyncSettings& settings,

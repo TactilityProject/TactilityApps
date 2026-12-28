@@ -142,7 +142,7 @@ void MapView::loadWaypoints() {
 
 void MapView::saveWaypoints() {
     ByteWriter text;
-    if (!waypoints.save(text, APP_VERSION)) {
+    if (!waypoints.save(text, appVersion())) {
         showToast("Could not save the waypoints");
         return;
     }
@@ -498,10 +498,7 @@ void MapView::askDeleteWaypoint(int index) {
     editingWaypoint = index;
     char message[96];
     snprintf(message, sizeof(message), "Delete %s?", waypoints.at(index).name);
-    dialogPurpose = DialogPurpose::DeleteWaypoint;
-    dialog.open(message, "Delete", true);
-    dialog.layout(width, height, overlay.font());
-    dirty = true;
+    openAlert(DialogPurpose::DeleteWaypoint, "Delete waypoint", message, "Delete");
 }
 
 void MapView::deleteWaypoint() {
@@ -528,10 +525,7 @@ void MapView::askRenameWaypoint(int index) {
         return;
     }
     editingWaypoint = index;
-    promptPurpose = PromptPurpose::RenameWaypoint;
-    prompt.open("Name of this waypoint", waypoints.at(index).name);
-    prompt.layout(width, height, overlay.font());
-    dirty = true;
+    openPrompt(PromptPurpose::RenameWaypoint, "Rename waypoint", "Name of this waypoint", waypoints.at(index).name);
 }
 
 void MapView::renameWaypoint(const char* name) {

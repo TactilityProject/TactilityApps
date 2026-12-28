@@ -3,7 +3,7 @@
 
 #include <screensaver.h>
 
-/** Starts watching the display for inactivity. @return false when LVGL isn't running. */
+/** Watches the display for inactivity whenever LVGL is running. @return false when it failed. */
 bool idleStart(const ScreensaverSettings& settings);
 
 /** Stops the screensaver and watching */

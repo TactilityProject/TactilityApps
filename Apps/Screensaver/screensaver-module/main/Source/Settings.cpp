@@ -3,6 +3,8 @@
 
 #include <app/paths.h>
 
+#include <tactility/filesystem/directory.h>
+
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -83,6 +85,9 @@ void settingsLoadOrDefault(ScreensaverSettings& settings) {
 
 bool settingsSave(const ScreensaverSettings& settings) {
     char path[256];
+    if (app_paths_get_user_data_directory(APP_ID, path, sizeof(path)) != ERROR_NONE || directory_make(path, true) != ERROR_NONE) {
+        return false;
+    }
     if (!getPath(path, sizeof(path))) {
         return false;
     }

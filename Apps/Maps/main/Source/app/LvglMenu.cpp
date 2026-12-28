@@ -10,6 +10,7 @@
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/list.h>
 #include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/system_bars.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -57,6 +58,60 @@ private:
     lv_group_t* previous;
 };
 
+LvglTileGridIndicator getPageIndicator(lv_obj_t*) {
+    if (system_bars_get_layout() != SYSTEM_BARS_LAYOUT_SIDE) {
+        return LVGL_TILE_GRID_INDICATOR_BELOW;
+    }
+    // The dots are on the inner side of the strip
+    return system_bars_get_alignment() == SYSTEM_BARS_ALIGNMENT_RIGHT ? LVGL_TILE_GRID_INDICATOR_RIGHT : LVGL_TILE_GRID_INDICATOR_LEFT;
+}
+
+bool isVerticalSwipe(lv_obj_t*) {
+    // The page buttons are up and down in the side layout
+    return system_bars_get_layout() == SYSTEM_BARS_LAYOUT_SIDE;
+}
+
+bool ignoreSwipe(lv_obj_t*) {
+    // A swipe down from the top of the screen opens the system menu
+    return system_bars_get_layout() == SYSTEM_BARS_LAYOUT_SIDE && system_bars_is_menu_swipe_zone_pressed();
+}
+
+void onPreviousPage(void* userData) {
+    lvgl_tile_grid_previous_page(static_cast<lv_obj_t*>(userData));
+}
+
+void onNextPage(void* userData) {
+    lvgl_tile_grid_next_page(static_cast<lv_obj_t*>(userData));
+}
+
+/** The grid that the page buttons of the system bars change. Only used with the LVGL lock held. */
+lv_obj_t* pagingGrid = nullptr;
+
+void onPagingGridDeleted(lv_event_t* event) {
+    if (pagingGrid == lv_event_get_target_obj(event)) {
+        pagingGrid = nullptr;
+        system_bars_set_page_button_callbacks(nullptr, nullptr, nullptr);
+        system_bars_set_page_buttons_visible(false);
+    }
+}
+
+void onPagingVisible(lv_obj_t* grid, bool visible) {
+    if (pagingGrid != grid) {
+        pagingGrid = grid;
+        lv_obj_add_event_cb(grid, onPagingGridDeleted, LV_EVENT_DELETE, nullptr);
+        system_bars_set_page_button_callbacks(onPreviousPage, onNextPage, grid);
+    }
+    system_bars_set_page_buttons_visible(visible);
+}
+
+/** A shorter window, e.g. under the statusbar, can need a second page for the tiles */
+const LvglTileGridPaging SYSTEM_BARS_PAGING = {
+    .get_indicator = getPageIndicator,
+    .is_vertical_swipe = isVerticalSwipe,
+    .ignore_swipe = ignoreSwipe,
+    .on_paging_visible = onPagingVisible,
+};
+
 } // namespace
 
 LvglMenu::~LvglMenu() {
@@ -85,6 +140,9 @@ void LvglMenu::attach(lv_obj_t* parent) {
 }
 
 void LvglMenu::detach() {
+    if (grid != nullptr) {
+        gridPage = lvgl_tile_grid_get_page(grid);
+    }
     root = nullptr;
     panel = nullptr;
     grid = nullptr;
@@ -265,6 +323,12 @@ bool LvglMenu::takeEvent(LvglMenuEvent& event) {
     return any;
 }
 
+void LvglMenu::dropEvents() {
+    lvgl_lock();
+    queueCount = 0;
+    lvgl_unlock();
+}
+
 void LvglMenu::push(LvglMenuEvent::Kind eventKind, uint16_t value, int16_t row) {
     if (queueCount < QUEUE_SIZE) {
         queue[queueCount++] = { eventKind, value, row };
@@ -272,6 +336,9 @@ void LvglMenu::push(LvglMenuEvent::Kind eventKind, uint16_t value, int16_t row) 
 }
 
 void LvglMenu::deleteLocked() {
+    if (grid != nullptr) {
+        gridPage = lvgl_tile_grid_get_page(grid);
+    }
     if (panel != nullptr) {
         lv_obj_delete(panel);
     }
@@ -326,6 +393,8 @@ void LvglMenu::buildLocked() {
         config.style = LVGL_TILE_GRID_STYLE_TILE;
         config.icon_color = LVGL_TILE_GRID_ICON_COLOR_DEFAULT;
         config.swipe_navigation = true;
+        config.paging = &SYSTEM_BARS_PAGING;
+        config.page = gridPage;
         config.callbacks.collect = collectTiles;
         config.callbacks.on_clicked = onTileClicked;
         config.callbacks.on_key = onTileKey;
@@ -367,7 +436,6 @@ void LvglMenu::buildLocked() {
                 lv_label_set_long_mode(description, LV_LABEL_LONG_MODE_WRAP);
                 lv_label_set_text(description, rowDescription(i));
                 lv_obj_set_style_text_font(description, lvgl_get_text_font(FONT_SIZE_SMALL), LV_STATE_DEFAULT);
-                lv_obj_set_style_text_color(description, lv_theme_get_color_secondary(description), LV_STATE_DEFAULT);
             }
             if (focused == nullptr || i == focusRow) {
                 focused = button;

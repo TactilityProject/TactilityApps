@@ -82,7 +82,7 @@ static void initFirstBall(MidiController::ZenState& zn, int w, int h) {
     zn.balls[0].y = h * 0.4f;
     zn.balls[0].vx = 2.0f * speedScale * ZEN_SPEED_FACTOR;
     zn.balls[0].vy = 1.5f * speedScale * ZEN_SPEED_FACTOR;
-    zn.balls[0].radius = 20;
+    zn.balls[0].radius = mcS(20);
     zn.balls[0].color  = ZEN_COLORS[0];
     zn.balls[0].active = true;
     zn.numBalls = 1;
@@ -126,7 +126,7 @@ static void cbZenDraw(lv_event_t* e) {
     // Draw wall segments
     lv_draw_line_dsc_t line;
     lv_draw_line_dsc_init(&line);
-    line.width = 12;
+    line.width = mcS(12);
     line.opa   = LV_OPA_COVER;
 
     for (int w = 0; w < TOTAL_WALL_SEGS; w++) {
@@ -344,7 +344,7 @@ static void cbAddBall(lv_event_t* e) {
     float ang = (float)(esp_random() % 628) * 0.01f;
     zn.balls[b].vx = cosf(ang) * spd;
     zn.balls[b].vy = sinf(ang) * spd;
-    zn.balls[b].radius = 20;
+    zn.balls[b].radius = mcS(20);
     zn.balls[b].color  = ZEN_COLORS[b % 4];
     zn.balls[b].active = true;
     zn.numBalls++;
@@ -447,7 +447,6 @@ void buildZenView(MidiController* mc, lv_obj_t* parent) {
 
     const lv_font_t* fontSmall = lvgl_get_text_font(FONT_SIZE_SMALL);
     int ctrlH = 88;
-    int btnH  = MC_BTN_H;
 
     lv_obj_t* root = mcContainer(parent);
     lv_obj_add_event_cb(root, cbZenRootDelete, LV_EVENT_DELETE, mc);
@@ -466,7 +465,7 @@ void buildZenView(MidiController* mc, lv_obj_t* parent) {
 
     auto makeCtrlBtn = [&](const char* lbl, lv_event_cb_t cb) {
         lv_obj_t* btn = mcButton(ctrl);
-        lv_obj_set_size(btn, 112, btnH);
+        mcSetCtrlSize(btn, 112, MC_BTN_H);
         lv_obj_add_event_cb(btn, cb, LV_EVENT_CLICKED, mc);
         lv_obj_t* l = lv_label_create(btn);
         lv_label_set_text(l, lbl);
@@ -487,7 +486,7 @@ void buildZenView(MidiController* mc, lv_obj_t* parent) {
     { char buf[6]; snprintf(buf, sizeof(buf), "O:%d", zn.octave); lv_label_set_text(zn.octLbl, buf); }
     lv_obj_set_style_text_font(zn.octLbl, fontSmall, 0);
     lv_obj_set_style_text_color(zn.octLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_width(zn.octLbl, 112);
+    mcSetW(zn.octLbl, 112);
     lv_obj_set_style_text_align(zn.octLbl, LV_TEXT_ALIGN_CENTER, 0);
 
     zn.ballCntLbl = lv_label_create(ctrl);
@@ -500,7 +499,7 @@ void buildZenView(MidiController* mc, lv_obj_t* parent) {
       lv_label_set_text(zn.statusLbl, sbuf); }
     lv_obj_set_style_text_font(zn.statusLbl, fontSmall, 0);
     lv_obj_set_style_text_color(zn.statusLbl, lv_color_hex(0x00DFFF), 0);
-    lv_obj_set_flex_grow(zn.statusLbl, 1);
+    mcGrowLine(zn.statusLbl, fontSmall);
     lv_obj_set_style_text_align(zn.statusLbl, LV_TEXT_ALIGN_RIGHT, 0);
 
     // -- Physics area (fills remaining space below controls) -------------------

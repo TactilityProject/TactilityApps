@@ -250,7 +250,7 @@ static void cbBaby8PatDown(lv_event_t* e) {
     bs.patternIdx = (bs.patternIdx + 7) % 8;
     memcpy(bs.steps, bs.patterns[bs.patternIdx], sizeof(bs.steps));
     if (bs.patLbl) {
-        char buf[6]; snprintf(buf, sizeof(buf), "P:%d", bs.patternIdx + 1);
+        char buf[16]; snprintf(buf, sizeof(buf), "P:%d", bs.patternIdx + 1);
         lv_label_set_text(bs.patLbl, buf);
     }
     baby8UpdateStepColors(mc);
@@ -265,7 +265,7 @@ static void cbBaby8PatUp(lv_event_t* e) {
     bs.patternIdx = (bs.patternIdx + 1) % 8;
     memcpy(bs.steps, bs.patterns[bs.patternIdx], sizeof(bs.steps));
     if (bs.patLbl) {
-        char buf[6]; snprintf(buf, sizeof(buf), "P:%d", bs.patternIdx + 1);
+        char buf[16]; snprintf(buf, sizeof(buf), "P:%d", bs.patternIdx + 1);
         lv_label_set_text(bs.patLbl, buf);
     }
     baby8UpdateStepColors(mc);
@@ -280,7 +280,6 @@ void buildBaby8View(MidiController* mc, lv_obj_t* parent) {
     auto& bs = mc->baby8_;
 
     const lv_font_t* fontSmall  = lvgl_get_text_font(FONT_SIZE_SMALL);
-    const lv_font_t* fontNormal = lvgl_get_text_font(FONT_SIZE_DEFAULT);
 
     int sBtnW = 88;
 
@@ -291,7 +290,7 @@ void buildBaby8View(MidiController* mc, lv_obj_t* parent) {
     lv_obj_set_style_bg_opa(root, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(root, 0, 0);
     lv_obj_set_style_pad_all(root, 0, 0);
-    lv_obj_set_style_pad_gap(root, 8, 0);
+    lv_obj_set_style_pad_gap(root, mcY(8), 0);
     lv_obj_set_scrollable(root, false);
     mc->currentViewRoot_ = root;
 
@@ -305,30 +304,20 @@ void buildBaby8View(MidiController* mc, lv_obj_t* parent) {
         return mcValue(par, txt, w, col);
     };
 
-    auto makeSep = [&](lv_obj_t* par) {
-        lv_obj_t* sep = lv_label_create(par);
-        lv_label_set_text(sep, "|");
-        lv_obj_set_style_text_font(sep, fontSmall, 0);
-        lv_obj_set_style_text_color(sep, lv_color_hex(0x334455), 0);
-    };
 
     // -- Control row -----------------------------------------------------------
     {
         lv_obj_t* row = makeRow();
         mcBackBtn(row, cbBaby8Back, mc, MC_W_S);
-        lv_obj_t* titleLbl = lv_label_create(row);
-        lv_label_set_text(titleLbl, "BABY-8");
-        lv_obj_set_style_text_font(titleLbl, fontNormal, 0);
-        lv_obj_set_style_text_color(titleLbl, lv_color_hex(0x44BBFF), 0);
-        lv_obj_set_flex_grow(titleLbl, 1);
+        mcTitle(row, "BABY-8", lv_color_hex(0x44BBFF));
         lv_obj_t* playBtn = makeBtn(row, bs.playing ? "STOP" : "PLAY", 176, cbBaby8Play, mc);
         bs.playLbl = lv_obj_get_child(playBtn, 0);
-        makeSep(row);
+        mcSep(row);
         makeBtn(row, "<", sBtnW, cbBaby8BpmDown, mc);
         char bufBpm[8]; snprintf(bufBpm, sizeof(bufBpm), "%d", bs.bpm);
         bs.bpmLbl = makeLbl(row, bufBpm, 136, lv_color_hex(0xFFE000));
         makeBtn(row, ">", sBtnW, cbBaby8BpmUp, mc);
-        makeSep(row);
+        mcSep(row);
         makeBtn(row, "<", sBtnW, cbBaby8SwingDown, mc);
         char bufSw[8]; snprintf(bufSw, sizeof(bufSw), "%d%%", bs.swing);
         bs.swingLbl = makeLbl(row, bufSw, 128, lv_color_hex(0xAADDFF));
@@ -345,25 +334,24 @@ void buildBaby8View(MidiController* mc, lv_obj_t* parent) {
         lv_obj_set_style_bg_color(gridArea, lv_color_hex(0x050810), 0);
         lv_obj_set_style_bg_opa(gridArea, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(gridArea, 0, 0);
-        lv_obj_set_style_pad_all(gridArea, 16, 0);
-        lv_obj_set_style_pad_gap(gridArea, 12, 0);
+        lv_obj_set_style_pad_hor(gridArea, mcX(16), 0);
+        lv_obj_set_style_pad_ver(gridArea, mcY(16), 0);
+        lv_obj_set_style_pad_gap(gridArea, mcX(12), 0);
         lv_obj_set_scrollable(gridArea, false);
-
-        // Compute cell size from available space
-        int cellW = (lv_display_get_horizontal_resolution(nullptr) - 32 - 7 * 12) / 8;
 
         for (int i = 0; i < 8; i++) {
             lv_obj_t* cell = mcContainer(gridArea);
-            lv_obj_set_size(cell, cellW, LV_PCT(100));
+            lv_obj_set_size(cell, 0, LV_PCT(100));
+            lv_obj_set_flex_grow(cell, 1);
             lv_obj_set_flex_flow(cell, LV_FLEX_FLOW_COLUMN);
             lv_obj_set_flex_align(cell, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-            lv_obj_set_style_radius(cell, 16, 0);
+            lv_obj_set_style_radius(cell, mcS(16), 0);
             lv_obj_set_style_border_width(cell, 1, 0);
             lv_obj_set_style_border_color(cell, lv_color_hex(0x334455), 0);
             lv_obj_set_style_bg_color(cell, lv_color_hex(bs.steps[i].gate ? 0x006622u : 0x222222u), 0);
             lv_obj_set_style_bg_opa(cell, LV_OPA_COVER, 0);
-            lv_obj_set_style_pad_all(cell, 8, 0);
-            lv_obj_set_style_pad_gap(cell, 8, 0);
+            lv_obj_set_style_pad_all(cell, mcS(8), 0);
+            lv_obj_set_style_pad_gap(cell, mcY(8), 0);
             lv_obj_set_scrollable(cell, false);
             lv_obj_set_clickable(cell, true);
             lv_obj_add_event_cb(cell, cbBaby8StepTap, LV_EVENT_CLICKED, mc);

@@ -1,0 +1,17 @@
+# Doom: starts the game and quits it from the menu
+timeout 5000
+# Doom only reads the keyboards that exist when it starts, so the virtual one is created first
+key next
+start tactility.doom
+wait app tactility.doom
+sleep 8000
+check app tactility.doom
+key esc
+sleep 500
+key up
+sleep 300
+key enter
+sleep 300
+key y
+wait stopped tactility.doom 20000
+check stopped tactility.doom

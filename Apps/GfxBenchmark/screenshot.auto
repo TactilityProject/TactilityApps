@@ -1,0 +1,2 @@
+# The benchmark needs time to draw its first results
+sleep 2000

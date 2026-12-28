@@ -10,6 +10,11 @@ on:
 
 jobs:
   Apps:
+    # Promotions from beta into stable are skipped. The apps don't change, and the stable SDK is built from the same code
+    # as the newest beta SDK, which the push build of beta used. Tactility Release Manager checks that it did (and offers
+    # to re-run it otherwise). A cancelled run would also mark the commit of beta as cancelled.
+    # Promotions from main into beta still build: the beta SDK isn't the -dev SDK that main builds against.
+    if: github.event_name != 'pull_request' || !(github.head_ref == 'beta' && github.base_ref == 'stable')
     uses: TactilityProject/TactilityAppPublisher/.github/workflows/publish.yml@main
     permissions:
       contents: read
@@ -17,4 +22,6 @@ jobs:
       id-token: write
     with:
       target: s3
+      # Runs the host tests of Calendar, and the Automatron tests on the simulator with the apps of the linux-x86_64 build
+      test_command: sh Apps/Calendar/tests/run.sh && bash Scripts/ci-tests.sh
     secrets: inherit

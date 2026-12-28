@@ -1,0 +1,11 @@
+# rcc700: compile a C file in the Terminal, then close the Terminal
+# The Terminal only exits when every step succeeded.
+timeout 5000
+start tactility.terminal
+wait app tactility.terminal
+# The Terminal finds new keyboards once a second
+type ""
+sleep 1500
+type "echo 'int main(void) { return 0; }' > automatron-rcc700.c && rcc700 automatron-rcc700.c && rm automatron-rcc700.c automatron-rcc700.elf && exit\n"
+wait stopped tactility.terminal 20000
+check stopped tactility.terminal

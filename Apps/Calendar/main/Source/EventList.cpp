@@ -3,8 +3,10 @@
 #include <AppLocalisation.h>
 
 #include <lvgl/fonts.h>
+#include <lvgl/grid_navigation.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <string>
@@ -49,7 +51,7 @@ void addHeader(lv_obj_t* list, const char* dayKey, const CalendarDate& today) {
 }
 
 // CalendarEvent::start is "YYYY-MM-DD HH:MM[ zone]" or "YYYY-MM-DD (all day)".
-void addRow(lv_obj_t* list, const CalendarEvent& event, const char* listedDay, const CalendarDate& today) {
+lv_obj_t* addRow(lv_obj_t* list, const CalendarEvent& event, const char* listedDay, const CalendarDate& today) {
     const size_t length = strlen(event.start);
     char time[6] {};
     const char* zone = nullptr;
@@ -67,6 +69,11 @@ void addRow(lv_obj_t* list, const CalendarEvent& event, const char* listedDay, c
     lv_obj_set_style_border_width(row, 1, LV_PART_MAIN);
     lv_obj_set_style_border_color(row, lv_obj_get_style_text_color(list, LV_PART_MAIN), LV_PART_MAIN);
     lv_obj_set_style_border_opa(row, LV_OPA_20, LV_PART_MAIN);
+    lv_obj_set_style_bg_color(row, lv_theme_get_color_primary(list), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_opa(row, LV_OPA_20, LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(row, lv_theme_get_color_primary(list), LV_STATE_FOCUS_KEY);
+    lv_obj_set_style_bg_opa(row, LV_OPA_30, LV_STATE_FOCUS_KEY);
+    lv_obj_set_clickable(row, true);
 
     lv_obj_t* timeLabel = addLabel(row, allDay ? tr("all day") : time, FONT_SIZE_SMALL);
     // Wide enough for "00:00" and "all day", so that the titles line up.
@@ -88,6 +95,7 @@ void addRow(lv_obj_t* list, const CalendarEvent& event, const char* listedDay, c
     if (!details.empty()) {
         lv_obj_set_width(addLabel(texts, details.c_str(), FONT_SIZE_SMALL), LV_PCT(100));
     }
+    return row;
 }
 
 } // namespace
@@ -100,9 +108,8 @@ lv_obj_t* eventListCreate(lv_obj_t* parent) {
     lv_obj_set_style_border_width(list, 0, LV_PART_MAIN);
     lv_obj_set_scroll_dir(list, LV_DIR_VER);
     lv_obj_set_scrollbar_mode(list, LV_SCROLLBAR_MODE_AUTO);
-    if (lv_group_t* group = lv_group_get_default()) {
-        lv_group_add_obj(group, list);
-    }
+    // The arrow keys move between the rows.
+    lvgl_grid_navigation_add(list);
     return list;
 }
 
@@ -110,8 +117,13 @@ void eventListAddMessage(lv_obj_t* list, const char* message) {
     lv_obj_set_width(addLabel(list, message, FONT_SIZE_DEFAULT), LV_PCT(100));
 }
 
+size_t eventListRowIndex(const lv_obj_t* row) {
+    return static_cast<size_t>(reinterpret_cast<uintptr_t>(lv_obj_get_user_data(const_cast<lv_obj_t*>(row))));
+}
+
 void eventListAddEvents(lv_obj_t* list, const std::vector<CalendarEvent>& events,
-                        const CalendarDate& firstDay, const CalendarDate& today) {
+                        const CalendarDate& firstDay, const CalendarDate& today,
+                        tt::std::vector<CalendarEventRef>& refs, lv_event_cb_t onClicked, void* userData) {
     char firstKey[11] {};
     calendarDateKey(firstDay, firstKey);
 
@@ -134,6 +146,14 @@ void eventListAddEvents(lv_obj_t* list, const std::vector<CalendarEvent>& events
             addHeader(list, entry.day, today);
             shownDay = entry.day;
         }
-        addRow(list, *entry.event, entry.day, today);
+        lv_obj_t* row = addRow(list, *entry.event, entry.day, today);
+        CalendarEventRef ref;
+        memcpy(ref.uid, entry.event->uid, sizeof(ref.uid));
+        memcpy(ref.localId, entry.event->recurrenceLocalId, sizeof(ref.localId));
+        memcpy(ref.startDate, entry.event->startDate, sizeof(ref.startDate));
+        if (!calendarEventStartTime(*entry.event, ref.startTime)) ref.startTime = 0;
+        lv_obj_set_user_data(row, reinterpret_cast<void*>(static_cast<uintptr_t>(refs.size())));
+        lv_obj_add_event_cb(row, onClicked, LV_EVENT_SHORT_CLICKED, userData);
+        refs.push_back(ref);
     }
 }

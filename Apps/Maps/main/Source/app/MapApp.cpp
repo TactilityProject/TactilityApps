@@ -275,6 +275,7 @@ void migrateLegacyData(const char* dataPath, const char* root) {
 
 extern "C" int main(int argc, char* argv[]) {
     const maps::StartView start = maps::parseStartView(argc, argv);
+    maps::loadAppVersion(maps::APP_ID);
     maps::logMemory("start");
     char root[maps::PATH_MAX_LENGTH];
     if (app_paths_get_user_data_directory(maps::APP_ID, root, sizeof(root)) != ERROR_NONE) {
