@@ -88,12 +88,13 @@ struct Context {
 };
 
 /** Sets up state that must exist for the whole app instance lifetime. Call once, before
- *  window_manager_create_ext(). */
+ *  the window is opened. */
 void gpioInit(Context* ctx);
 
-/** window_manager_create_ext()'s callbacks - @a userData is the Context* for this instance. */
-void gpioCreateWidgets(lv_obj_t* parent, void* userData);
-void gpioDestroyWidgets(void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void gpioCreateWidgets(lv_obj_t* parent, Context* ctx);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted */
+void gpioDestroyWidgets(lv_event_t* event);
 
 /** Releases the GPIO controller. Call once, after the window has been torn down. */
 void gpioTeardown(Context* ctx);

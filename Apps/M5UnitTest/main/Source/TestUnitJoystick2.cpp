@@ -119,7 +119,7 @@ void testUnitJoystick2Start(TestUnitJoystick2* self, lv_obj_t* parent, Context* 
     lv_obj_set_style_border_width(self->dot_, 0, 0);
     lv_obj_set_pos(self->dot_, (JOY_AREA - DOT_SIZE) / 2, (JOY_AREA - DOT_SIZE) / 2);
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         lv_label_set_text(self->lblXY_, "grove0_i2c not found");
         return;

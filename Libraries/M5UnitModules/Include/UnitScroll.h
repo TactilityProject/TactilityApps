@@ -52,7 +52,7 @@ public:
     void resetEncoder();
 
 private:
-    Device*  dev_  = nullptr;
+    tt::DeviceRef dev_;
     uint8_t  addr_ = DEFAULT_ADDR;
 
     static constexpr uint8_t REG_ENCODER     = 0x10;

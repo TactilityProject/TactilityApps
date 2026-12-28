@@ -72,13 +72,13 @@ public:
 
 private:
     // I2C
-    Device*  i2cDev_    = nullptr;
+    tt::DeviceRef i2cDev_;
     uint8_t  addr_      = DEFAULT_ADDR;
     uint8_t  version_   = 0;
     char     cachedKey_ = 0;
 
     // UART
-    Device*  uartDev_   = nullptr;
+    tt::DeviceRef uartDev_;
 
     // Frame parser state
     enum class FrameState : uint8_t { WaitAA, WaitLen, WaitId, WaitState, WaitCsum };

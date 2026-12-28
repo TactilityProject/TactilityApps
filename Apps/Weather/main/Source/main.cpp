@@ -190,7 +190,11 @@ extern "C" int main(int argc, char* argv[]) {
 
     AppL10nScope l10n(APP_ID);
 
-    Context context {};
+    auto* forecasts = tt::newObject<Forecasts>();
+    if (forecasts == nullptr) {
+        return 0;
+    }
+    Context context(*forecasts);
     context.appInstanceId = app_scheduler_current_app_id();
 
     LvglThemeSettings settings {};
@@ -200,7 +204,7 @@ extern "C" int main(int argc, char* argv[]) {
     context.errorColor = settings.color_error;
     context.textColor = lv_color_white();
     context.assetPrefix = "";
-    if (settings.is_mono) {
+    if (lvgl_theme_is_mono()) {
         context.assetPrefix = settings.is_dark ? "mono-white/" : "mono/";
     } else if (!settings.is_dark) {
         context.assetPrefix = "light/";
@@ -224,9 +228,8 @@ extern "C" int main(int argc, char* argv[]) {
         // Keep the device for the radio/station checks even if the event
         // subscription fails; the checks still keep us from fetching while off.
         context.wifiDevice = wifiDevice;
-        if (wifi_event_subscribe(wifiDevice, &context.wifiEventSub, &context.events) == ERROR_NONE) {
-            context.wifiSubscribed = true;
-            context.wifiBit = context.wifiEventSub.bit;
+        if (event_subscribe_queue(wifi_event_channel(), wifiDevice, &context.events, WIFI_EVENT_QUEUE_CAPACITY, &context.wifiEventSub) == ERROR_NONE) {
+            context.wifiBit = event_subscription_get_bit(context.wifiEventSub);
         }
     }
     context.wifiReady = wifiProblem(&context) == nullptr;
@@ -236,12 +239,9 @@ extern "C" int main(int argc, char* argv[]) {
 
     preloadAssets(&context);
 
-    const WindowId window = window_manager_create_ext(
-        context.appInstanceId,
-        createWidgets,
-        destroyWidgets,
-        &context
-    );
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool closed = window_manager_open(context.appInstanceId, &context.events, &window, nullptr) != ERROR_NONE;
 
     if (context.wifiReady) {
         task_event_group_signal(&context.events, context.refreshBit);
@@ -249,10 +249,18 @@ extern "C" int main(int argc, char* argv[]) {
         showWifiDialog(&context);
     }
 
-    bool closed = false;
     while (!closed) {
         uint32_t flags = 0;
         task_event_group_wait_any(&context.events, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                createWidgets(content.root, &context);
+                lv_obj_add_event_cb(content.root, destroyWidgets, LV_EVENT_DELETE, &context);
+            }
+            window_manager_end(window);
+        }
 
         if ((flags & context.fetchBit) != 0) {
             bool cacheAccepted = false;
@@ -334,7 +342,7 @@ extern "C" int main(int argc, char* argv[]) {
 
         if (context.wifiBit != 0 && (flags & context.wifiBit) != 0) {
             WifiEvent wifiEvent {};
-            while (wifi_event_poll(&context.wifiEventSub, &wifiEvent) == ERROR_NONE) {
+            while (event_poll(context.wifiEventSub, nullptr, &wifiEvent, sizeof(wifiEvent), nullptr) == ERROR_NONE) {
                 const char* issue = wifiProblem(&context);
                 const bool ready = issue == nullptr;
                 if (ready && !context.wifiReady) {
@@ -356,7 +364,7 @@ extern "C" int main(int argc, char* argv[]) {
 
         if (context.locationBit != 0 && (flags & context.locationBit) != 0) {
             Location location {};
-            if (location_get(&location) == ERROR_NONE) {
+            if (location_subscription_get(&context.locationSubscription, &location) == ERROR_NONE) {
                 const bool valid = std::isfinite(location.latitude) && std::isfinite(location.longitude) &&
                     location.latitude >= -90.0 && location.latitude <= 90.0 &&
                     location.longitude >= -180.0 && location.longitude <= 180.0;
@@ -398,7 +406,7 @@ extern "C" int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     // Run UI updates that were already queued while the widgets still had a
     // chance to clean up. The callbacks return early once the widgets are gone.
     lvgl_lock();
@@ -422,9 +430,9 @@ extern "C" int main(int argc, char* argv[]) {
         saveSettings(&context);
         saveSavedLocations(&context);
     }
-    if (context.wifiSubscribed) {
-        wifi_event_unsubscribe(context.wifiDevice, &context.wifiEventSub);
-        context.wifiSubscribed = false;
+    if (context.wifiEventSub != nullptr) {
+        event_unsubscribe(context.wifiEventSub);
+        context.wifiEventSub = nullptr;
     }
     if (context.wifiDevice != nullptr) {
         device_put(context.wifiDevice);
@@ -440,5 +448,6 @@ extern "C" int main(int argc, char* argv[]) {
     task_event_group_release_bit(&context.events, context.selectLocationBit);
     task_event_group_release_bit(&context.events, context.wakeBit);
     task_event_group_destruct(&context.events);
+    tt::deleteObject(forecasts);
     return 0;
 }

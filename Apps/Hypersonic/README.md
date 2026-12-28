@@ -51,6 +51,7 @@ or a general game engine.
 | Two fingers held 1.5 s | Exit (touch-only devices) |
 | Trackball click held 1.5 s | Exit |
 | Unit-Joystick2 | Move; press for smart bomb / confirm / spend token |
+| Gamepad | Left stick or D-pad to move/navigate, A to confirm, B or X for smart bomb, Start to pause, Back to exit |
 
 The ship auto-fires. An M5Stack Unit-Joystick2 on a Grove I2C port (or another I2C bus) is detected
 at startup; the Controls screen shows DETECTED or NOT FOUND.

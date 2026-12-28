@@ -10,7 +10,9 @@ An EPUB and plain-text reader for Tactility devices.
 - **Reading progress** - automatically saves and restores your position per book
 - **Scroll-based navigation** - tapping the left/right half of the screen scroll by one viewport height, snapped to a whole line so text never starts mid-line
 - **Chapter auto-skip** - image-only or blank chapters (common in EPUBs) are skipped automatically
-- **Recent books** - the last 20 books, with your position in each
+- **Recent books** - the last 20 books, with your position in each, as a list or as covers on a shelf
+- **Watched folder** - the books in a folder of your choice and its subfolders are shown after the recent books
+- **Settings** - the layout (list or shelf) and the watched folder, from the settings button of the library
 - **Font rendering** - runtime-loaded Noto Serif fonts (4 weights: regular, italic, bold, bold-italic) in 4 size tiers to match the display resolution
 - **Inline styling** - bold and italic runs within paragraphs are rendered correctly
 - **Paragraph alignment** - center and right alignment from the EPUB source is preserved

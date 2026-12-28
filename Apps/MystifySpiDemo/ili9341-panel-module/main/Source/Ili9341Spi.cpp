@@ -672,6 +672,7 @@ Driver ili9341_spi_driver = {
     .probe = nullptr,
     .api = &ILI9341_SPI_DISPLAY_API,
     .device_type = &DISPLAY_TYPE,
+    .watch = nullptr,
     .internal = nullptr,
 };
 

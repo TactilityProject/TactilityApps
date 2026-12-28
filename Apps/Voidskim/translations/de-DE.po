@@ -17,5 +17,5 @@ msgstr "Nicht genug Speicher zum Starten des Spiels."
 msgid "OK"
 msgstr "OK"
 
-msgid "Voidskim needs a keyboard, trackball or touch screen."
-msgstr "Voidskim benötigt Tastatur, Trackball oder Touchscreen."
+msgid "Voidskim needs a keyboard, trackball, gamepad or touch screen."
+msgstr "Voidskim benötigt Tastatur, Trackball, Gamepad oder Touchscreen."

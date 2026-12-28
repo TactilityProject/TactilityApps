@@ -13,7 +13,8 @@ static constexpr auto* TAG = "LcdDisplay";
 // ---------------------------------------------------------------------------
 
 static UnitPaHub* s_hub = nullptr;
-static UnitLcd    s_lcd;
+// Allocated by lcdInit() and deleted by lcdStop()
+static UnitLcd*   s_lcd = nullptr;
 static Device*    s_i2cDev = nullptr;
 // Discovered in lcdInit() by probing every PaHub channel (0-5); the LCD unit can be plugged into any port on the hub.
 static uint8_t    s_lcdChannel = UnitPaHub::NO_CHANNEL;
@@ -71,7 +72,7 @@ static bool selectLcd() {
 
 static void fillRect(uint8_t x, uint8_t y, uint8_t w, uint8_t h, uint16_t col) {
     if (w == 0 || h == 0) return;
-    s_lcd.fillRect(x, y, (uint8_t)(x + w - 1), (uint8_t)(y + h - 1), col);
+    s_lcd->fillRect(x, y, (uint8_t)(x + w - 1), (uint8_t)(y + h - 1), col);
 }
 
 static void hline(uint8_t x, uint8_t y, uint8_t w, uint16_t col) {
@@ -192,7 +193,7 @@ static void drawChar(uint8_t x, uint8_t y, char c, uint16_t col, uint16_t bg, ui
             uint8_t px = (uint8_t)(x + col_i * scale);
             uint8_t py = (uint8_t)(y + row_i * scale);
             if (scale == 1)
-                s_lcd.drawPixel(px, py, px_col);
+                s_lcd->drawPixel(px, py, px_col);
             else
                 fillRect(px, py, scale, scale, px_col);
         }
@@ -738,12 +739,13 @@ bool lcdInit(UnitPaHub* hub) {
     // findGroveI2cDevice() (GroveLookup.h), not a hardcoded "i2c1" name - the grove port device
     // is a mode-switchable I2C/UART router, not an I2C controller itself, so device_get_by_name
     // on the router's own name crashes (wrong driver data layout for i2c_controller_*() calls).
-    Device* i2cDev = findGroveI2cDevice();
+    tt::DeviceRef i2cDev = findGroveI2cDevice();
     if (!i2cDev) {
         ESP_LOGE(TAG, "grove0_i2c not found");
         return false;
     }
     s_i2cDev = i2cDev;
+    if (s_lcd == nullptr) s_lcd = new UnitLcd();
 
     // Find the LCD by probing every PaHub channel - UnitLcd::begin()
     // itself probes the I2C address and returns false if nothing answers, so trying each channel
@@ -751,7 +753,7 @@ bool lcdInit(UnitPaHub* hub) {
     s_lcdChannel = UnitPaHub::NO_CHANNEL;
     for (uint8_t ch = 0; ch < UnitPaHub::NUM_CHANNELS; ch++) {
         if (!s_hub->select(ch)) continue;
-        if (s_lcd.begin(i2cDev, UnitLcd::DEFAULT_ADDR)) {
+        if (s_lcd->begin(i2cDev, UnitLcd::DEFAULT_ADDR)) {
             s_lcdChannel = ch;
             break;
         }
@@ -761,24 +763,27 @@ bool lcdInit(UnitPaHub* hub) {
         s_i2cDev = nullptr;
         return false;
     }
-    s_lcd.setRotation(0);   // portrait 135×240
-    s_lcd.setBrightness(180);
-    s_lcd.fillScreen(C_BG);
+    s_lcd->setRotation(0);   // portrait 135×240
+    s_lcd->setBrightness(180);
+    s_lcd->fillScreen(C_BG);
     ESP_LOGI(TAG, "LCD ready on PaHub CH%d", (int)s_lcdChannel);
     return true;
 }
 
 void lcdStop() {
-    if (s_lcd.isPresent() && selectLcd()) {
-        s_lcd.setBrightness(0);
-        s_lcd.fillScreen(C_BG);
+    if (lcdIsPresent() && selectLcd()) {
+        s_lcd->setBrightness(0);
+        s_lcd->fillScreen(C_BG);
     }
+    delete s_lcd;
+    s_lcd = nullptr;
+    s_hub = nullptr;
     s_i2cDev = nullptr;
     s_lcdChannel = UnitPaHub::NO_CHANNEL;
 }
 
 bool lcdIsPresent() {
-    return s_lcd.isPresent();
+    return s_lcd != nullptr && s_lcd->isPresent();
 }
 
 void lcdSetMode(MidiMode mode) {
@@ -793,7 +798,7 @@ void lcdSetMode(MidiMode mode) {
 }
 
 void lcdUpdate(MidiController* mc) {
-    if (!s_lcd.isPresent() || !s_hub) return;
+    if (!lcdIsPresent() || !s_hub) return;
     if (!selectLcd()) return;
 
     switch (s_mode) {

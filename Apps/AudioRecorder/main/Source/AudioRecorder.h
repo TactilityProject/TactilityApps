@@ -114,7 +114,6 @@ struct Context {
     lv_obj_t* toolbar = nullptr;
     lv_obj_t* main_container = nullptr;
     lv_obj_t* refresh_btn = nullptr;
-    lv_obj_t* delete_btn = nullptr;
 
     /* Recording Card */
     lv_obj_t* rec_card = nullptr;
@@ -145,8 +144,8 @@ struct Context {
     uint32_t lastRenderedTotal = ~0u;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void audiorecorderCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void audiorecorderCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Frees the per-row strings while their widgets still exist (called before the window's widgets are deleted). */
 void recorderFreeRowData(Context* ctx);

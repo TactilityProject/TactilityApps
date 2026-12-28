@@ -6,8 +6,8 @@
 
 struct Context {
     AppInstanceId appInstanceId = 0;
-    // Set by main() right after window_manager_create() returns - test-unit timer callbacks
-    // need it to check whether this window is still topmost before touching any widget.
+    // Set before the widgets are built. Test-unit timer callbacks need it to check whether this
+    // window still has widgets before touching any of them.
     WindowId  window            = 0;
     lv_obj_t* wrapper           = nullptr;  // full-screen container, cleaned between views
 
@@ -18,8 +18,8 @@ struct Context {
     int       activeTestIndex   = -1;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void m5UnitTestCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void m5UnitTestCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Stops whatever is currently shown (a test view, if any) and releases the wrapper. Call once,
  *  after the window has been torn down. */

@@ -131,11 +131,6 @@ void setHidden(lv_obj_t* object, bool hidden) {
     }
 }
 
-void onBackPressed(lv_event_t* event) {
-    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
-    app_event_emit_close(ctx->appInstanceId);
-}
-
 void onEnableSwitch(lv_event_t* event) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     const bool enabled = lv_obj_has_state(ctx->enableSwitch, LV_STATE_CHECKED);
@@ -250,14 +245,11 @@ void addWifiModeChip(Context* ctx, const char* name) {
 }
 
 // Called with the LVGL lock held
-void createWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void createWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Web Server"));
-    lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onBackPressed, ctx);
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Web Server"));
 
     ctx->enableSwitch = lvgl_toolbar_add_switch_action(toolbar);
     if (ctx->settings.enabled) {
@@ -335,19 +327,16 @@ void createWidgets(lv_obj_t* parent, void* userData) {
 }
 
 // Called with the LVGL lock held. Only the toolbar, behind the dialog that tells the module isn't running.
-void createEmptyWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void createEmptyWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Web Server"));
-    lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onBackPressed, ctx);
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Web Server"));
 }
 
 // Called with the LVGL lock held
-void destroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void destroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     ctx->enableSwitch = nullptr;
     ctx->urlCard = nullptr;
     ctx->urlLabel = nullptr;
@@ -469,9 +458,9 @@ extern "C" int main(int argc, char* argv[]) {
         ctx.address = ctx.settings.enabled ? getAddress(ctx.settings) : "Disabled";
     }
 
-    WindowId window = window_manager_create_ext(ctx.appInstanceId, moduleAvailable ? createWidgets : createEmptyWidgets, destroyWidgets, &ctx);
-
-    bool shouldClose = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool shouldClose = window_manager_open(ctx.appInstanceId, &eventGroup, &window, nullptr) != ERROR_NONE;
     if (!moduleAvailable && !showModuleMissingDialog(&ctx)) {
         shouldClose = true;
     }
@@ -479,6 +468,19 @@ extern "C" int main(int argc, char* argv[]) {
     while (!shouldClose) {
         uint32_t flags = 0;
         task_event_group_wait_any(&eventGroup, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                if (moduleAvailable) {
+                    createWidgets(content.root, &ctx);
+                } else {
+                    createEmptyWidgets(content.root, &ctx);
+                }
+                lv_obj_add_event_cb(content.root, destroyWidgets, LV_EVENT_DELETE, &ctx);
+            }
+            window_manager_end(window);
+        }
 
         // Dismissing the dialog ends the app, because there is nothing to show without the module
         if ((flags & ctx.dialogBit) != 0) {
@@ -523,7 +525,7 @@ extern "C" int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&subscription) == ERROR_NONE);
     task_event_group_release_bit(&eventGroup, ctx.requestBit);
     task_event_group_release_bit(&eventGroup, ctx.dialogBit);

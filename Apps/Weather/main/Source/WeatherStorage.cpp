@@ -288,15 +288,20 @@ void saveCache(const WeatherData& weather) {
     if (temporaryLength < 0 || static_cast<size_t>(temporaryLength) >= sizeof(temporary)) {
         return;
     }
-    CacheBlob blob {};
-    blob.magic = CACHE_MAGIC;
-    blob.version = CACHE_VERSION;
-    blob.weather = weather;
-    FILE* file = std::fopen(temporary, "wb");
-    if (file == nullptr) {
+    auto* blob = tt::newObject<CacheBlob>();
+    if (blob == nullptr) {
         return;
     }
-    const bool written = std::fwrite(&blob, sizeof(blob), 1, file) == 1;
+    blob->magic = CACHE_MAGIC;
+    blob->version = CACHE_VERSION;
+    blob->weather = weather;
+    FILE* file = std::fopen(temporary, "wb");
+    if (file == nullptr) {
+        tt::deleteObject(blob);
+        return;
+    }
+    const bool written = std::fwrite(blob, sizeof(*blob), 1, file) == 1;
+    tt::deleteObject(blob);
     const bool closed = std::fclose(file) == 0;
     if (!written || !closed || std::rename(temporary, path) != 0) {
         std::remove(temporary);
@@ -312,18 +317,21 @@ bool loadCache(Context* context) {
     if (file == nullptr) {
         return false;
     }
-    CacheBlob blob {};
-    const size_t read = std::fread(&blob, sizeof(blob), 1, file);
+    auto* blob = tt::newObject<CacheBlob>();
+    if (blob == nullptr) {
+        std::fclose(file);
+        return false;
+    }
+    const size_t read = std::fread(blob, sizeof(*blob), 1, file);
     std::fclose(file);
-    if (read != 1 || blob.magic != CACHE_MAGIC || blob.version != CACHE_VERSION) {
-        return false;
+    const bool valid = read == 1 && blob->magic == CACHE_MAGIC && blob->version == CACHE_VERSION &&
+        blob->weather.fetchedAt != 0 &&
+        sameLocation(blob->weather.latitude, blob->weather.longitude, context->latitude, context->longitude);
+    if (valid) {
+        context->data = blob->weather;
+        context->hasData = true;
     }
-    if (blob.weather.fetchedAt == 0 ||
-        !sameLocation(blob.weather.latitude, blob.weather.longitude, context->latitude, context->longitude)) {
-        return false;
-    }
-    context->data = blob.weather;
-    context->hasData = true;
-    return true;
+    tt::deleteObject(blob);
+    return valid;
 }
 

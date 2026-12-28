@@ -27,7 +27,8 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
     check(task_event_group_claim_bit(&state.eventGroup, &state.closedBit) == ERROR_NONE);
     AppEventSubscription subscription {};
     check(app_event_subscribe(&subscription, &state.eventGroup) == ERROR_NONE);
-    const WindowId window = window_manager_create(appInstanceId, [](lv_obj_t*, void*) {}, nullptr);
+    WindowId window = 0;
+    const bool opened = window_manager_open(appInstanceId, &state.eventGroup, &window, nullptr) == ERROR_NONE;
 
     static const char* const buttons[] = { "OK" };
     const error_t result = window_manager_alert_dialog(appInstanceId, "Error", message, buttons, 1, [](int32_t, void* userData) {
@@ -35,10 +36,17 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
         task_event_group_signal(&dialogState->eventGroup, dialogState->closedBit);
     }, &state);
 
-    bool done = result != ERROR_NONE;
+    bool done = !opened || result != ERROR_NONE;
     while (!done) {
         uint32_t flags = 0;
         task_event_group_wait_any(&state.eventGroup, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            // There's nothing to build behind the dialog
+            window_manager_end(window);
+        }
+
         done = (flags & state.closedBit) != 0;
         AppEvent event {};
         while (app_event_poll(&subscription, &event) == ERROR_NONE) {
@@ -48,7 +56,7 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&subscription) == ERROR_NONE);
     task_event_group_release_bit(&state.eventGroup, state.closedBit);
     task_event_group_destruct(&state.eventGroup);

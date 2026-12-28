@@ -62,9 +62,10 @@ struct Context {
     lv_obj_t* statusline = nullptr;
 };
 
-/** window_manager_create_ext()'s callbacks - @a userData is the Context* for this instance. */
-void brainfuckCreateWidgets(lv_obj_t* parent, void* userData);
-void brainfuckDestroyWidgets(void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void brainfuckCreateWidgets(lv_obj_t* parent, Context* ctx);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted */
+void brainfuckDestroyWidgets(lv_event_t* event);
 
 // Call on the app task, without the LVGL lock
 

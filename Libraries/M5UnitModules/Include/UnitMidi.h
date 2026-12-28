@@ -21,6 +21,7 @@
  */
 #pragma once
 
+#include <tactility/DeviceRef.hpp>
 #include <tactility/device.h>
 #include <cstddef>
 #include <cstdint>
@@ -55,6 +56,6 @@ public:
     void allNotesOff(uint8_t channel);                            // CC 123 = 0
 
 private:
-    Device* dev_  = nullptr;
+    tt::DeviceRef dev_;
     bool ready_   = false;
 };

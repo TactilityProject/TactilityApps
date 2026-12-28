@@ -37,8 +37,9 @@
 static constexpr auto* TAG = "EncoderInput";
 static constexpr int POLL_MS = 100;
 
-static UnitPaHub s_hub;
-static Unit8Encoder s_enc;
+// Allocated by encoderInit() and deleted by encoderStop(): static objects can't have a destructor in ESP32 apps
+static UnitPaHub* s_hub = nullptr;
+static Unit8Encoder* s_enc = nullptr;
 static Device* s_i2cDev = nullptr;
 // Discovered in encoderInit() by probing every PaHub channel (0-5); the 8Encoder can be plugged into any port on the hub.
 static uint8_t s_encChannel = UnitPaHub::NO_CHANNEL;
@@ -71,7 +72,7 @@ static constexpr uint32_t DIM_COLORS[Unit8Encoder::LED_COUNT] = {
 // ---------------------------------------------------------------------------
 
 static bool selectEncoder() {
-    return s_encChannel != UnitPaHub::NO_CHANNEL && s_hub.select(s_encChannel);
+    return s_encChannel != UnitPaHub::NO_CHANNEL && s_hub->select(s_encChannel);
 }
 
 // ---------------------------------------------------------------------------
@@ -83,7 +84,7 @@ static void dispatchEuclid(MidiController* mc) {
     int32_t deltas[8] = {};
     uint8_t buttons[8] = {};
     if (!selectEncoder()) return;
-    if (!s_enc.readAll(deltas, buttons)) return;
+    if (!s_enc->readAll(deltas, buttons)) return;
 
     bool changed = false;
     auto& sv = es.voice[es.selectedVoice];
@@ -109,7 +110,7 @@ static void dispatchEuclid(MidiController* mc) {
         pending[i] = (i == es.selectedVoice) ? c : (c >> 2) & 0x3F3F3F;
     }
     selectEncoder();
-    s_enc.flushLeds(pending);
+    s_enc->flushLeds(pending);
     lcdUpdate(mc);
 }
 
@@ -118,7 +119,7 @@ static void dispatchBaby8(MidiController* mc) {
     int32_t deltas[8] = {};
     uint8_t buttons[8] = {};
     if (!selectEncoder()) return;
-    if (!s_enc.readAll(deltas, buttons)) return;
+    if (!s_enc->readAll(deltas, buttons)) return;
 
     static const char* NOTE_NAMES[] = {"C","C#","D","D#","E","F","F#","G","G#","A","A#","B"};
     bool stepChanged = false;
@@ -149,7 +150,7 @@ static void dispatchBaby8(MidiController* mc) {
         pending[i] = (bs.playing && i == bs.currentStep) ? 0xFFFFFF
                                                          : (bs.steps[i].gate ? 0x004400 : 0x440000);
     selectEncoder();
-    s_enc.flushLeds(pending);
+    s_enc->flushLeds(pending);
     lcdUpdate(mc);
 }
 
@@ -158,7 +159,7 @@ static void dispatchDimensions(MidiController* mc) {
     int32_t deltas[8] = {};
     uint8_t buttons[8] = {};
     if (!selectEncoder()) return;
-    if (!s_enc.readAll(deltas, buttons)) return;
+    if (!s_enc->readAll(deltas, buttons)) return;
 
     float* params[4] = {&ds.a,&ds.b,&ds.c,&ds.d};
     lv_obj_t** lbls[4] = {&ds.aLbl,&ds.bLbl,&ds.cLbl,&ds.dLbl};
@@ -182,7 +183,7 @@ static void dispatchDimensions(MidiController* mc) {
         mc->encoder_.btnPrev[i] = btn;
     }
     selectEncoder();
-    s_enc.flushLeds(DIM_COLORS);
+    s_enc->flushLeds(DIM_COLORS);
     lcdUpdate(mc);
 }
 
@@ -191,7 +192,7 @@ static void dispatchTb3po(MidiController* mc) {
     int32_t deltas[8] = {};
     uint8_t buttons[8] = {};
     if (!selectEncoder()) return;
-    if (!s_enc.readAll(deltas, buttons)) return;
+    if (!s_enc->readAll(deltas, buttons)) return;
 
     if (deltas[0]) {
         int d = ts.density + deltas[0];
@@ -222,7 +223,7 @@ static void dispatchTb3po(MidiController* mc) {
     for (int i = 0; i < 8; i++)
         pending[i] = (ts.playing && i == (ts.currentStep / 4)) ? 0xFF6600 : 0x221100;
     selectEncoder();
-    s_enc.flushLeds(pending);
+    s_enc->flushLeds(pending);
     lcdUpdate(mc);
 }
 
@@ -231,7 +232,7 @@ static void dispatchRaga(MidiController* mc) {
     int32_t deltas[8] = {};
     uint8_t buttons[8] = {};
     if (!selectEncoder()) return;
-    if (!s_enc.readAll(deltas, buttons)) return;
+    if (!s_enc->readAll(deltas, buttons)) return;
 
     static const char* RAGA_NAMES[] = {"Bhairavi","Lalit","Bhupali","Todi","Madhuvanti","Meghmalhar","Yaman","Malkauns"};
     static const char* TALA_NAMES[] = {"Teental","Rupak","Jhaptal"};
@@ -246,7 +247,7 @@ static void dispatchRaga(MidiController* mc) {
         mc->encoder_.btnPrev[i] = btn;
     }
     selectEncoder();
-    s_enc.flushLeds(RAGA_COLORS);
+    s_enc->flushLeds(RAGA_COLORS);
     lcdUpdate(mc);
 }
 
@@ -262,7 +263,7 @@ static void cbEncoderPoll(lv_timer_t* t) {
         lcdUpdate(mc);
         return;
     }
-    if (!s_hub.isPresent()) return;
+    if (s_hub == nullptr || !s_hub->isPresent()) return;
 
     // After a mode switch, do one silent read to seed btnPrev with the live
     // button state - prevents a physically-held button from registering as a
@@ -272,7 +273,7 @@ static void cbEncoderPoll(lv_timer_t* t) {
         int32_t deltas[8] = {};
         uint8_t buttons[8] = {};
         if (selectEncoder()) {
-            s_enc.readAll(deltas, buttons);
+            s_enc->readAll(deltas, buttons);
             for (int i = 0; i < 8; i++)
                 mc->encoder_.btnPrev[i] = (buttons[i] != 0);
         }
@@ -295,25 +296,25 @@ static void cbEncoderPoll(lv_timer_t* t) {
 
 void encoderSetLed(MidiController* mc, uint8_t idx, uint32_t rgb) {
     if (!mc->encoder_.present || idx >= 8) return;
-    if (!s_hub.isPresent()) return;
+    if (s_hub == nullptr || !s_hub->isPresent()) return;
     selectEncoder();
-    s_enc.setLed(idx, rgb);
+    s_enc->setLed(idx, rgb);
     // sync cache
     mc->encoder_.ledColor[idx] = rgb;
 }
 
 void encoderSetAllLeds(MidiController* mc, uint32_t rgb) {
     if (!mc->encoder_.present) return;
-    if (!s_hub.isPresent()) return;
+    if (s_hub == nullptr || !s_hub->isPresent()) return;
     selectEncoder();
-    s_enc.setAllLeds(rgb);
+    s_enc->setAllLeds(rgb);
     for (int i = 0; i < 8; i++) mc->encoder_.ledColor[i] = rgb;
 }
 
 void encoderInit(MidiController* mc) {
     if (mc->encoderTimer_) return;
 
-    Device* dev = findGroveI2cDevice();
+    tt::DeviceRef dev = findGroveI2cDevice();
     if (!dev) {
         ESP_LOGE(TAG, "grove0_i2c not ready");
         mc->encoder_.present = false;
@@ -321,8 +322,11 @@ void encoderInit(MidiController* mc) {
     }
     s_i2cDev = dev;
 
+    if (s_hub == nullptr) s_hub = new UnitPaHub();
+    if (s_enc == nullptr) s_enc = new Unit8Encoder();
+
     // Init PaHub
-    if (!s_hub.begin(dev)) {
+    if (!s_hub->begin(dev)) {
         ESP_LOGW(TAG, "PaHub not found - no encoder or LCD");
         mc->encoder_.present = false;
         s_i2cDev = nullptr;
@@ -334,8 +338,8 @@ void encoderInit(MidiController* mc) {
     // channel in turn and keeping the first hit is safe/cheap (6 channels, worst case).
     s_encChannel = UnitPaHub::NO_CHANNEL;
     for (uint8_t ch = 0; ch < UnitPaHub::NUM_CHANNELS; ch++) {
-        if (!s_hub.select(ch)) continue;
-        if (s_enc.begin(dev)) {
+        if (!s_hub->select(ch)) continue;
+        if (s_enc->begin(dev)) {
             s_encChannel = ch;
             break;
         }
@@ -351,7 +355,7 @@ void encoderInit(MidiController* mc) {
     }
 
     // Find the LCD the same way (LcdDisplay.cpp's own channel scan).
-    lcdInit(&s_hub);
+    lcdInit(s_hub);
     lcdSetMode(mc->currentMode_);
 
     if (mc->encoder_.present || lcdIsPresent()) {
@@ -364,14 +368,18 @@ void encoderStop(MidiController* mc) {
         lv_timer_delete(mc->encoderTimer_);
         mc->encoderTimer_ = nullptr;
     }
-    if (mc->encoder_.present && s_hub.isPresent()) {
+    if (mc->encoder_.present && s_hub != nullptr && s_hub->isPresent()) {
         selectEncoder();
-        s_enc.setAllLeds(0x000000);
+        s_enc->setAllLeds(0x000000);
     }
     lcdStop();
     // Leave the multiplexer deselected so the next app does not accidentally
     // find a unit through a stale channel and then lose it on the first switch.
-    if (s_hub.isPresent()) s_hub.deselect();
+    if (s_hub != nullptr && s_hub->isPresent()) s_hub->deselect();
+    delete s_enc;
+    s_enc = nullptr;
+    delete s_hub;
+    s_hub = nullptr;
     memset(mc->encoder_.ledColor, 0, sizeof(mc->encoder_.ledColor));
     mc->encoder_.present = false;
     s_i2cDev = nullptr;

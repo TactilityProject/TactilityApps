@@ -6,7 +6,7 @@ namespace {
 
 struct GroveChildSearch {
     const DeviceType* childType;
-    Device* result;
+    tt::DeviceRef result;
 };
 
 bool onGroveDevice(Device* groveDevice, void* context) {
@@ -28,18 +28,18 @@ bool onGroveDevice(Device* groveDevice, void* context) {
     return search->result == nullptr; // stop outer iteration once found
 }
 
-Device* findGroveChild(const DeviceType* childType) {
-    GroveChildSearch search{childType, nullptr};
+tt::DeviceRef findGroveChild(const DeviceType* childType) {
+    GroveChildSearch search{childType, {}};
     device_for_each_of_type(&GROVE_TYPE, &search, onGroveDevice);
     return search.result;
 }
 
 } // namespace
 
-Device* findGroveI2cDevice() {
+tt::DeviceRef findGroveI2cDevice() {
     return findGroveChild(&I2C_CONTROLLER_TYPE);
 }
 
-Device* findGroveUartDevice() {
+tt::DeviceRef findGroveUartDevice() {
     return findGroveChild(&UART_CONTROLLER_TYPE);
 }

@@ -161,7 +161,7 @@ void testUnitLcdStart(TestUnitLcd* self, lv_obj_t* parent, Context* app) {
     lv_label_set_text(lText, "Write Text");
     lv_obj_set_style_text_font(lText, fnt, 0);
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         lv_label_set_text(self->lblStatus_, "grove0_i2c not found");
         return;

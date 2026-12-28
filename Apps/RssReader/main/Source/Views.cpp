@@ -10,6 +10,7 @@
 #include <lvgl/widgets/list.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/system_bars.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/concurrent/task_event_group.h>
 
@@ -81,7 +82,7 @@ lv_obj_t* createColumn(lv_obj_t* parent) {
 }
 
 lv_obj_t* createToolbar(App* app, const char* title, bool back) {
-    auto* toolbar = lvgl_toolbar_create(app->container, title);
+    auto* toolbar = window_manager_toolbar_create(app->container, app->appInstanceId, title);
     if (back) lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_LEFT, onClicked<ActionType::Back>, app);
     return toolbar;
 }
@@ -600,8 +601,7 @@ void render(App* app) {
     if (!app->toast.empty()) showToast(app);
 }
 
-void createWidgets(lv_obj_t* parent, void* userData) {
-    auto* app = static_cast<App*>(userData);
+void createWidgets(lv_obj_t* parent, App* app) {
     lv_obj_set_scrollable(parent, false);
     // Dialogs are added to the parent, so views are built in a container that can be emptied
     app->container = lv_obj_create(parent);
@@ -613,8 +613,8 @@ void createWidgets(lv_obj_t* parent, void* userData) {
     render(app);
 }
 
-void destroyWidgets(void* userData) {
-    auto* app = static_cast<App*>(userData);
+void destroyWidgets(lv_event_t* event) {
+    auto* app = static_cast<App*>(lv_event_get_user_data(event));
     if (app->view == View::Form) readForm(app);
     if (app->toastTimer != nullptr) lv_timer_delete(app->toastTimer);
     app->toastTimer = nullptr;

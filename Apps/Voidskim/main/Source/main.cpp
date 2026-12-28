@@ -19,6 +19,7 @@
 #include <tactility/check.h>
 #include <tactility/device.h>
 #include <tactility/drivers/display.h>
+#include <tactility/drivers/gamepad.h>
 #include <tactility/drivers/keyboard.h>
 #include <tactility/drivers/touch.h>
 #include <tactility/drivers/trackball.h>
@@ -53,7 +54,8 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
     check(task_event_group_claim_bit(&state.eventGroup, &state.closedBit) == ERROR_NONE);
     AppEventSubscription subscription {};
     check(app_event_subscribe(&subscription, &state.eventGroup) == ERROR_NONE);
-    const WindowId window = window_manager_create(appInstanceId, [](lv_obj_t*, void*) {}, nullptr);
+    WindowId window = 0;
+    const bool opened = window_manager_open(appInstanceId, &state.eventGroup, &window, nullptr) == ERROR_NONE;
 
     const char* const buttons[] = { tr("OK") };
     const error_t result = window_manager_alert_dialog(appInstanceId, tr("Error"), message, buttons, 1, [](int32_t, void* userData) {
@@ -61,10 +63,17 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
         task_event_group_signal(&dialogState->eventGroup, dialogState->closedBit);
     }, &state);
 
-    bool done = result != ERROR_NONE;
+    bool done = !opened || result != ERROR_NONE;
     while (!done) {
         uint32_t flags = 0;
         task_event_group_wait_any(&state.eventGroup, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            // There's nothing to build behind the dialog
+            window_manager_end(window);
+        }
+
         done = (flags & state.closedBit) != 0;
         AppEvent event {};
         while (app_event_poll(&subscription, &event) == ERROR_NONE) {
@@ -74,7 +83,7 @@ static void showErrorAndWait(AppInstanceId appInstanceId, const char* message) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&subscription) == ERROR_NONE);
     task_event_group_release_bit(&state.eventGroup, state.closedBit);
     task_event_group_destruct(&state.eventGroup);
@@ -211,8 +220,9 @@ int main(int argc, char* argv[]) {
         showErrorAndWait(appInstanceId, tr("No display device was found."));
         return 0;
     }
-    if (!device_exists_of_type(&KEYBOARD_TYPE) && !device_exists_of_type(&TOUCH_TYPE) && !device_exists_of_type(&TRACKBALL_TYPE)) {
-        showErrorAndWait(appInstanceId, tr("Voidskim needs a keyboard, trackball or touch screen."));
+    if (!device_exists_of_type(&KEYBOARD_TYPE) && !device_exists_of_type(&TOUCH_TYPE) && !device_exists_of_type(&TRACKBALL_TYPE) &&
+        !device_exists_of_type(&GAMEPAD_TYPE)) {
+        showErrorAndWait(appInstanceId, tr("Voidskim needs a keyboard, trackball, gamepad or touch screen."));
         device_put(display);
         return 0;
     }

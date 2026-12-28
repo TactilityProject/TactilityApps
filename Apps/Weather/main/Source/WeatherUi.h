@@ -4,8 +4,8 @@
 #include "WeatherContext.h"
 
 /* Window construction, page switching and the shared widget toolkit */
-void createWidgets(lv_obj_t* parent, void* userData);
-void destroyWidgets(void* userData);
+void createWidgets(lv_obj_t* parent, Context* context);
+void destroyWidgets(lv_event_t* event);
 void showPage(Context* context, int page);
 lv_result_t queueUi(lv_async_cb_t callback, void* argument);
 

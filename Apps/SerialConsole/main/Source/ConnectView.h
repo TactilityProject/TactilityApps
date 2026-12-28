@@ -7,6 +7,7 @@ struct Context;
 struct Device;
 
 struct ConnectViewState {
+    /** With a reference to each device */
     std::vector<Device*> uartDevices;
     lv_obj_t* busDropdown = nullptr;
     lv_obj_t* speedTextarea = nullptr;

@@ -10,6 +10,7 @@
  */
 #pragma once
 
+#include <tactility/DeviceRef.hpp>
 #include <tactility/device.h>
 #include <tactility/drivers/i2c_controller.h>
 #include <freertos/FreeRTOS.h>

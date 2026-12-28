@@ -6,18 +6,19 @@ This project contains various official Tactility apps. Some are usable day-to-da
 
 The branches follow the release channels of the firmware (see ADR 0023 of Tactility):
 
-| Branch   | SDK                                     | Published to           |
-|----------|-----------------------------------------|------------------------|
-| `main`   | `<sdk.version>-dev`                     | Nothing, only built    |
-| `beta`   | The newest beta SDK of `<sdk.version>`  | `apps/beta/<major>/`   |
-| `stable` | `<sdk.version>`                         | `apps/stable/<major>/` |
+| Branch   | SDK                                     | Published to            |
+|----------|-----------------------------------------|-------------------------|
+| `main`   | `<sdk.version>-dev`                     | `apps/develop/<major>/` |
+| `beta`   | The newest beta SDK of `<sdk.version>`  | `apps/beta/<major>/`    |
+| `stable` | `<sdk.version>`                         | `apps/stable/<major>/`  |
 
 `<major>` is the major version, or major and minor before 1.0.0 (`0.8`).
 The SDK version is set once in `tactility.properties` (`sdk.version`), without a suffix. App manifests don't set `target.sdk`: `tt` adds the suffix of the branch. Set `TT_SDK_CHANNEL` (`develop`, `beta` or `stable`) to build against another channel.
 
 - Changes go to `main`. `main` is promoted to `beta`, and `beta` to `stable`, together with the firmware.
 - Fixes on `beta` or `stable` are merged down right away. On a `version.code` conflict, keep the higher one.
-- After a stable release of the firmware, `sdk.version` on `main` moves to the next version, like `version.txt` of the firmware.
+- `sdk.version` on `main` moves to the next version when `version.txt` on `main` of the firmware does, once the CDN has its `-dev` SDK.
+- The `-dev` SDK is replaced on every merge into `main` of the firmware. When a merge breaks apps or modules, re-run the latest build of `main` (Tactility Release Manager offers it), so the `develop` catalog matches the firmware.
 
 # Publishing
 

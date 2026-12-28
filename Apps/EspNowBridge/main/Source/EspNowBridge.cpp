@@ -11,7 +11,7 @@
 #include <tactility/check.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl/lvgl.h>
-#include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <esp_app_desc.h>
 #include <esp_app_format.h>
@@ -623,7 +623,7 @@ void espNowBridgeProcessWifiEvents(Context* ctx) {
         return;
     }
     WifiEvent event {};
-    while (wifi_event_poll(&ctx->wifiEventSub, &event) == ERROR_NONE) {
+    while (event_poll(ctx->wifiEventSub, nullptr, &event, sizeof(event), nullptr) == ERROR_NONE) {
         handleWifiEvent(ctx, event);
     }
 }
@@ -662,7 +662,7 @@ void espNowBridgeInit(Context* ctx, TaskEventGroup* eventGroup) {
 
     Device* wifiDevice = nullptr;
     if (device_get_first_by_type(&WIFI_TYPE, &wifiDevice) == ERROR_NONE) {
-        if (wifi_event_subscribe(wifiDevice, &ctx->wifiEventSub, eventGroup) == ERROR_NONE) {
+        if (event_subscribe_queue(wifi_event_channel(), wifiDevice, eventGroup, WIFI_EVENT_QUEUE_CAPACITY, &ctx->wifiEventSub) == ERROR_NONE) {
             ctx->wifiDevice = wifiDevice;
         } else {
             device_put(wifiDevice);
@@ -670,15 +670,13 @@ void espNowBridgeInit(Context* ctx, TaskEventGroup* eventGroup) {
     }
 }
 
-void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void espNowBridgeCreateWidgets(lv_obj_t* parent, Context* ctx) {
     ctx->isShown = false;
 
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "ESP-NOW Bridge");
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "ESP-NOW Bridge");
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     auto* wrapper = lv_obj_create(parent);
@@ -736,11 +734,9 @@ void espNowBridgeCreateWidgets(lv_obj_t* parent, void* userData) {
     espNowBridgeApplyPendingUpdate(ctx);
 }
 
-void espNowBridgeDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-    // Per WindowDestroyWidgetsFn's contract: only touch memory that needs no other
-    // synchronization. isShown is exactly that - dispatchToUi() only ever reads it under this
-    // same flag, never a lock this callback could deadlock against.
+void espNowBridgeDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
+    // Runs with the LVGL lock held, so it must not wait for another lock
     ctx->isShown = false;
 }
 
@@ -757,7 +753,8 @@ void espNowBridgeTeardown(Context* ctx) {
     ctx->isShown = false;
     task_event_group_release_bit(ctx->eventGroup, ctx->fileBit);
     if (ctx->wifiDevice != nullptr) {
-        wifi_event_unsubscribe(ctx->wifiDevice, &ctx->wifiEventSub);
+        event_unsubscribe(ctx->wifiEventSub);
+        ctx->wifiEventSub = nullptr;
         device_put(ctx->wifiDevice);
         ctx->wifiDevice = nullptr;
     }

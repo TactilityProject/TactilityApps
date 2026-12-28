@@ -8,6 +8,7 @@
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/log.h>
 #ifdef ESP_PLATFORM
@@ -227,14 +228,12 @@ static lv_obj_t* createButton(lv_obj_t* parent, const char* text, lv_event_cb_t 
     return button;
 }
 
-void dicewareCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void dicewareCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 4, 0);
 
-    auto* toolbar = lvgl_toolbar_create(parent, "Diceware");
+    auto* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "Diceware");
     lvgl_toolbar_add_text_button_action(toolbar, "?", onHelpClicked, ctx);
 
     // The phrase takes the space that is left, and scrolls when it doesn't fit
@@ -290,8 +289,8 @@ void dicewareCreateWidgets(lv_obj_t* parent, void* userData) {
     }
 }
 
-void dicewareDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void dicewareDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     ctx->phraseLabel = nullptr;
     ctx->strengthLabel = nullptr;
     ctx->countLabel = nullptr;

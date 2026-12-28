@@ -137,10 +137,8 @@ error_t stopPanel() {
     error_t result = ERROR_NONE;
 
     if (runtime.device_added) {
-        error_t stop_result = device_stop(&runtime.device);
-        error_t remove_result = stop_result == ERROR_NONE ? device_remove(&runtime.device) : ERROR_INVALID_STATE;
-        error_t destruct_result = remove_result == ERROR_NONE ? device_destruct(&runtime.device) : ERROR_INVALID_STATE;
-        if (destruct_result != ERROR_NONE) {
+        // While something holds a reference to the display this fails, and the next call continues
+        if (device_stop_remove_destruct(&runtime.device) != ERROR_NONE) {
             LOG_W(TAG, "Could not tear down the display device (still in use)");
             result = ERROR_RESOURCE_BUSY;
         } else {
@@ -150,10 +148,7 @@ error_t stopPanel() {
 
     // The controller can only stop once its peripherals (the panel) are gone.
     if (result == ERROR_NONE && runtime.controller_added) {
-        error_t stop_result = device_stop(&runtime.controller);
-        error_t remove_result = stop_result == ERROR_NONE ? device_remove(&runtime.controller) : ERROR_INVALID_STATE;
-        error_t destruct_result = remove_result == ERROR_NONE ? device_destruct(&runtime.controller) : ERROR_INVALID_STATE;
-        if (destruct_result != ERROR_NONE) {
+        if (device_stop_remove_destruct(&runtime.controller) != ERROR_NONE) {
             LOG_W(TAG, "Could not tear down the SPI controller");
             result = ERROR_RESOURCE;
         } else {

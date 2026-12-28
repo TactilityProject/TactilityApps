@@ -47,7 +47,7 @@ public:
     uint8_t currentChannel() const { return channel_; }
 
 private:
-    Device*  dev_     = nullptr;
+    tt::DeviceRef dev_;
     uint8_t  addr_    = DEFAULT_ADDR;
     uint8_t  channel_ = NO_CHANNEL;
 };

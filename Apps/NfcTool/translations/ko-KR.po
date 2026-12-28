@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u bytes"
+msgstr "%u바이트"
+
+msgid "Address to open"
+msgstr "열 주소"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Capacity: %u bytes"
+msgstr "용량: %u바이트"
+
+msgid "Empty"
+msgstr "비어 있음"
+
+msgid "Erase tag"
+msgstr "태그 지우기"
+
+msgid "Hold a tag against the reader"
+msgstr "태그를 리더에 대세요"
+
+msgid "Hold the tag to erase against the reader"
+msgstr "지울 태그를 리더에 대세요"
+
+msgid "Hold the tag to write against the reader"
+msgstr "기록할 태그를 리더에 대세요"
+
+msgid "Link"
+msgstr "링크"
+
+msgid "Network name"
+msgstr "네트워크 이름"
+
+msgid "No NFC reader found"
+msgstr "NFC 리더를 찾을 수 없음"
+
+msgid "OK"
+msgstr "확인"
+
+msgid "Password, or nothing for an open network"
+msgstr "비밀번호 (개방형 네트워크는 비워 두세요)"
+
+msgid "Password: %s"
+msgstr "비밀번호: %s"
+
+msgid "Protected"
+msgstr "보호됨"
+
+msgid "Read"
+msgstr "읽기"
+
+msgid "Read-only"
+msgstr "읽기 전용"
+
+msgid "Sector %u"
+msgstr "섹터 %u"
+
+msgid "Sector %u, key %s %s"
+msgstr "섹터 %u, 키 %s %s"
+
+msgid "Text"
+msgstr "텍스트"
+
+msgid "Text to write"
+msgstr "기록할 텍스트"
+
+msgid "The NFC reader doesn't respond"
+msgstr "NFC 리더가 응답하지 않음"
+
+msgid "The content doesn't fit on this tag"
+msgstr "내용이 이 태그에 들어가지 않음"
+
+msgid "The content of this tag can't be read"
+msgstr "이 태그의 내용을 읽을 수 없음"
+
+msgid "The content of this tag is damaged"
+msgstr "이 태그의 내용이 손상됨"
+
+msgid "The network name is too long"
+msgstr "네트워크 이름이 너무 김"
+
+msgid "The password must have 8 to 63 characters"
+msgstr "비밀번호는 8~63자여야 함"
+
+msgid "The tag was written"
+msgstr "태그에 기록함"
+
+msgid "This content can't be shown"
+msgstr "이 내용을 표시할 수 없음"
+
+msgid "This sector is protected with its own keys"
+msgstr "이 섹터는 자체 키로 보호되어 있습니다"
+
+msgid "This tag is read-only"
+msgstr "이 태그는 읽기 전용임"
+
+msgid "This type of tag can't be written"
+msgstr "이 유형의 태그에는 기록할 수 없음"
+
+msgid "Wi-Fi network"
+msgstr "Wi-Fi 네트워크"
+
+msgid "Write"
+msgstr "쓰기"
+
+msgid "Writing failed. Hold the tag still."
+msgstr "기록 실패. 태그를 움직이지 마세요."

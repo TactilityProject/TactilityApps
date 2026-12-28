@@ -2,7 +2,7 @@
 
 #include <AppLocalisation.h>
 #include <lvgl/fonts.h>
-#include <lvgl/widgets/toolbar.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/device.h>
 #include <tactility/drivers/keyboard.h>
 #include <stdlib.h>
@@ -118,14 +118,12 @@ void onKey(lv_event_t* e) {
 
 /* ── Lifecycle ────────────────────────────────────────────────────── */
 
-void magic8BallCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void magic8BallCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
 
     /* Toolbar */
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Magic 8-Ball"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Magic 8-Ball"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     /* Main container */
@@ -209,7 +207,7 @@ void magic8BallCreateWidgets(lv_obj_t* parent, void* userData) {
 }
 
 void magic8BallTeardown(Context* ctx) {
-    // Don't touch ctx->ballObj here: by the time this runs, window_manager_remove() has already
+    // Don't touch ctx->ballObj here: by the time this runs, window_manager_close() has already
     // deleted the widget tree, and LVGL detaches a deleted object from its group automatically
     // as part of that deletion (see lvgl-module keyboard.cpp's comment on obj_delete_core()'s
     // ordering) - calling lv_group_remove_obj() on it here would be a use-after-free.

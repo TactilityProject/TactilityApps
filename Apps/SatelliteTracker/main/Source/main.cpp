@@ -34,15 +34,23 @@ int main(int argc, char* argv[]) {
     satelliteTrackerInit(ctx.get());
     lvgl_unlock();
 
-    WindowId window = window_manager_create_ext(app_instance_id, satelliteTrackerCreateWidgets, satelliteTrackerDestroyWidgets, ctx.get());
-    ctx->window = window;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &ctx->window, nullptr) != ERROR_NONE;
 
     DeviceLocation device_location;
 
-    bool should_close = false;
     while (!should_close) {
         // The timeout lets a changed location setting take effect without another wake-up source.
         task_event_group_wait_any(&event_group, nullptr, pdMS_TO_TICKS(2000));
+
+        WindowContent content {};
+        if (window_manager_begin(ctx->window, &content)) {
+            if (content.is_new) {
+                satelliteTrackerCreateWidgets(content.root, ctx.get());
+                lv_obj_add_event_cb(content.root, satelliteTrackerDestroyWidgets, LV_EVENT_DELETE, ctx.get());
+            }
+            window_manager_end(ctx->window);
+        }
 
         struct AppEvent event;
         while (app_event_poll(&sub, &event) == ERROR_NONE) {
@@ -83,7 +91,7 @@ int main(int argc, char* argv[]) {
     }
     device_location.stop();
 
-    window_manager_remove(window);
+    window_manager_close(ctx->window);
     ctx->downloader.deinit();
     lvgl_lock();
     satelliteTrackerTeardown(ctx.get());

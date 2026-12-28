@@ -81,9 +81,10 @@ struct Context {
 /** Loads the tasks. Call before the window is created. */
 void todoListInit(Context* ctx);
 
-/** window_manager_create_ext()'s callbacks - @a userData is the Context* for this instance. */
-void todoListCreateWidgets(lv_obj_t* parent, void* userData);
-void todoListDestroyWidgets(void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void todoListCreateWidgets(lv_obj_t* parent, Context* ctx);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted */
+void todoListDestroyWidgets(lv_event_t* event);
 
 /** Carries out the queued actions. Call on the app task, without the LVGL lock. */
 void todoListRunActions(Context* ctx);

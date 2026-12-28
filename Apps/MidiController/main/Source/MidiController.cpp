@@ -9,9 +9,11 @@
 #include <app/paths.h>
 #include <tactility/drivers/bluetooth_midi.h>
 #include <tactility/drivers/bluetooth.h>
+#include <tactility/drivers/midi.h>
 #include <tactility/file_ops.h>
 #include <tactility/preferences.h>
 #include <lvgl.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <cstring>
 #include <initializer_list>
 #include <cstdio>
@@ -27,6 +29,11 @@ static constexpr auto* PREF_TRANSPORT  = "transport"; // 0 = BLE, 1 = USB, 2 = l
 // BLE advertised name. It is also the default BLE identity, whose hash selects the address and
 // bond slot, so it must stay stable across releases or hosts have to pair again.
 static constexpr auto* BLE_DEVICE_NAME = "Tactility MIDI";
+
+// Holds the 128 note offs of stopAllNotes()
+static constexpr UBaseType_t SEND_QUEUE_LENGTH = 256;
+static constexpr size_t MIDI_MESSAGE_SIZE = 3;
+static constexpr size_t SEND_BATCH_MESSAGES = 16;
 
 MidiController* MidiController::s_instance = nullptr;
 
@@ -111,6 +118,7 @@ void MidiController::startBleMidi() {
 void MidiController::stopBleMidi() {
     if (bleRunning_) {
         sendMidi(0xB0, 123, 0);  // CC 123 = All Notes Off
+        sendQueuedMidi();
         struct Device* midiDev = bluetooth_midi_get();
         if (midiDev) {
             bluetooth_midi_stop(midiDev);
@@ -142,6 +150,7 @@ void MidiController::startUsbMidi() {
 void MidiController::stopUsbMidi() {
     if (usbRunning_) {
         sendMidi(0xB0, 123, 0);  // CC 123 = All Notes Off
+        sendQueuedMidi();
         struct Device* dev = usb_midi_device_get();
         if (dev) {
             usb_midi_device_stop(dev);
@@ -177,6 +186,7 @@ void MidiController::handleBtEvent(const struct BtEvent& event) {
         } else if (event.radio_state == BT_RADIO_STATE_OFF && bleRunning_) {
             ESP_LOGI(TAG, "BT radio turned off externally, stopping MIDI");
             sendMidi(0xB0, 123, 0);  // best-effort All Notes Off; the radio may already be down
+            sendQueuedMidi();
             bleRunning_ = false;
             failTransportStart();
         }
@@ -184,16 +194,14 @@ void MidiController::handleBtEvent(const struct BtEvent& event) {
 }
 
 void MidiController::pollBtEvents() {
-    if (!btEventSubscribed_) return;
     struct BtEvent event {};
-    while (bluetooth_event_poll(&btEventSub_, &event) == ERROR_NONE) {
+    // handleBtEvent() can unsubscribe
+    while (btEventSub_ != nullptr && event_poll(btEventSub_, nullptr, &event, sizeof(event), nullptr) == ERROR_NONE) {
         handleBtEvent(event);
     }
     // If the radio dropped externally, the event handler only updated the UI.
-    // Do not unsubscribe from inside the poll callback (that would destroy the
-    // subscription while the loop is still using it); clean up once the queue
-    // is drained and no enable request is in flight.
-    if (!bleRunning_ && !radioEnabling_ && btEventSubscribed_) {
+    // Clean up once the queue is drained and no enable request is in flight.
+    if (!bleRunning_ && !radioEnabling_ && btEventSub_ != nullptr) {
         unsubscribeBtEvents();
         if (btDevice_) {
             device_put(btDevice_);
@@ -204,18 +212,17 @@ void MidiController::pollBtEvents() {
 }
 
 void MidiController::subscribeBtEvents() {
-    if (btEventSubscribed_ || btDevice_ == nullptr) return;
-    btEventSub_ = {};
-    bluetooth_event_subscribe(btDevice_, &btEventSub_, eventGroup_);
-    btEventSubscribed_ = true;
+    if (btEventSub_ != nullptr || btDevice_ == nullptr) return;
+    if (event_subscribe_queue(bluetooth_event_channel(), btDevice_, eventGroup_, BT_EVENT_QUEUE_CAPACITY, &btEventSub_) != ERROR_NONE) {
+        ESP_LOGE(TAG, "Failed to subscribe to BT events");
+        btEventSub_ = nullptr;
+    }
 }
 
 void MidiController::unsubscribeBtEvents() {
-    if (!btEventSubscribed_) return;
-    if (btDevice_ != nullptr) {
-        bluetooth_event_unsubscribe(btDevice_, &btEventSub_);
-    }
-    btEventSubscribed_ = false;
+    if (btEventSub_ == nullptr) return;
+    event_unsubscribe(btEventSub_);
+    btEventSub_ = nullptr;
 }
 
 void MidiController::failTransportStart() {
@@ -266,9 +273,8 @@ void MidiController::applyTransport(bool enabled) {
             return;
         }
 
-        // bluetooth_find_first_ready_device() only finds an already-started device, so it can't
-        // be used here: on a cold boot the BT device may not be started yet so this toggle would silently do nothing.
-        // device_get_first_by_type() finds the device regardless of ready state; start it on demand.
+        // On a cold boot the BT device may not be started yet.
+        // device_get_first_by_type() finds the device regardless of ready state, so it's started on demand.
         if (device_get_first_by_type(&BLUETOOTH_TYPE, &btDevice_) != ERROR_NONE) {
             ESP_LOGE(TAG, "No Bluetooth device found");
             failTransportStart();
@@ -317,6 +323,9 @@ void MidiController::applyTransport(bool enabled) {
 void MidiController::attachEventGroup(struct TaskEventGroup* group) {
     eventGroup_ = group;
     task_event_group_claim_bit(group, &transportRequestBit_);
+    task_event_group_claim_bit(group, &sendBit_);
+    sendQueue_ = xQueueCreate(SEND_QUEUE_LENGTH, MIDI_MESSAGE_SIZE);
+    if (sendQueue_ == nullptr) ESP_LOGE(TAG, "Out of memory for the MIDI queue");
 }
 
 void MidiController::processEvents() {
@@ -330,25 +339,68 @@ void MidiController::processEvents() {
         failTransportStart();
     }
     pollBtEvents();
+    sendQueuedMidi();
 }
 
+// Any task can call this, including the LVGL and timer tasks, so it must not wait for the other side.
 void MidiController::sendMidi(uint8_t cmd, uint8_t d1, uint8_t d2) {
-    uint8_t msg[3] = { cmd, d1, d2 };
-    if (bleRunning_) {
-        struct Device* dev = bluetooth_midi_get();
-        if (dev) {
-            bluetooth_midi_send(dev, msg, 3);
-            device_put(dev);  // bluetooth_midi_get() returns a referenced device
-        }
-    } else if (usbRunning_) {
-        struct Device* dev = usb_midi_device_get();
-        if (dev) {
-            usb_midi_device_send(dev, msg, 3);
-            device_put(dev);
-        }
-    } else if (localRunning_) {
+    if (localRunning_) {
         localSynth_.send(cmd, d1, d2);
+    } else if ((bleRunning_ || usbRunning_) && sendQueue_ != nullptr) {
+        const uint8_t message[MIDI_MESSAGE_SIZE] = { cmd, d1, d2 };
+        xQueueSend(sendQueue_, message, 0);
+        task_event_group_signal(eventGroup_, sendBit_);
     }
+}
+
+struct Device* MidiController::getMidiPort() const {
+    struct Device* transport = nullptr;
+    if (bleRunning_) {
+        transport = bluetooth_midi_get();
+    } else if (usbRunning_) {
+        transport = usb_midi_device_get();
+    }
+    if (transport == nullptr) return nullptr;
+
+    struct Device* port = nullptr;
+    device_for_each_child(transport, &port, [](struct Device* child, void* context) {
+        if (device_get_type(child) != &MIDI_TYPE || !device_is_ready(child) || device_get(child) != ERROR_NONE) {
+            return true;
+        }
+        *static_cast<struct Device**>(context) = child;
+        return false;
+    });
+    device_put(transport);
+    return port;
+}
+
+// Runs on the app's task, because midi_send() can block.
+void MidiController::sendQueuedMidi() {
+    if (sendQueue_ == nullptr || uxQueueMessagesWaiting(sendQueue_) == 0) return;
+
+    struct Device* port = getMidiPort();
+    if (port == nullptr) {
+        // Nothing is connected
+        xQueueReset(sendQueue_);
+        return;
+    }
+
+    uint8_t batch[SEND_BATCH_MESSAGES * MIDI_MESSAGE_SIZE];
+    while (true) {
+        size_t length = 0;
+        while (length < sizeof(batch) && xQueueReceive(sendQueue_, batch + length, 0) == pdTRUE) {
+            length += MIDI_MESSAGE_SIZE;
+        }
+        if (length == 0) break;
+        const error_t error = midi_send(port, 0, batch, length);
+        if (error != ERROR_NONE) {
+            // Late notes are worse than lost ones
+            ESP_LOGW(TAG, "midi_send failed: %s", error_to_string(error));
+            xQueueReset(sendQueue_);
+            break;
+        }
+    }
+    device_put(port);
 }
 
 void MidiController::stopAllNotes() {
@@ -550,13 +602,7 @@ void MidiController::stopAllModeTimers() {
 // Navigation
 // ---------------------------------------------------------------------------
 
-void MidiController::switchToMode(MidiMode mode) {
-    // Close the transport chooser if it is still open
-    if (transportOverlay_) {
-        lv_obj_del(transportOverlay_);
-        transportOverlay_ = nullptr;
-    }
-
+void MidiController::releaseView() {
     // Stop active mode timers
     stopAllModeTimers();
 
@@ -650,6 +696,16 @@ void MidiController::switchToMode(MidiMode mode) {
     euclid_.voiceLbl = nullptr; euclid_.playLbl  = nullptr; euclid_.tripLbl = nullptr;
     euclid_.voiceTabRow = nullptr;
     euclid_.playing = false;
+}
+
+void MidiController::switchToMode(MidiMode mode) {
+    // Close the transport chooser if it is still open
+    if (transportOverlay_) {
+        lv_obj_del(transportOverlay_);
+        transportOverlay_ = nullptr;
+    }
+
+    releaseView();
 
     // Turn off encoder LEDs before building the new view
     // (each view's dispatch sets its own colors on first poll)
@@ -908,8 +964,7 @@ void MidiController::detectBleState() {
     // if MIDI already holds it, that's almost certainly this same app from a previous session).
     //
     // Uses the same ref-counted device_get_first_by_type() lookup handleTransportToggle() uses
-    // (rather than bluetooth_find_first_ready_device(), which would also work here since this
-    // check only fires if the radio's already on) so btDevice_ is always ref'd whenever non-null,
+    // so btDevice_ is always ref'd whenever non-null,
     // uniformly - every btDevice_ = nullptr elsewhere in this file can then unconditionally
     // device_put() first without needing to track which code path originally acquired it.
     if (device_get_first_by_type(&BLUETOOTH_TYPE, &btDevice_) == ERROR_NONE) {
@@ -942,10 +997,26 @@ void MidiController::detectBleState() {
     }
 }
 
-void MidiController::createWidgets(lv_obj_t* parent, void* userData) {
-    auto* mc = static_cast<MidiController*>(userData);
+void MidiController::createWidgets(lv_obj_t* parent, MidiController* mc) {
     s_instance = mc;
     mc->createWidgetsImpl(parent);
+}
+
+void MidiController::destroyWidgets(lv_event_t* event) {
+    auto* mc = static_cast<MidiController*>(lv_event_get_user_data(event));
+    mc->releaseView();
+    if (mc->encoderTimer_) {
+        lv_timer_delete(mc->encoderTimer_);
+        mc->encoderTimer_ = nullptr;
+    }
+    mc->toolbar_          = nullptr;
+    mc->transportBtn_     = nullptr;
+    mc->transportIconLbl_ = nullptr;
+    mc->transportOverlay_ = nullptr;
+    mc->mainWrapper_      = nullptr;
+    mc->switchWidget_     = nullptr;
+    mc->contentArea_      = nullptr;
+    mc->currentViewRoot_  = nullptr;
 }
 
 void MidiController::createWidgetsImpl(lv_obj_t* parent) {
@@ -955,7 +1026,7 @@ void MidiController::createWidgetsImpl(lv_obj_t* parent) {
     lv_obj_set_style_bg_opa(parent, LV_OPA_COVER, 0);
 
     // Toolbar
-    toolbar_ = lvgl_toolbar_create(parent, "Midi Controller");
+    toolbar_ = window_manager_toolbar_create(parent, appInstanceId, "Midi Controller");
     lv_obj_align(toolbar_, LV_ALIGN_TOP_MID, 0, 0);
 
     // Transport selector button (BLE/USB), added before the switch so it sits to its left within
@@ -1016,9 +1087,9 @@ void MidiController::createWidgetsImpl(lv_obj_t* parent) {
         if (s_instance) s_instance->seqPlayStep.store(step);
     };
 
-    // detectBleState() found a BLE MIDI session that is already running (e.g. system BT was on
-    // before the app launched): the switch shows it
-    if (bleRunning_) {
+    // The transport already runs when detectBleState() found a BLE MIDI session, or when the window
+    // is rebuilt after another window covered it
+    if (bleRunning_ || usbRunning_ || localRunning_) {
         lv_obj_add_state(switchWidget_, LV_STATE_CHECKED);
         lv_obj_add_state(transportBtn_, LV_STATE_DISABLED);
     }
@@ -1061,6 +1132,11 @@ void MidiController::teardown() {
         btDevice_ = nullptr;
     }
     radioWasOff_ = false;
+
+    if (sendQueue_ != nullptr) {
+        vQueueDelete(sendQueue_);
+        sendQueue_ = nullptr;
+    }
 
     resetAllState();
     s_instance = nullptr;

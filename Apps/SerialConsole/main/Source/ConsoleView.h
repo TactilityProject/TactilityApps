@@ -30,7 +30,7 @@ struct ConsoleViewState {
 };
 
 /** Opens @a dev's UART, builds the console UI into @a parent, and starts the read/render
- *  background threads. Call once per session. */
+ *  background threads. Call once per session. Takes over the caller's reference to @a dev. */
 void consoleViewCreate(lv_obj_t* parent, Context* app, Device* dev);
 
 /** Rebuilds just the console widgets into @a parent, reusing the still-running background

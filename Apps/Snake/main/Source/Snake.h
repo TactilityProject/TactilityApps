@@ -54,8 +54,8 @@ struct Context {
     std::atomic<int32_t> dialogResult { 0 };
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void snakeCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void snakeCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Nothing to release beyond widget-tracking state - call once, after the window has been torn
  *  down. */

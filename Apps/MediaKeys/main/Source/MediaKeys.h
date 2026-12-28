@@ -7,6 +7,7 @@
 #include <tactility/drivers/bluetooth.h>
 #include <tactility/drivers/bluetooth_hid_device.h>
 #include <tactility/drivers/keyboard.h>
+#include <tactility/event.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/queue.h>
 #include <freertos/semphr.h>
@@ -28,7 +29,7 @@ struct Context {
     // HAL device handles
     struct Device* btDevice = nullptr;
     struct Device* hidDevice = nullptr;
-    struct BtEventSubscription btEventSub {};
+    struct EventSubscription* btEventSub = nullptr;
 
     // Runs the Bluetooth calls. They can touch flash, which the LVGL task (stack in external RAM) must not do.
     QueueHandle_t workerQueue = nullptr;
@@ -40,8 +41,8 @@ struct Context {
     std::atomic<bool> radioWasOff     {false}; // true if we turned the radio on (restore on exit)
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void mediaKeysCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void mediaKeysCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Looks up the BT device and subscribes to its events, claiming a bit in ctx->eventGroup.
  *  Must be called once, before the app's main loop starts blocking on that event group (its bit

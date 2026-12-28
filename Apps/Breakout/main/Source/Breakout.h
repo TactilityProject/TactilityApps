@@ -131,8 +131,8 @@ struct Context {
     float paddleSpeed = 0;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void breakoutCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void breakoutCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Releases the sfx engine. Call once the window is torn down. */
 void breakoutTeardown(Context* ctx);

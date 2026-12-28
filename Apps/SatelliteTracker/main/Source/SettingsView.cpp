@@ -1,6 +1,6 @@
 #include "SatelliteTracker.h"
 
-#include "LocationApi.h"
+#include <location/location.h>
 
 #include <lvgl/fonts.h>
 

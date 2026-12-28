@@ -1,9 +1,9 @@
 #include "TestListView.h"
 #include "M5UnitTest.h"
 #include "UiScale.h"
-#include <lvgl/widgets/toolbar.h>
 #include <lvgl/icons/shared.h>
 #include <lvgl/fonts.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <array>
 
 namespace {
@@ -47,7 +47,7 @@ void onBtnClicked(lv_event_t* e) {
 } // namespace
 
 void testListViewCreate(lv_obj_t* parent, Context* app) {
-    lvgl_toolbar_create(parent, "M5 Unit Test");
+    window_manager_toolbar_create(parent, app->appInstanceId, "M5 Unit Test");
 
     // Build the list from neutral widgets instead of lv_list. The Material
     // theme's lv_list button style adds large margins/paddings that make the

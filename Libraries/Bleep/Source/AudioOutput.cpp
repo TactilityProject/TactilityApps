@@ -73,14 +73,7 @@ bool AudioOutput::start(AudioSource* audioSource, const char* taskName) {
         return true;
     }
     Device* found = nullptr;
-    device_for_each_of_type(&AUDIO_STREAM_TYPE, &found, [](Device* device, void* context) -> bool {
-        if (device_is_ready(device)) {
-            *static_cast<Device**>(context) = device;
-            return false;
-        }
-        return true;
-    });
-    if (found == nullptr) {
+    if (device_get_first_active_by_type(&AUDIO_STREAM_TYPE, &found) != ERROR_NONE) {
         LOG_I(TAG, "No audio output");
         return false;
     }
@@ -89,6 +82,8 @@ bool AudioOutput::start(AudioSource* audioSource, const char* taskName) {
     stopRequested.store(false);
     SemaphoreHandle_t semaphore = xSemaphoreCreateBinary();
     if (semaphore == nullptr) {
+        device_put(found);
+        streamDevice = nullptr;
         return false;
     }
     stopped = semaphore;
@@ -108,6 +103,8 @@ bool AudioOutput::start(AudioSource* audioSource, const char* taskName) {
         LOG_E(TAG, "Failed to start the audio task");
         vSemaphoreDelete(semaphore);
         stopped = nullptr;
+        device_put(found);
+        streamDevice = nullptr;
         return false;
     }
     task = handle;
@@ -128,6 +125,8 @@ void AudioOutput::stop() {
     task = nullptr;
     vSemaphoreDelete(static_cast<SemaphoreHandle_t>(stopped));
     stopped = nullptr;
+    device_put(static_cast<Device*>(streamDevice));
+    streamDevice = nullptr;
 }
 
 } // namespace bleep

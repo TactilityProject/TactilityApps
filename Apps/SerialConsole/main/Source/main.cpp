@@ -32,12 +32,18 @@ int main(int argc, char* argv[]) {
     struct AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create(app_instance_id, serialConsoleCreateWidgets, ctx.get());
-    ctx->window = window;
-
-    bool should_close = false;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &ctx->window, nullptr) != ERROR_NONE;
     while (!should_close) {
         task_event_group_wait_any(&event_group, nullptr, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(ctx->window, &content)) {
+            if (content.is_new) {
+                serialConsoleCreateWidgets(content.root, ctx.get());
+            }
+            window_manager_end(ctx->window);
+        }
 
         struct AppEvent event;
         while (app_event_poll(&sub, &event) == ERROR_NONE) {
@@ -48,7 +54,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(ctx->window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_destruct(&event_group);
     serialConsoleTeardown(ctx.get());

@@ -458,7 +458,8 @@ void Game::updateRace(const InputState& input, float frameTime) {
         const bool right = (held & ActionSteerRight) || (touchHeld & TouchRight);
         // Keys, trackball and touch are all on/off: ease the steering in and out so the craft
         // turns (and banks) smoothly. Returning to centre or reversing is quicker than turning in.
-        const float target = (right ? 1.0f : 0.0f) - (left ? 1.0f : 0.0f);
+        // A gamepad stick steers by how far it is moved.
+        const float target = input.steer != 0.0f ? input.steer : (right ? 1.0f : 0.0f) - (left ? 1.0f : 0.0f);
         const bool easingOut = std::fabs(target) < std::fabs(steering) || target * steering < 0.0f;
         steering = approach(steering, target, (easingOut ? STEER_RELEASE_RATE : STEER_TURN_IN_RATE) * frameTime);
         local.steer = steering;

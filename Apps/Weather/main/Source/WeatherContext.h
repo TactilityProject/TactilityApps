@@ -30,9 +30,11 @@
 #include <tactility/device.h>
 #include <tactility/drivers/wifi.h>
 #include <tactility/error.h>
+#include <tactility/event.h>
 #include <tactility/freertos/freertos.h>
 #include <tactility/freertos/task.h>
 #include <tactility/memory.h>
+#include <tactility/Memory.hpp>
 #include <tactility/preferences.h>
 
 #include <algorithm>
@@ -104,7 +106,19 @@ struct SettingsOutcome {
     std::string error;
 };
 
+/** Large, so it's allocated in external RAM instead of on the app's stack */
+struct Forecasts {
+    WeatherData pending;
+    WeatherData shown;
+};
+
+/** Stays in internal RAM: atomic exchanges don't work in external RAM on ESP32-S3 */
 struct Context {
+    WeatherData& pendingData;
+    WeatherData& data;
+
+    explicit Context(Forecasts& forecasts) : pendingData(forecasts.pending), data(forecasts.shown) {}
+
     AppInstanceId appInstanceId = 0;
     TaskEventGroup events {};
     uint32_t fetchBit = 0;
@@ -121,14 +135,12 @@ struct Context {
     std::atomic<bool> searching { false };
     std::atomic<bool> settingsDirty { false };
 
-    WeatherData pendingData;
     std::string pendingError;
     bool pendingOk = false;
     double requestLatitude = 0.0;
     double requestLongitude = 0.0;
     bool refreshPending = false;
 
-    WeatherData data;
     std::string error;
     bool hasData = false;
 
@@ -152,9 +164,8 @@ struct Context {
     uint32_t locationBit = 0;
     bool locationSubscribed = false;
     struct Device* wifiDevice = nullptr;
-    WifiEventSubscription wifiEventSub {};
+    EventSubscription* wifiEventSub = nullptr;
     uint32_t wifiBit = 0;
-    bool wifiSubscribed = false;
     std::atomic<bool> wifiReady { false };
     std::atomic<bool> wifiDialogShown { false };
     bool fahrenheit = false;

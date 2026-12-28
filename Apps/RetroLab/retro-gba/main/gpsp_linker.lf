@@ -1,0 +1,48 @@
+# gpSP keeps its large guest RAM/save buffers in external RAM on ESP32 targets.
+[scheme:gpsp_external_bss]
+entries:
+    bss -> extern_ram
+    common -> extern_ram
+
+[mapping:gpsp_external_bss]
+archive: libmain.a
+entries:
+    gba_memory.c (gpsp_external_bss)
+    libretro.c (gpsp_external_bss)
+    video.cc (gpsp_external_bss)
+    cpu.cc (gpsp_external_bss)
+    main.c (gpsp_external_bss)
+    sound.c (gpsp_external_bss)
+    savestate.c (gpsp_external_bss)
+    memmap.c (gpsp_external_bss)
+    serial.c (gpsp_external_bss)
+    serial_proto.c (gpsp_external_bss)
+    rfu.c (gpsp_external_bss)
+    input.c (gpsp_external_bss)
+    cheats.c (gpsp_external_bss)
+    gbp.c (gpsp_external_bss)
+    gba_rom_scan.c (gpsp_external_bss)
+    gba_cc_lut.c (gpsp_external_bss)
+    if IDF_TARGET_ESP32P4 = y:
+        cpu_threaded.c (gpsp_external_bss)
+        rv32_arm_alu.c (gpsp_external_bss)
+        rv32_arm_branch.c (gpsp_external_bss)
+        rv32_arm_mul.c (gpsp_external_bss)
+        rv32_codegen.c (gpsp_external_bss)
+        rv32_fallback.c (gpsp_external_bss)
+        rv32_platform.c (gpsp_external_bss)
+        rv32_thumb_alu.c (gpsp_external_bss)
+        rv32_arm_memory.c (gpsp_external_bss)
+        rv32_arm_system.c (gpsp_external_bss)
+        rv32_block_emit.c (gpsp_external_bss)
+        rv32_block_link.c (gpsp_external_bss)
+        rv32_block_runtime.cc (gpsp_external_bss)
+        rv32_ram_units.c (gpsp_external_bss)
+        rv32_thumb_memory.c (gpsp_external_bss)
+        rv32_flow_timing.c (gpsp_external_bss)
+        rv32_arm_flow_alu.c (gpsp_external_bss)
+        rv32_arm_flow_full.c (gpsp_external_bss)
+        rv32_thumb_flow_full.c (gpsp_external_bss)
+    if IDF_TARGET_ESP32S3 = y:
+        xtensa_jit.c (gpsp_external_bss)
+        xtensa_codegen.c (gpsp_external_bss)

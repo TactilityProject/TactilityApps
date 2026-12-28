@@ -1,8 +1,9 @@
 #include "Calculator.h"
 
+#include <lvgl_window_manager/window_manager.h>
+
 #include <AppLocalisation.h>
 
-#include <lvgl/widgets/toolbar.h>
 #include <tactility/device.h>
 #include <tactility/drivers/keyboard.h>
 
@@ -294,14 +295,12 @@ static lv_obj_t* createOneLineLabel(lv_obj_t* parent) {
     return label;
 }
 
-void calculatorCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void calculatorCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, tr("Calculator"));
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Calculator"));
     lv_obj_align(toolbar, LV_ALIGN_TOP_MID, 0, 0);
 
     lv_obj_t* wrapper = lv_obj_create(parent);

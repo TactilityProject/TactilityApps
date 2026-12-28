@@ -1,0 +1,111 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%u bytes"
+msgstr "%u バイト"
+
+msgid "Address to open"
+msgstr "開くアドレス"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Capacity: %u bytes"
+msgstr "容量: %u バイト"
+
+msgid "Empty"
+msgstr "空"
+
+msgid "Erase tag"
+msgstr "タグを消去"
+
+msgid "Hold a tag against the reader"
+msgstr "タグをリーダーにかざしてください"
+
+msgid "Hold the tag to erase against the reader"
+msgstr "消去するタグをリーダーにかざしてください"
+
+msgid "Hold the tag to write against the reader"
+msgstr "書き込むタグをリーダーにかざしてください"
+
+msgid "Link"
+msgstr "リンク"
+
+msgid "Network name"
+msgstr "ネットワーク名"
+
+msgid "No NFC reader found"
+msgstr "NFC リーダーが見つかりません"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Password, or nothing for an open network"
+msgstr "パスワード（オープンネットワークは空欄）"
+
+msgid "Password: %s"
+msgstr "パスワード: %s"
+
+msgid "Protected"
+msgstr "保護されています"
+
+msgid "Read"
+msgstr "読み取り"
+
+msgid "Read-only"
+msgstr "読み取り専用"
+
+msgid "Sector %u"
+msgstr "セクター %u"
+
+msgid "Sector %u, key %s %s"
+msgstr "セクター %u、キー %s %s"
+
+msgid "Text"
+msgstr "テキスト"
+
+msgid "Text to write"
+msgstr "書き込むテキスト"
+
+msgid "The NFC reader doesn't respond"
+msgstr "NFC リーダーが応答しません"
+
+msgid "The content doesn't fit on this tag"
+msgstr "内容がこのタグに収まりません"
+
+msgid "The content of this tag can't be read"
+msgstr "このタグの内容は読み取れません"
+
+msgid "The content of this tag is damaged"
+msgstr "このタグの内容は破損しています"
+
+msgid "The network name is too long"
+msgstr "ネットワーク名が長すぎます"
+
+msgid "The password must have 8 to 63 characters"
+msgstr "パスワードは 8～63 文字にしてください"
+
+msgid "The tag was written"
+msgstr "タグに書き込みました"
+
+msgid "This content can't be shown"
+msgstr "この内容は表示できません"
+
+msgid "This sector is protected with its own keys"
+msgstr "このセクターは独自のキーで保護されています"
+
+msgid "This tag is read-only"
+msgstr "このタグは読み取り専用です"
+
+msgid "This type of tag can't be written"
+msgstr "この種類のタグには書き込めません"
+
+msgid "Wi-Fi network"
+msgstr "Wi-Fi ネットワーク"
+
+msgid "Write"
+msgstr "書き込み"
+
+msgid "Writing failed. Hold the tag still."
+msgstr "書き込みに失敗しました。タグを動かさないでください。"

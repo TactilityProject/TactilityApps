@@ -17,6 +17,7 @@
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/dialog.h>
 #include <lvgl_window_manager/system_bars.h>
+#include <lvgl_window_manager/window_manager.h>
 #include <tactility/error.h>
 #include <tactility/preferences.h>
 #include <esp_random.h>
@@ -1688,8 +1689,7 @@ void calendarLoadCachedEvents(CalendarContext* context) {
     context->statusShouldExpire = true;
 }
 
-void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* context = static_cast<CalendarContext*>(userData);
+void calendarCreateWidgets(lv_obj_t* parent, CalendarContext* context) {
     const CalendarSyncSettings settingsSnapshot = getCalendarSyncSettings(context);
     updateToday(context);
 
@@ -1704,7 +1704,7 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_style_border_width(parent, 0, LV_PART_MAIN);
 
-    context->toolbar = lvgl_toolbar_create(parent, tr("Calendar"));
+    context->toolbar = window_manager_toolbar_create(parent, context->appInstanceId, tr("Calendar"));
     lv_obj_align(context->toolbar, LV_ALIGN_TOP_MID, 0, 0);
     lvgl_toolbar_set_nav_action(context->toolbar, LV_SYMBOL_CLOSE, onClose, context);
     context->todayButton = addToolbarButton(context->toolbar, LVGL_ICON_SHARED_CIRCLE, onToday, context);
@@ -1803,8 +1803,8 @@ void calendarCreateWidgets(lv_obj_t* parent, void* userData) {
     }
 }
 
-void calendarDestroyWidgets(void* userData) {
-    auto* context = static_cast<CalendarContext*>(userData);
+void calendarDestroyWidgets(lv_event_t* event) {
+    auto* context = static_cast<CalendarContext*>(lv_event_get_user_data(event));
     if (context->statusTimer != nullptr) {
         lv_timer_delete(context->statusTimer);
         context->statusTimer = nullptr;

@@ -27,6 +27,8 @@ public:
      * so the map never reads back what it drew before.
      */
     virtual void present() = 0;
+    /** Called in every pass of the map's loop, for output that has work of its own to do. */
+    virtual void update() {}
 
     virtual int width() const = 0;
     virtual int height() const = 0;

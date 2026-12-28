@@ -1,6 +1,6 @@
 #pragma once
 
-#include "LocationApi.h"
+#include <location/location.h>
 
 #include <cstdint>
 

@@ -446,15 +446,7 @@ void doomAudio_Init() {
         ch.length = 0;
     }
 
-    device_for_each_of_type(&AUDIO_STREAM_TYPE, &streamDevice, [](Device* dev, void* ctx) -> bool {
-        if (device_is_ready(dev)) {
-            *static_cast<Device**>(ctx) = dev;
-            return false;
-        }
-        return true;
-    });
-
-    if (!streamDevice) {
+    if (device_get_first_active_by_type(&AUDIO_STREAM_TYPE, &streamDevice) != ERROR_NONE) {
         LOG_W(TAG, "No audio stream device found - sound disabled");
         return;
     }
@@ -483,6 +475,7 @@ void doomAudio_Init() {
     if (created != pdPASS) {
         LOG_E(TAG, "Failed to create audio mixer task");
         mixerTaskHandle = nullptr;
+        device_put(streamDevice);
         streamDevice = nullptr;
     }
 }
@@ -492,6 +485,7 @@ void doomAudio_Shutdown() {
         stopRequested.store(true);
         xSemaphoreTake(stoppedSem, portMAX_DELAY);
         mixerTaskHandle = nullptr;
+        device_put(streamDevice);
         streamDevice = nullptr;
     }
 

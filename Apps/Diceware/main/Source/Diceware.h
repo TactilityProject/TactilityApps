@@ -35,9 +35,10 @@ struct Context {
     std::atomic<bool> busy { false };
 };
 
-/** window_manager_create_ext()'s callbacks - @a userData is the Context* for this instance. */
-void dicewareCreateWidgets(lv_obj_t* parent, void* userData);
-void dicewareDestroyWidgets(void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void dicewareCreateWidgets(lv_obj_t* parent, Context* ctx);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted */
+void dicewareDestroyWidgets(lv_event_t* event);
 
 /** Joins the background word-picking job, if any. Call once the window is torn down. */
 void dicewareTeardown(Context* ctx);

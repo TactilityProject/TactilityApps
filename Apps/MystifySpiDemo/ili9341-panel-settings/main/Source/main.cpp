@@ -16,7 +16,6 @@
 #include <lvgl/lvgl.h>
 #include <lvgl/widgets/card.h>
 #include <lvgl/widgets/chip.h>
-#include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/window_manager.h>
 
 #include <tactility/check.h>
@@ -552,11 +551,6 @@ bool validateConfig(Context& ctx) {
 
 // region UI events
 
-void onClose(lv_event_t* event) {
-    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
-    app_event_emit_close(ctx->appInstanceId);
-}
-
 void onOrientationPressed(lv_event_t* event) {
     auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     auto* chip = static_cast<lv_obj_t*>(lv_event_get_current_target_obj(event));
@@ -840,8 +834,7 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     lv_obj_set_flex_flow(root, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scrollable(root, false);
 
-    auto* toolbar = lvgl_toolbar_create(root, "ILI9341 Panel");
-    lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_CLOSE, onClose, &ctx);
+    window_manager_toolbar_create(root, ctx.appInstanceId, "ILI9341 Panel");
 
     auto* content = lv_obj_create(root);
     lv_obj_set_flex_flow(content, LV_FLEX_FLOW_COLUMN);
@@ -989,13 +982,12 @@ void buildUi(lv_obj_t* root, Context& ctx) {
     refreshStatus(ctx);
 }
 
-void createWidgets(lv_obj_t* root, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void createWidgets(lv_obj_t* root, Context* ctx) {
     buildUi(root, *ctx);
 }
 
-void destroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void destroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     ctx->statusLabel = nullptr;
     ctx->actionStatusLabel = nullptr;
     ctx->stoppedHint = nullptr;
@@ -1271,11 +1263,20 @@ extern "C" int main(int argc, char* argv[]) {
     struct AppEventSubscription subscription {};
     check(app_event_subscribe(&subscription, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create_ext(app_instance_id, createWidgets, destroyWidgets, &ctx);
-
-    bool shouldClose = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool shouldClose = window_manager_open(app_instance_id, &event_group, &window, nullptr) != ERROR_NONE;
     while (!shouldClose) {
         task_event_group_wait_any(&event_group, nullptr, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                createWidgets(content.root, &ctx);
+                lv_obj_add_event_cb(content.root, destroyWidgets, LV_EVENT_DELETE, &ctx);
+            }
+            window_manager_end(window);
+        }
 
         const int32_t request = ctx.request.exchange(REQUEST_NONE);
         if (request != REQUEST_NONE) {
@@ -1294,7 +1295,7 @@ extern "C" int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&subscription) == ERROR_NONE);
     task_event_group_release_bit(&event_group, ctx.requestBit);
     task_event_group_destruct(&event_group);

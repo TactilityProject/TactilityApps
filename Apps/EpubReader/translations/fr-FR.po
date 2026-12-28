@@ -14,11 +14,23 @@ msgstr "Livre"
 msgid "Can't open"
 msgstr "Impossible d'ouvrir"
 
+msgid "Cancel"
+msgstr "Annuler"
+
+msgid "Choose folder"
+msgstr "Choisir un dossier"
+
 msgid "Close book"
 msgstr "Fermer le livre"
 
 msgid "Contents"
 msgstr "Sommaire"
+
+msgid "Layout"
+msgstr "Affichage"
+
+msgid "List"
+msgstr "Liste"
 
 msgid "No books yet. Open an .epub or .txt file."
 msgstr "Aucun livre pour l'instant. Ouvrez un fichier .epub ou .txt."
@@ -41,8 +53,29 @@ msgstr "PSRAM requise"
 msgid "Page %d of %d  -  %d%%"
 msgstr "Page %d sur %d  -  %d%%"
 
+msgid "Remove"
+msgstr "Retirer"
+
+msgid "Remove \"%s\" from the library? The file is kept."
+msgstr "Retirer « %s » de la bibliothèque ? Le fichier est conservé."
+
+msgid "Remove book"
+msgstr "Retirer le livre"
+
+msgid "Settings"
+msgstr "Réglages"
+
+msgid "Shelf"
+msgstr "Étagère"
+
+msgid "Stop watching"
+msgstr "Ne plus surveiller"
+
 msgid "Table of Contents"
 msgstr "Table des matières"
+
+msgid "Watched folder"
+msgstr "Dossier surveillé"
 
 msgid "ePub Reader"
 msgstr "Lecteur ePub"

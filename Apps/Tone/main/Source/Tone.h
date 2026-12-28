@@ -62,8 +62,8 @@ struct Context {
     lv_timer_t* refreshTimer = nullptr;
 };
 
-void toneCreateWidgets(lv_obj_t* root, void* userData);
-void toneDestroyWidgets(void* userData);
+void toneCreateWidgets(lv_obj_t* root, Context* ctx);
+void toneDestroyWidgets(lv_event_t* event);
 
 /** Carries out the pending menu or dialog action. Call on the app task, without the LVGL lock. */
 void toneRunAction(Context* ctx);

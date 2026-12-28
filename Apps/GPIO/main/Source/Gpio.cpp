@@ -525,9 +525,7 @@ static lv_obj_t* createContainer(lv_obj_t* parent, lv_flex_flow_t flow) {
     return container;
 }
 
-void gpioCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void gpioCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 2, 0);
@@ -614,8 +612,8 @@ void gpioCreateWidgets(lv_obj_t* parent, void* userData) {
     ctx->timer = lv_timer_create(onTimer, ctx->intervalMs, ctx);
 }
 
-void gpioDestroyWidgets(void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
+void gpioDestroyWidgets(lv_event_t* event) {
+    auto* ctx = static_cast<Context*>(lv_event_get_user_data(event));
     if (ctx->timer != nullptr) {
         lv_timer_delete(ctx->timer);
         ctx->timer = nullptr;

@@ -2,6 +2,8 @@
 
 #include <AppLocalisation.h>
 
+#include <tactility/check.h>
+#include <tactility/device.h>
 #include <tactility/log.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/window_manager.h>
@@ -20,7 +22,7 @@ void stopActiveView(Context* ctx) {
     }
 
     // wrapperWidget only exists while this window is topmost - skip cleaning it otherwise.
-    // Final app teardown calls this after window_manager_remove() already deleted it (same
+    // Final app teardown calls this after window_manager_close() already deleted it (same
     // reasoning as GPIO.cpp's periodic status timer guard).
     if (window_manager_get_state(ctx->window) == WINDOW_STATE_GRANTED) {
         lv_obj_clean(ctx->wrapperWidget);
@@ -41,6 +43,8 @@ void showConsoleView(Context* app, Device* dev) {
         LOG_E(TAG, "showConsoleView: null device");
         return;
     }
+    // The connect view releases its references when it stops
+    check(device_get(dev) == ERROR_NONE);
     stopActiveView(app);
     app->activeView = Context::ActiveView::Console;
     consoleViewCreate(app->wrapperWidget, app, dev);
@@ -54,13 +58,11 @@ void showConnectView(Context* app) {
     lv_obj_set_hidden(app->disconnectButton, true);
 }
 
-void serialConsoleCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void serialConsoleCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(parent, 0, LV_STATE_DEFAULT);
 
-    auto* toolbar = lvgl_toolbar_create(parent, tr("Serial Console"));
+    auto* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, tr("Serial Console"));
 
     ctx->disconnectButton = lvgl_toolbar_add_image_button_action(toolbar, LV_SYMBOL_POWER, onDisconnectPressed, ctx);
 

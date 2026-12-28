@@ -229,7 +229,7 @@ void doConnectI2C(TestUnitCardKB2* self) {
     lv_obj_delete(self->connectOverlay_);
     self->connectOverlay_ = nullptr;
 
-    Device* i2c = findGroveI2cDevice();
+    tt::DeviceRef i2c = findGroveI2cDevice();
     if (!i2c) {
         buildMainUI(self);
         lv_label_set_text(self->lblHistory_, "grove0_i2c not found");
@@ -284,7 +284,7 @@ void doConnectUart(TestUnitCardKB2* self) {
     lv_obj_delete(self->connectOverlay_);
     self->connectOverlay_ = nullptr;
 
-    Device* uart = findGroveUartDevice();
+    tt::DeviceRef uart = findGroveUartDevice();
     buildMainUI(self);
     if (!uart) {
         lv_label_set_text(self->lblHistory_, "grove0_uart not found");

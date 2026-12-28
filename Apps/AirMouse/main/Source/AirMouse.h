@@ -7,6 +7,7 @@
 #include <tactility/drivers/bluetooth.h>
 #include <tactility/drivers/bluetooth_hid_device.h>
 #include <tactility/drivers/imu.h>
+#include <tactility/event.h>
 #include "Motion.h"
 #include <atomic>
 #include <cstdint>
@@ -62,7 +63,7 @@ struct Context {
     // HAL device handles
     struct Device* btDevice = nullptr;
     struct Device* hidDevice = nullptr;
-    struct BtEventSubscription btEventSub {};
+    struct EventSubscription* btEventSub = nullptr;
 
     // State - accessed from both LVGL thread and the app's own task (BT event poll loop)
     std::atomic<bool> isEnabled     {false};
@@ -79,8 +80,8 @@ struct Context {
     uint8_t buttons = 0; // bit 0 = left, bit 1 = right
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void airMouseCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void airMouseCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Looks up the IMU and BT devices and subscribes to BT events, claiming a bit in ctx->eventGroup.
  *  Must be called once, before the app's main loop starts blocking on that event group (its bit

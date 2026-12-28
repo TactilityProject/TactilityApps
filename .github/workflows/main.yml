@@ -22,6 +22,7 @@ jobs:
       id-token: write
     with:
       target: s3
+      publish_branches: main beta stable
       # Runs the host tests of Calendar, and the Automatron tests on the simulator with the apps of the linux-x86_64 build
       test_command: sh Apps/Calendar/tests/run.sh && bash Scripts/ci-tests.sh
     secrets: inherit

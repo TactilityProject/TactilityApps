@@ -171,7 +171,7 @@ void GpsSource::start(AppContext& appContext, TaskEventGroup* eventGroup) {
     context = &appContext;
     if (!locationSubscribed) {
         location = {};
-        locationSubscribed = location_subscribe(&location, eventGroup, "GPS Viewer") == ERROR_NONE;
+        locationSubscribed = location_subscribe_with_precision(&location, eventGroup, "GPS Viewer", LOCATION_PRECISION_PRECISE) == ERROR_NONE;
     }
     if (queue == nullptr) {
         queue = xQueueCreate(QUEUE_LENGTH, sizeof(QueuedEvent));

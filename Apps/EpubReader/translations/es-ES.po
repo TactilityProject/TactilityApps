@@ -14,11 +14,23 @@ msgstr "Libro"
 msgid "Can't open"
 msgstr "No se puede abrir"
 
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Choose folder"
+msgstr "Elegir carpeta"
+
 msgid "Close book"
 msgstr "Cerrar libro"
 
 msgid "Contents"
 msgstr "Índice"
+
+msgid "Layout"
+msgstr "Vista"
+
+msgid "List"
+msgstr "Lista"
 
 msgid "No books yet. Open an .epub or .txt file."
 msgstr "Aún no hay libros. Abre un archivo .epub o .txt."
@@ -41,8 +53,29 @@ msgstr "Se necesita PSRAM"
 msgid "Page %d of %d  -  %d%%"
 msgstr "Página %d de %d  -  %d%%"
 
+msgid "Remove"
+msgstr "Quitar"
+
+msgid "Remove \"%s\" from the library? The file is kept."
+msgstr "¿Quitar \"%s\" de la biblioteca? El archivo se conserva."
+
+msgid "Remove book"
+msgstr "Quitar libro"
+
+msgid "Settings"
+msgstr "Ajustes"
+
+msgid "Shelf"
+msgstr "Estantería"
+
+msgid "Stop watching"
+msgstr "Dejar de vigilar"
+
 msgid "Table of Contents"
 msgstr "Índice"
+
+msgid "Watched folder"
+msgstr "Carpeta vigilada"
 
 msgid "ePub Reader"
 msgstr "Lector ePub"

@@ -160,6 +160,6 @@ struct CalendarContext {
 
 void calendarLoadSettings(CalendarContext* context);
 void calendarLoadCachedEvents(CalendarContext* context);
-void calendarCreateWidgets(lv_obj_t* parent, void* userData);
-void calendarDestroyWidgets(void* userData);
+void calendarCreateWidgets(lv_obj_t* parent, CalendarContext* context);
+void calendarDestroyWidgets(lv_event_t* event);
 void calendarProcessRequests(CalendarContext* context);

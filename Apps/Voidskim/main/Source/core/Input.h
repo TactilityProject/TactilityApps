@@ -63,6 +63,7 @@ struct TouchPoint {
  */
 struct InputState {
     uint32_t held = 0; // Action bits
+    float steer = 0.0f; // analog steering of a gamepad stick, -1 (left) to 1 (right), 0 without one
     static constexpr int MAX_TOUCHES = 5;
     TouchPoint touches[MAX_TOUCHES];
     int touchCount = 0;

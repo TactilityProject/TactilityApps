@@ -30,6 +30,13 @@ int main(int argc, char* argv[]) {
     check(task_event_group_claim_bit(&event_group, &ctx.openFileBit_) == ERROR_NONE);
     check(task_event_group_claim_bit(&event_group, &ctx.fileBit_) == ERROR_NONE);
     check(task_event_group_claim_bit(&event_group, &ctx.psramAlertBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.layoutBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.chooseFolderBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.clearFolderBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.scanBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.folderBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.removeBit_) == ERROR_NONE);
+    check(task_event_group_claim_bit(&event_group, &ctx.removeConfirmBit_) == ERROR_NONE);
 
     struct AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
@@ -39,9 +46,9 @@ int main(int argc, char* argv[]) {
         epubReaderInit(&ctx);
     }
 
-    WindowId window = window_manager_create_ext(app_instance_id, epubReaderCreateWidgets, epubReaderDestroyWidgets, &ctx);
-
-    bool should_close = false;
+    WindowId window = 0;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &window, nullptr) != ERROR_NONE;
     if (!hasPsram) {
         const char* const buttons[] = { tr("OK") };
         const error_t result = window_manager_alert_dialog(app_instance_id, tr("PSRAM Required"),
@@ -63,6 +70,15 @@ int main(int argc, char* argv[]) {
         uint32_t flags = 0;
         task_event_group_wait_any(&event_group, &flags, portMAX_DELAY);
 
+        WindowContent content {};
+        if (window_manager_begin(window, &content)) {
+            if (content.is_new) {
+                epubReaderCreateWidgets(content.root, &ctx);
+                lv_obj_add_event_cb(content.root, epubReaderDestroyWidgets, LV_EVENT_DELETE, &ctx);
+            }
+            window_manager_end(window);
+        }
+
         if ((flags & ctx.psramAlertBit_) != 0) {
             // This app cannot run without PSRAM
             should_close = true;
@@ -75,6 +91,27 @@ int main(int argc, char* argv[]) {
         }
         if ((flags & ctx.fileBit_) != 0) {
             handleFileResult(&ctx);
+        }
+        if ((flags & ctx.layoutBit_) != 0) {
+            handleLayoutRequest(&ctx);
+        }
+        if ((flags & ctx.chooseFolderBit_) != 0) {
+            startFolderSelection(&ctx);
+        }
+        if ((flags & ctx.folderBit_) != 0 && !ctx.pickedFolder_.empty()) {
+            setFolder(&ctx, ctx.pickedFolder_);
+        }
+        if ((flags & ctx.clearFolderBit_) != 0) {
+            setFolder(&ctx, "");
+        }
+        if ((flags & ctx.scanBit_) != 0) {
+            refreshFolder(&ctx);
+        }
+        if ((flags & ctx.removeBit_) != 0) {
+            confirmRemoveBook(&ctx);
+        }
+        if ((flags & ctx.removeConfirmBit_) != 0) {
+            handleRemoveResult(&ctx);
         }
 
         struct AppEvent event;
@@ -91,12 +128,19 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_release_bit(&event_group, ctx.dialogBit_);
     task_event_group_release_bit(&event_group, ctx.openFileBit_);
     task_event_group_release_bit(&event_group, ctx.fileBit_);
     task_event_group_release_bit(&event_group, ctx.psramAlertBit_);
+    task_event_group_release_bit(&event_group, ctx.layoutBit_);
+    task_event_group_release_bit(&event_group, ctx.chooseFolderBit_);
+    task_event_group_release_bit(&event_group, ctx.clearFolderBit_);
+    task_event_group_release_bit(&event_group, ctx.scanBit_);
+    task_event_group_release_bit(&event_group, ctx.folderBit_);
+    task_event_group_release_bit(&event_group, ctx.removeBit_);
+    task_event_group_release_bit(&event_group, ctx.removeConfirmBit_);
     task_event_group_destruct(&event_group);
     epubReaderTeardown(&ctx);
 

@@ -3,6 +3,7 @@
 #include "UiScale.h"
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl/fonts.h>
+#include <lvgl_window_manager/window_manager.h>
 
 static void onBackClicked(lv_event_t* e) {
     auto* app = static_cast<Context*>(lv_event_get_user_data(e));
@@ -11,7 +12,7 @@ static void onBackClicked(lv_event_t* e) {
 }
 
 lv_obj_t* testViewCreateToolbar(lv_obj_t* parent, Context* app, const char* title) {
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, title);
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, app->appInstanceId, title);
     lvgl_toolbar_add_text_button_action(toolbar, LV_SYMBOL_LEFT, onBackClicked, app);
     return toolbar;
 }

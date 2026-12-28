@@ -179,7 +179,7 @@ public:
     void haltCard();
 
 private:
-    Device*  dev_     = nullptr;
+    tt::DeviceRef dev_;
     uint8_t  addr_    = DEFAULT_ADDR;
     uint8_t  version_ = 0;
 

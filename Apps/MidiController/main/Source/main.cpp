@@ -15,9 +15,6 @@ extern "C" {
 int main(int argc, char* argv[]) {
     AppInstanceId app_instance_id = app_scheduler_current_app_id();
 
-    // Heap-allocated: the BT event subscription (bluetooth_event_subscribe, see
-    // MidiController::createWidgetsImpl) captures the instance's address, so it can't be a stack
-    // frame that goes away while a subscription might still be active.
     auto mc = std::make_unique<MidiController>();
     mc->appInstanceId = app_instance_id;
 
@@ -34,12 +31,19 @@ int main(int argc, char* argv[]) {
     mc->loadSettings();
     mc->detectBleState();
 
-    WindowId window = window_manager_create(app_instance_id, MidiController::createWidgets, mc.get());
-    mc->window = window;
-
-    bool should_close = false;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &mc->window, nullptr) != ERROR_NONE;
     while (!should_close) {
         task_event_group_wait_any(&event_group, nullptr, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(mc->window, &content)) {
+            if (content.is_new) {
+                MidiController::createWidgets(content.root, mc.get());
+                lv_obj_add_event_cb(content.root, MidiController::destroyWidgets, LV_EVENT_DELETE, mc.get());
+            }
+            window_manager_end(mc->window);
+        }
 
         struct AppEvent event;
         while (app_event_poll(&sub, &event) == ERROR_NONE) {
@@ -54,7 +58,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(mc->window);
     app_event_unsubscribe(&sub);
     mc->teardown();
     task_event_group_destruct(&event_group);

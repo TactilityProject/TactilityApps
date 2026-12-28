@@ -29,16 +29,23 @@ int main(int argc, char* argv[]) {
     struct AppEventSubscription sub {};
     check(app_event_subscribe(&sub, &event_group) == ERROR_NONE);
 
-    WindowId window = window_manager_create(app_instance_id, snakeCreateWidgets, &ctx);
-    ctx.window = window;
+    // Without a window the app has no way to close, so it ends
+    bool should_close = window_manager_open(app_instance_id, &event_group, &ctx.window, nullptr) != ERROR_NONE;
 
     // First launch: nothing active yet. Later transitions follow from the dialog results below.
     snakeShowSelectionDialog(&ctx);
 
-    bool should_close = false;
     while (!should_close) {
         uint32_t flags = 0;
         task_event_group_wait_any(&event_group, &flags, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(ctx.window, &content)) {
+            if (content.is_new) {
+                snakeCreateWidgets(content.root, &ctx);
+            }
+            window_manager_end(ctx.window);
+        }
 
         if ((flags & ctx.dialogBit) != 0) {
             const GameDialog dialog = ctx.dialog.exchange(GameDialog::None);
@@ -79,7 +86,7 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(window);
+    window_manager_close(ctx.window);
     check(app_event_unsubscribe(&sub) == ERROR_NONE);
     task_event_group_release_bit(&event_group, ctx.dialogBit);
     task_event_group_destruct(&event_group);

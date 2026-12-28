@@ -17,5 +17,5 @@ msgstr "内存不足，无法启动游戏。"
 msgid "OK"
 msgstr "确定"
 
-msgid "Voidskim needs a keyboard, trackball or touch screen."
-msgstr "Voidskim 需要键盘、轨迹球或触摸屏。"
+msgid "Voidskim needs a keyboard, trackball, gamepad or touch screen."
+msgstr "Voidskim 需要键盘、轨迹球、游戏手柄或触摸屏。"

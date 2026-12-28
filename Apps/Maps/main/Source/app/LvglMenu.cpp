@@ -11,6 +11,7 @@
 #include <lvgl/widgets/list.h>
 #include <lvgl/widgets/toolbar.h>
 #include <lvgl_window_manager/system_bars.h>
+#include <lvgl_window_manager/window_manager.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -371,7 +372,7 @@ void LvglMenu::buildLocked() {
         lv_obj_move_foreground(toast);
     }
 
-    toolbar = lvgl_toolbar_create(panel, title);
+    toolbar = window_manager_toolbar_create(panel, app, title);
     lvgl_toolbar_set_nav_action(toolbar, LV_SYMBOL_LEFT, onBack, this);
     for (int i = 0; i < MAX_BUTTONS; i++) {
         buttonObjects[i] = nullptr;

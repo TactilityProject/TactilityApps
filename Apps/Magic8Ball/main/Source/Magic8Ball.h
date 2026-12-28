@@ -19,8 +19,8 @@ struct Context {
     bool seeded = false;
 };
 
-/** window_manager_create()'s WindowCreateWidgetsFn - @a userData is the Context* for this instance. */
-void magic8BallCreateWidgets(lv_obj_t* parent, void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void magic8BallCreateWidgets(lv_obj_t* parent, Context* ctx);
 
 /** Releases widget-tracking state. Call once, after the window has been torn down. */
 void magic8BallTeardown(Context* ctx);

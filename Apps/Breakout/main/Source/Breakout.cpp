@@ -33,6 +33,7 @@ static inline uint32_t breakout_random() {
 
 #include <lvgl/lvgl.h>
 #include <lvgl/fonts.h>
+#include <lvgl_window_manager/window_manager.h>
 
 constexpr auto* TAG = "Breakout";
 
@@ -186,9 +187,7 @@ static void onReenterKeyMode(lv_event_t* e);
 static void onPauseClicked(lv_event_t* e);
 static void onSoundToggled(lv_event_t* e);
 
-void breakoutCreateWidgets(lv_obj_t* parent, void* userData) {
-    auto* ctx = static_cast<Context*>(userData);
-
+void breakoutCreateWidgets(lv_obj_t* parent, Context* ctx) {
     lv_obj_set_scrollable(parent, false);
     lv_obj_set_flex_flow(parent, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_all(parent, 0, 0);
@@ -205,7 +204,7 @@ void breakoutCreateWidgets(lv_obj_t* parent, void* userData) {
     }
 
     // Toolbar
-    lv_obj_t* toolbar = lvgl_toolbar_create(parent, "Breakout");
+    lv_obj_t* toolbar = window_manager_toolbar_create(parent, ctx->appInstanceId, "Breakout");
 
     // Score wrapper in toolbar
     lv_obj_t* scoreWrap = lv_obj_create(toolbar);

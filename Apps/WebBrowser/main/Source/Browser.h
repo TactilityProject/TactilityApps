@@ -210,9 +210,10 @@ struct Context {
 /** Call before the window is created. @a url may be empty. */
 void browserInit(Context* ctx, const std::string& url);
 
-/** window_manager_create_ext()'s callbacks - @a userData is the Context* for this instance. */
-void browserCreateWidgets(lv_obj_t* parent, void* userData);
-void browserDestroyWidgets(void* userData);
+/** Builds the widgets of the window. Requires the LVGL lock. */
+void browserCreateWidgets(lv_obj_t* parent, Context* ctx);
+/** For LV_EVENT_DELETE of the window's root, before the other widgets are deleted */
+void browserDestroyWidgets(lv_event_t* event);
 
 /** Carry out what the event bits announce. Call on the app task, without the LVGL lock. */
 void browserRunActions(Context* ctx);

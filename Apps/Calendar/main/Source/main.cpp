@@ -28,16 +28,19 @@ extern "C" int main(int argc, char* argv[]) {
 
     calendarLoadSettings(context.get());
     calendarLoadCachedEvents(context.get());
-    context->window = window_manager_create_ext(
-        context->appInstanceId,
-        calendarCreateWidgets,
-        calendarDestroyWidgets,
-        context.get()
-    );
-
-    bool shouldClose = false;
+    // Without a window the app has no way to close, so it ends
+    bool shouldClose = window_manager_open(context->appInstanceId, &eventGroup, &context->window, nullptr) != ERROR_NONE;
     while (!shouldClose) {
         task_event_group_wait_any(&eventGroup, nullptr, portMAX_DELAY);
+
+        WindowContent content {};
+        if (window_manager_begin(context->window, &content)) {
+            if (content.is_new) {
+                calendarCreateWidgets(content.root, context.get());
+                lv_obj_add_event_cb(content.root, calendarDestroyWidgets, LV_EVENT_DELETE, context.get());
+            }
+            window_manager_end(context->window);
+        }
 
         AppEvent event {};
         while (app_event_poll(&subscription, &event) == ERROR_NONE) {
@@ -52,7 +55,7 @@ extern "C" int main(int argc, char* argv[]) {
         }
     }
 
-    window_manager_remove(context->window);
+    window_manager_close(context->window);
     check(app_event_unsubscribe(&subscription) == ERROR_NONE);
     task_event_group_release_bit(&eventGroup, context->requestBit);
     task_event_group_destruct(&eventGroup);

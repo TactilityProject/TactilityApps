@@ -2,18 +2,18 @@
 """Run the UI tests of every app that supports a platform (default: linux-x86_64, the simulator) on a device or the simulator.
 
 Usage:
-    python Scripts/run-tests.py [--simulator DIR] [--host HOST] [--port PORT] [--platform PLATFORM] [automatron.py options]
+    python Scripts/run-tests.py [--simulator DIR] [--host HOST] [--port PORT] [--platform PLATFORM] [--install] [tt automatron options]
 
 --host (or --hostname) is the address of the device (default: 127.0.0.1, the simulator). --platform selects the
-apps that support it and is the platform that --install builds for (default: linux-x86_64), e.g. linux-aarch64
-for a simulator on an ARM computer, or esp32s3 for tests on a device.
+apps that support it (default: linux-x86_64), e.g. linux-aarch64
+for a simulator on an ARM computer, or esp32s3 for tests on a device. --install builds and installs these apps first.
 
 The simulator must be running. With --simulator, the folder of the simulator (or its data folder), the
 simulator and this computer trust each other through their files, so nothing asks to confirm a fingerprint.
 This is for continuous integration: the script waits until the simulator is up.
 
-The tests are the Apps/<App>/tests/*.auto files, run by
-Apps/Automatron/automatron.py, which takes the other options (e.g. --install, --verbose, --report FILE).
+The tests are the Apps/<App>/tests/*.auto files, run by "tt automatron", which takes the other options
+(e.g. --verbose, --report FILE).
 Apps without tests get a warning, which doesn't fail the run.
 """
 
@@ -26,8 +26,10 @@ import sys
 import time
 from pathlib import Path
 
+import sdk_tools
+from sdk_tools import fail
+
 APPS_DIR = Path(__file__).resolve().parent.parent / "Apps"
-AUTOMATRON = APPS_DIR / "Automatron" / "automatron.py"
 MANIFEST = "manifest.properties"
 DEFAULT_PLATFORM = "linux-x86_64"
 SIMULATOR_HOST = "127.0.0.1"
@@ -60,16 +62,9 @@ def warn(message: str) -> None:
     print(f"{WARNING_START}{text}{WARNING_END}" if colored else text, file=sys.stderr)
 
 
-def fail(message: str) -> None:
-    print(f"run-tests: {message}", file=sys.stderr)
-    sys.exit(2)
-
-
 def import_shell():
     """Imports the device client of the SDK tools that tt uses"""
-    sys.path.insert(0, str(AUTOMATRON.parent))
-    import automatron
-    sys.path.insert(0, automatron.sdk_tools_directory())
+    sys.path.insert(0, sdk_tools.tools_directory())
     import shell
     return shell
 
@@ -111,27 +106,29 @@ def main() -> int:
     if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
         print(__doc__)
         return 0
-    # The shared options, in both "--name value" and "--name=value" form. automatron.py gets the rest.
+    # The shared options, in both "--name value" and "--name=value" form. tt automatron gets the rest.
     parser = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
     parser.add_argument("--simulator")
     parser.add_argument("--host", "--hostname", default=SIMULATOR_HOST)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--platform", default=DEFAULT_PLATFORM)
+    parser.add_argument("--install", action="store_true")
     options, arguments = parser.parse_known_args()
     simulator, host, port, platform = options.simulator, options.host, options.port, options.platform
-    arguments = ["--host", host, "--port", str(port), "--platform", platform] + arguments
 
+    apps = []
     tests = []
     for app in sorted(APPS_DIR.iterdir(), key=lambda path: path.name.lower()):
         manifest_path = app / MANIFEST
-        # Automatron runs the tests, it has none of its own
-        if not manifest_path.is_file() or app == AUTOMATRON.parent:
+        if not manifest_path.is_file():
             continue
         if not supports_platform(read_properties(manifest_path), platform):
             continue
         app_tests = sorted((app / "tests").glob("*.auto"))
         if not app_tests:
             warn(f"{app.name} has no tests (Apps/{app.name}/tests/*.auto)")
+        else:
+            apps.append(app)
         tests += [str(test) for test in app_tests]
 
     if not tests:
@@ -139,7 +136,11 @@ def main() -> int:
         return 0
     if simulator is not None:
         trust_simulator(Path(simulator).resolve(), host, port)
-    return subprocess.run([sys.executable, str(AUTOMATRON)] + arguments + tests).returncode
+    if options.install:
+        for app in apps:
+            sdk_tools.install(app, platform, host)
+    command = [sys.executable, str(sdk_tools.TT), "automatron", "--host", host, "--port", str(port)]
+    return subprocess.run(command + arguments + tests).returncode
 
 
 if __name__ == "__main__":
