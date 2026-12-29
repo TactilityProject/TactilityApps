@@ -716,7 +716,7 @@ void Game::beginTunnel() {
     for (auto& bullet : bullets_) bullet = {};
     for (auto& powerup : powerups_) powerup = {};
     updateTunnelGeometry(0);
-    setBanner("BONUS TUNNEL", 2.0f, UI_CYAN);
+    setBanner("BONUS TUNNEL", 2.0f, UI_CYAN, BannerStyle::Hud);
     audio_.play(Audio::Sfx::Tunnel);
     audio_.setMusic(Audio::Music::Tunnel);
 }
@@ -1150,7 +1150,8 @@ void Game::beginHazard() {
         (ionStorm ? "STATIC FRONT" :
         (volcanic ? "LAVA STORM" : (meteorGates ? "SHARD STORM" : "ASTEROID STORM"))),
         2.8f,
-        0xF800
+        0xF800,
+        BannerStyle::Hud
     );
     audio_.play(Audio::Sfx::Warning);
     triggerFlash(0xF800, 0.12f);
@@ -1353,7 +1354,7 @@ void Game::updateWave(float dt) {
             lastKillX_ > 0 ? lastKillX_ : width_ * 0.65f,
             lastKillY_ > 0 ? lastKillY_ : height_ * 0.5f
         );
-        setBanner("WAVE CLEAR", 1.2f, 0x07FF);
+        setBanner("WAVE CLEAR", 1.2f, 0x07FF, BannerStyle::Hud);
     }
     beatIndex_++;
 }
@@ -2112,10 +2113,12 @@ void Game::updateExplosions(float dt) {
 // setBanner
 // ---------------------------------------------------------------------------
 
-void Game::setBanner(const char* text, float seconds, uint16_t color) {
+void Game::setBanner(const char* text, float seconds, uint16_t color, BannerStyle style) {
     std::snprintf(banner_, sizeof(banner_), "%s", text);
     bannerTimer_ = seconds;
+    bannerDuration_ = seconds;
     bannerColor_ = color;
+    bannerStyle_ = style;
 }
 
 // ---------------------------------------------------------------------------

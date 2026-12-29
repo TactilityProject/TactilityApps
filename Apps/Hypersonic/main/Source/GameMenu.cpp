@@ -9,7 +9,7 @@ void Game::toggleGodMode() {
     godMode_ = !godMode_;
     audio_.play(godMode_ ? Audio::Sfx::PowerUp : Audio::Sfx::MenuBack);
     if (screen_ == Screen::Playing) {
-        setBanner(godMode_ ? "GOD MODE" : "GOD MODE OFF", 1.6f, UI_AMBER);
+        setBanner(godMode_ ? "GOD MODE" : "GOD MODE OFF", 1.6f, UI_AMBER, BannerStyle::Hud);
     }
 }
 

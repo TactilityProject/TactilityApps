@@ -9,6 +9,9 @@
 
 namespace gfx {
 
+// Smaller rectangles blend faster per pixel than with tables that must be built first.
+constexpr int BLEND_TABLE_MIN_PIXELS = 128;
+
 Surface::Surface(struct PixelBuffer* buffer) {
     if (buffer == nullptr) {
         return;
@@ -236,6 +239,39 @@ void Surface::fillRect(int x, int y, int width, int height, uint16_t rgb565) {
     markDirtyRect(clipped.x0, clipped.y0, clipped.x1, clipped.y1);
 }
 
+void Surface::blendRectFast565(const Rect& rect, uint16_t rgb565, uint8_t alpha) {
+    // The source colour and alpha are constant, so each channel's result only depends on the destination.
+    uint16_t red[32];
+    uint16_t green[64];
+    uint16_t blue[32];
+    for (int i = 0; i < 32; i++) {
+        red[i] = toNative565(detail::blend565(static_cast<uint16_t>(i << 11), rgb565 & 0xF800, alpha));
+        blue[i] = toNative565(detail::blend565(static_cast<uint16_t>(i), rgb565 & 0x001F, alpha));
+    }
+    for (int i = 0; i < 64; i++) {
+        green[i] = toNative565(detail::blend565(static_cast<uint16_t>(i << 5), rgb565 & 0x07E0, alpha));
+    }
+
+    const auto blendRows = [&](auto decode) {
+        for (int y = rect.y0; y < rect.y1; y++) {
+            auto* row = reinterpret_cast<uint16_t*>(data_ + static_cast<std::size_t>(y - bounds_.y0) * stride_);
+            uint16_t* const end = row + (rect.x1 - bounds_.x0);
+            for (uint16_t* pixel = row + (rect.x0 - bounds_.x0); pixel < end; pixel++) {
+                const uint16_t value = decode(*pixel);
+                *pixel = red[value >> 11] | green[(value >> 5) & 0x3F] | blue[value & 0x1F];
+            }
+        }
+    };
+
+    if (format_ == DISPLAY_COLOR_FORMAT_RGB565) {
+        blendRows([](uint16_t native) { return native; });
+    } else if (format_ == DISPLAY_COLOR_FORMAT_RGB565_SWAPPED) {
+        blendRows([](uint16_t native) { return detail::byteswap16(native); });
+    } else {
+        blendRows([this](uint16_t native) { return detail::decode565(format_, native); });
+    }
+}
+
 void Surface::blendRect(int x, int y, int width, int height, uint16_t rgb565, uint8_t alpha) {
     if (width <= 0 || height <= 0 || alpha == 0) {
         return;
@@ -248,6 +284,8 @@ void Surface::blendRect(int x, int y, int width, int height, uint16_t rgb565, ui
 
     if (alpha == 255) {
         fillRectRaw(clipped, rgb565);
+    } else if (isFastRgb565() && clipped.width() * clipped.height() >= BLEND_TABLE_MIN_PIXELS) {
+        blendRectFast565(clipped, rgb565, alpha);
     } else {
         for (int row = clipped.y0; row < clipped.y1; row++) {
             for (int column = clipped.x0; column < clipped.x1; column++) {
