@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
-/* ESP32-P4 executable-memory services for the gpSP RV32 JIT. */
+/* Executable-memory services for the gpSP RV32 JIT. */
 #include <sdkconfig.h>
 
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
 #include <retrolab/hal.h>
 
 #include "gpsp_rv32_platform.h"

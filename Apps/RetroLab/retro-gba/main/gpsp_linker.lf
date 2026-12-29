@@ -23,7 +23,7 @@ entries:
     gbp.c (gpsp_external_bss)
     gba_rom_scan.c (gpsp_external_bss)
     gba_cc_lut.c (gpsp_external_bss)
-    if IDF_TARGET_ESP32P4 = y:
+    if IDF_TARGET_ESP32P4 = y || IDF_TARGET_ESP32S31 = y:
         cpu_threaded.c (gpsp_external_bss)
         rv32_arm_alu.c (gpsp_external_bss)
         rv32_arm_branch.c (gpsp_external_bss)

@@ -9,7 +9,7 @@ drivers, launcher, fonts, tools and the shared `rg_*` framework) is not used and
 | `nofrendo/` | Retro-Go `retro-core/components/nofrendo` | LGPL-2.0-only (`nofrendo/COPYING.LGPL-2.0.txt`), converted to GPL-3.0-only | NES / Famicom |
 | `smsplus-gx/` | [SMS Plus GX](https://github.com/libretro/smsplus-gx), commit `ebb3fe198834b655162aed6a58cba270ff3de508` | Core GPL-2.0-or-later (`COPYING`), Z80 + MAME PSG BSD-3-Clause (`LICENSE-BSD-3-Clause.txt`), YM2413 GPL-2.0-or-later | Sega Master System / Game Gear / SG-1000 |
 | `pokemini/` | [PokeMini libretro](https://github.com/libretro/PokeMini), commit `132111b76343559860532a1ccc094f93f1ed5650` | GPL-3.0-or-later (`LICENSE`) | Pokemon Mini |
-| `gpsp/` | [ashkan89/retro-go](https://github.com/ashkan89/retro-go) `gbsp/components/gpsp`, commit `b0b5b5924e7ddfca313099b0d2614d1eda0d22ec` | GPL-3.0-or-later integration (`gpsp/COPYING`), gpSP core GPL-2.0-or-later (`gpsp/core/COPYING`), open BIOS GPL-2.0-or-later | Game Boy Advance; ESP32-P4 RV32 JIT (ESP32-S3 placeholder only) |
+| `gpsp/` | [ashkan89/retro-go](https://github.com/ashkan89/retro-go) `gbsp/components/gpsp`, commit `b0b5b5924e7ddfca313099b0d2614d1eda0d22ec` | GPL-3.0-or-later integration (`gpsp/COPYING`), gpSP core GPL-2.0-or-later (`gpsp/core/COPYING`), open BIOS GPL-2.0-or-later | Game Boy Advance; RV32 JIT on ESP32-P4 and ESP32-S31 (ESP32-S3 placeholder only) |
 
 ## Game Boy / Game Boy Color: Walnut-CGB
 
@@ -145,7 +145,7 @@ Local edits:
 - `retro-gba/` supplies the Tactility HAL frontend instead of Retro-Go's `rg_*` frontend:
   240x160 RGB565 output, 32,768 Hz stereo audio, battery SRAM, the four common pause-menu
   save-state slots, optional `gba_bios.bin` under the app's `bios/` user directory (the
-  built-in open BIOS is used when absent), and a P4 executable-memory provider for the RV32 JIT.
+  built-in open BIOS is used when absent), and an executable-memory provider for the RV32 JIT on ESP32-P4 and ESP32-S31.
 - `core/riscv/rv32_thumb_ram_helper.S`, `rv32_arm_io.S`, `rv32_thumb_ram_store.S`: replaced
   absolute `lui %hi(symbol)` addressing with PC-relative `lla` (and adjusted offsets) so the
   RV32 JIT assembly links into Tactility's position-independent app ELF. This is a portability
@@ -169,7 +169,7 @@ Local edits:
   - `core/riscv/rv32_block_runtime.cc`: counts code writes in profiling builds.
 - Profiling builds: `RETROLAB_GBA_PROFILE=1` (or `2` for hot code and renderer details) in the
   environment when configuring `retro-gba` logs where the time of each GBA frame goes.
-- The P4 build keeps the proven base P4 + RVC JIT ISA: newer Zba/Zbb/Zbs/Zcb selectors stay
+- The P4 and S31 builds keep the proven base + RVC JIT ISA: newer Zba/Zbb/Zbs/Zcb selectors stay
   disabled (some P4 boards trap on them). JIT caches grow lazily up to 2 MiB each, and gpSP
   falls back to the interpreter when executable PSRAM is unavailable.
 - `retro-gba/` calls `gpsp_screen_set_buffer()` before each frame so on async presenters

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-/* Game Boy Advance is currently P4/host-only. On S3 this small binary keeps the package manifest
+/* Game Boy Advance is not available on ESP32-S3. There this small binary keeps the package manifest
  * uniform and explains why a .gba file can't be opened. The launcher hides the GBA tab there. */
 #include <app/event.h>
 #include <app/scheduler.h>
