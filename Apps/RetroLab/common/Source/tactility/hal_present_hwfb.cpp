@@ -428,7 +428,7 @@ bool setupHwFbPresent(Device* display, int panelW, int panelH) {
         return false;
     }
     const bool portrait = panelW < panelH;
-    const int rotation = portrait ? 1 : 0;
+    const int rotation = rg_hal_get_view_rotation(panelW, panelH);
     const int viewW = portrait ? panelH : panelW;
     const int viewH = portrait ? panelW : panelH;
     int fitW = 0;

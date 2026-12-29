@@ -4,7 +4,9 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../common/RetroLab.cmake")
 file(GLOB_RECURSE APP_SOURCES Source/*.c*)
 
 tactility_component_register(
-    SRCS ${APP_SOURCES} ${RETROLAB_GFX_SOURCES} "${RETROLAB_COMMON_DIR}/Source/tactility/settings.cpp"
+    SRCS ${APP_SOURCES} ${RETROLAB_GFX_SOURCES}
+        "${RETROLAB_COMMON_DIR}/Source/tactility/hal_rotation.cpp"
+        "${RETROLAB_COMMON_DIR}/Source/tactility/settings.cpp"
     INCLUDE_DIRS "Source" ${RETROLAB_INCLUDE_DIRS}
     REQUIRES TactilitySDK ${RETROLAB_REQUIRES}
 )

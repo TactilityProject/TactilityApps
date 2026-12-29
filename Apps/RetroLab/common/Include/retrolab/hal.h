@@ -81,6 +81,18 @@ void rg_hal_shutdown(void);
  */
 int rg_hal_run_session(int (*entry)(int, char**), int argc, char** argv);
 
+/**
+ * Determines how the user holds the display: from a "--rotation=N" argument, else from LVGL.
+ * Call it before LVGL is stopped. rg_hal_run_session() does it for the emulators.
+ */
+void rg_hal_detect_rotation(int argc, char** argv);
+
+/** Clockwise quarter turns that give a landscape view on a panel of the given native size. */
+int rg_hal_get_view_rotation(int panel_width, int panel_height);
+
+/** Argument that passes the rotation on to another Retro Lab app, which starts without LVGL. */
+const char* rg_hal_get_rotation_argument(void);
+
 /** RGB565 framebuffer, config->width * config->height pixels. */
 uint16_t* rg_hal_framebuffer(void);
 

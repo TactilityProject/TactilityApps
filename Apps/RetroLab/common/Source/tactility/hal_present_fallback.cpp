@@ -139,7 +139,7 @@ bool setupFallbackPresent(Device* display, int panelW, int panelH, enum DisplayC
     } else if (gVideoSmoothMode == 2) {
         smooth = false;
     }
-    const int rotation = panelW < panelH ? 1 : 0; // 90 degrees clockwise for portrait panels
+    const int rotation = rg_hal_get_view_rotation(panelW, panelH);
     const int viewW = (rotation & 1) != 0 ? panelH : panelW;
     const int viewH = (rotation & 1) != 0 ? panelW : panelH;
     const int srcW = gWidth;
