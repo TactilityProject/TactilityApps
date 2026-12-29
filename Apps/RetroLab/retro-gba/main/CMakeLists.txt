@@ -20,7 +20,7 @@ if (IDF_TARGET STREQUAL "esp32s3")
     return()
 endif()
 
-# gpSP (GPL-2.0-or-later) with the ESP32-P4 RV32 JIT and ESP32-S3 Xtensa JIT,
+# gpSP (GPL-2.0-or-later) with the RV32 JIT for ESP32-P4 and ESP32-S31, and ESP32-S3 Xtensa JIT,
 # distributed as a GPL-3.0-or-later integration. See third_party/README.md.
 set(GPSP_DIR "${RETROLAB_THIRD_PARTY_DIR}/gpsp")
 set(GPSP_CORE_DIR "${GPSP_DIR}/core")
@@ -85,6 +85,10 @@ set(GPSP_RISCV_SOURCES
     "${GPSP_CORE_DIR}/riscv/rv32_thumb_exit_shared.S"
 )
 
+if (IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s31")
+    set(GPSP_RV32_JIT TRUE)
+endif()
+
 set(GPSP_DEFINES
     FRONTEND_SUPPORTS_RGB565
     HAVE_INTTYPES_H
@@ -94,7 +98,7 @@ set(GPSP_DEFINES
     __LIBRETRO__
 )
 
-if (IDF_TARGET STREQUAL "esp32p4")
+if (GPSP_RV32_JIT)
     list(APPEND APP_SOURCES "${CMAKE_CURRENT_LIST_DIR}/Source/gba_platform.c")
     list(APPEND GPSP_CORE_SOURCES "${GPSP_CORE_DIR}/cpu_threaded.c" ${GPSP_RISCV_SOURCES})
     list(APPEND GPSP_DEFINES
@@ -103,7 +107,7 @@ if (IDF_TARGET STREQUAL "esp32p4")
         GPSP_RV32_ROM_CACHE_KIB=2048
         GPSP_RV32_RAM_CACHE_KIB=2048
         GPSP_RV32_CODE_CHUNK_KIB=256
-        # Keep the JIT on the base P4 ISA + RVC. Upstream warns that some P4
+        # Keep the JIT on the base ISA + RVC. Upstream warns that some P4
         # boards trap on the newer Zba/Zbb/Zbs/Zcb extensions; these
         # instructions are not required for the RV32 JIT to function.
         GPSP_RV32_USE_ZBA=0
@@ -150,6 +154,8 @@ if (ESP_PLATFORM)
         LDFRAGMENTS "${CMAKE_CURRENT_LIST_DIR}/gpsp_linker.lf"
     )
 else()
+    # For bios_data.S
+    enable_language(ASM)
     tactility_component_register(
         SRCS ${GPSP_ALL_SOURCES}
         INCLUDE_DIRS ${GPSP_INCLUDE_DIRS}
@@ -171,7 +177,7 @@ set(GPSP_CXX_SOURCES
     "${GPSP_CORE_DIR}/cpu.cc"
     "${GPSP_CORE_DIR}/video.cc"
 )
-if (IDF_TARGET STREQUAL "esp32p4")
+if (GPSP_RV32_JIT)
     list(APPEND GPSP_CXX_SOURCES "${GPSP_CORE_DIR}/riscv/rv32_block_runtime.cc")
 endif()
 set(GPSP_CXX_FLAGS "-std=c++11 -fno-exceptions -fno-rtti")
@@ -181,7 +187,7 @@ if (IDF_TARGET STREQUAL "esp32s3")
     set_source_files_properties("${GPSP_CORE_DIR}/cpu.cc" PROPERTIES COMPILE_FLAGS "${GPSP_CXX_FLAGS} -fjump-tables")
 endif()
 retrolab_finalize_target(${COMPONENT_LIB})
-if (IDF_TARGET STREQUAL "esp32p4")
+if (GPSP_RV32_JIT)
     # The JIT is already native code, but the runtime helpers, memory paths and video/sound
     # renderers stay hot in C/C++; keep them optimized for heavy GBA titles.
     target_compile_options(${COMPONENT_LIB} PRIVATE -O3)

@@ -32,7 +32,7 @@ extern "C" {
 #include <cstdarg>
 #include <string>
 
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
 extern "C" {
 extern const struct gpsp_rv32_platform_ops retrolab_gpsp_platform;
 #include "riscv/rv32_code_arena.h"
@@ -72,7 +72,7 @@ int clampInt(int value, int low, int high) {
     return value < low ? low : (value > high ? high : value);
 }
 
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
 // Claims JIT code chunks right after loading, while PSRAM is unfragmented. A chunk that can't be
 // allocated later caps that cache for the whole session, and every flush of a small cache stalls
 // the game while its code is translated again.
@@ -87,7 +87,7 @@ void reserveJitCache(gpsp_rv32_arena& arena, unsigned kib) {
 }
 #endif
 
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
 uint32_t readCycles() {
     uint32_t cycles;
     __asm__ volatile("rdcycle %0" : "=r"(cycles));
@@ -686,7 +686,7 @@ int runSession(int argc, char* argv[]) {
 #ifdef ESP_PLATFORM
             const size_t mib = 1024u * 1024u;
             const size_t freePsram = heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
-#if defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
             // Leave room for the JIT caches and lookup table, core state, save states and the UI.
             // On a clean Tab5 boot this allows 14 MiB of ROM cache, so 16 MiB cartridges only
             // have a small portion of pages left to stream from SD.
@@ -719,7 +719,7 @@ int runSession(int argc, char* argv[]) {
             } else {
                 gGbaFrameskipInterval = 0;
                 gGbaVariableUpdate = false;
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
                 gpsp_rv32_set_platform(&retrolab_gpsp_platform);
 #endif
                 retro_set_environment(environment);
@@ -739,7 +739,7 @@ int runSession(int argc, char* argv[]) {
                     coreLoaded = true;
                     gLoaded = true;
                     loadSram();
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
                     reserveJitCache(gpsp_rv32_rom_arena, 1024);
                     reserveJitCache(gpsp_rv32_ram_arena, 512);
 #endif
@@ -767,11 +767,11 @@ int runSession(int argc, char* argv[]) {
                     uint64_t emuUsInWindow = 0;
                     uint64_t presentUsInWindow = 0;
                     uint64_t emuMaxUsInWindow = 0;
+#if defined(GPSP_RV32_JIT)
                     uint32_t jitBlocks = 0, jitCycles = 0, pageLoads = 0, pageReloads = 0, pageCycles = 0;
                     uint32_t unusedRemaps = 0;
                     gpsp_jit_translation_stats(&jitBlocks, &jitCycles);
                     gpsp_rom_page_stats(&pageLoads, &pageReloads, &unusedRemaps, &pageCycles);
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
                     const uint32_t cyclesPerUs = measureCyclesPerUs();
 #endif
 #if defined(GPSP_BENCHMARK)
@@ -1026,7 +1026,7 @@ int runSession(int argc, char* argv[]) {
                                   audioActive ? "on" : "off",
                                   static_cast<unsigned>(memory_heap_free() / 1024),
                                   static_cast<unsigned>(memory_external_free() / 1024));
-#if defined(ESP_PLATFORM) && defined(CONFIG_IDF_TARGET_ESP32P4)
+#if defined(GPSP_RV32_JIT)
                             // Shows whether slow frames come from translating code or reading the ROM from SD.
                             {
                                 uint32_t blocks, cycles, loads, reloads, remaps, loadCycles;
@@ -1083,11 +1083,13 @@ int runSession(int argc, char* argv[]) {
 
                         nextFrameTime += framePeriodUs;
                         uint64_t now = rg_hal_micros();
+#if defined(GPSP_RV32_JIT)
                         if (now + JIT_UPKEEP_MIN_IDLE_US < nextFrameTime) {
                             // Grows the JIT's lookup table in idle time instead of in the middle of a frame.
                             gpsp_jit_upkeep();
                             now = rg_hal_micros();
                         }
+#endif
                         if (now < nextFrameTime) {
                             const uint64_t remaining = nextFrameTime - now;
                             if (remaining > 1200) {
@@ -1131,7 +1133,7 @@ int runSession(int argc, char* argv[]) {
         AppStartContext context = {};
         if (app_start_context_from_id("tactility.retrolab.launcher", &context) == ERROR_NONE) {
             // Keeps autostart.txt from launching the same ROM again
-            const char* arguments[] = { "tactility.retrolab.launcher", "--no-autostart", nullptr };
+            const char* arguments[] = { "tactility.retrolab.launcher", "--no-autostart", rg_hal_get_rotation_argument(), nullptr };
             app_start_context_set_arguments(&context, arguments);
             AppInstanceId instance = 0;
             if (app_start_with_context(&context, &instance) == ERROR_NONE) {

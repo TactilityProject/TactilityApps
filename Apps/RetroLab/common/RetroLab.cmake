@@ -18,6 +18,7 @@ set(RETROLAB_HAL_SOURCES
     "${RETROLAB_COMMON_DIR}/Source/tactility/hal_audio.cpp"
     "${RETROLAB_COMMON_DIR}/Source/tactility/hal_input.cpp"
     "${RETROLAB_COMMON_DIR}/Source/tactility/hal_overlay.cpp"
+    "${RETROLAB_COMMON_DIR}/Source/tactility/hal_rotation.cpp"
     "${RETROLAB_COMMON_DIR}/Source/tactility/hal_present_fallback.cpp"
     "${RETROLAB_COMMON_DIR}/Source/tactility/hal_present_direct.cpp"
     "${RETROLAB_COMMON_DIR}/Source/tactility/hal_present_hwfb.cpp"

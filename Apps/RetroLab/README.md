@@ -15,7 +15,7 @@ Supported cores:
   (GPL-2.0-or-later; BSD-3-Clause Z80 and MAME SN76489 PSG), PAL/NTSC timing, battery SRAM.
 - **Pokemon Mini**: [PokeMini](https://github.com/libretro/PokeMini) (GPL-3.0-or-later), FreeBIOS
   built in, generated PSG audio at 44.1 kHz, EEPROM saves.
-- **Game Boy Advance (ESP32-P4 / Tab5 only)**: gpSP with the ESP32-P4 RV32 JIT from
+- **Game Boy Advance (not on ESP32-S3)**: gpSP with the RV32 JIT for ESP32-P4 and ESP32-S31 from
   [ashkan89/retro-go](https://github.com/ashkan89/retro-go) (GPL-3.0 integration, GPL-2.0+
   core, open replacement BIOS built in), 240x160, 32,768 Hz stereo audio, battery SRAM, save
   states, 12-button input.
@@ -34,7 +34,9 @@ notices from `assets/`. Update `assets/THIRD_PARTY_LICENSES.txt` when a vendored
 |---|---|
 | **Tab5** (ESP32-P4 rev1, 720x1280 panel, 1280x720 landscape view) | Launcher, pause menu, touch/menu input and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini/GBA sessions. Async PPA hardware-framebuffer presenter with 2x/3x/4x/5x integer scaling; GB/NES/SMS/GG/PM/GBA run at ~60 fps (PAL NES 50 Hz) with 0 dropped frames. GBA heavy scenes use automatic 30 fps frameskip to keep emulation/audio at full speed. |
 | **T-Deck Plus** (ESP32-S3, 320x240) | Launcher, pause menu, keyboard/trackpad and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini sessions. Direct SPI band presenter with worker-side 1.5x scaling for GB/GBC and 1:1 NES/Sega frames; GB/GBC/NES/Sega/PM at ~60 fps (PAL NES 50 Hz). GBA is disabled on S3 (placeholder binary; GBA tab hidden). |
-| **Linux x86_64** | Offline preview/threshold builds compile and package all apps. |
+| **ESP32-S31** (1024x600 RGB panel, 8.6 MB of PSRAM free) | GBA games run at ~60 fps with audio, 3x scaling with the PPA and 0 dropped frames. Loading new areas can briefly trigger the automatic frameskip. The other cores start and run at 60 fps with minimal test ROMs. |
+| **Linux aarch64** (uConsole with a Raspberry Pi CM5, 1280x720) | Launcher and all cores start. GB/GBC/NES draw 55-57 fps, Sega and Pokemon Mini 30 fps, GBA 28 fps with the smoothing software scaler. Audio works. |
+| **Linux x86_64** | Builds and packages all apps. |
 
 The shared pause/settings menu supports direct touch on row taps and D-pad/keyboard/gamepad
 focus; see its sections below. Settings and all 12 button bindings live in the shared
@@ -46,6 +48,7 @@ device is present).
 
 ```sh
 py tt.py app build -p Apps/RetroLab -a esp32p4
+py tt.py app build -p Apps/RetroLab -a esp32s31
 py tt.py app build -p Apps/RetroLab -a esp32s3
 py tt.py app install Apps/RetroLab/build/tactility.retrolab.app --host <device>
 py tt.py app run -p Apps/RetroLab --host <device>
@@ -74,7 +77,7 @@ Put ROMs under the storage root:
 /sdcard/retro-lab/roms/gg/        *.gg
 /sdcard/retro-lab/roms/sg/        *.sg
 /sdcard/retro-lab/roms/pokemini/  *.min
-/sdcard/retro-lab/roms/gba/       *.gba   (ESP32-P4 / Tab5 only)
+/sdcard/retro-lab/roms/gba/       *.gba   (not on ESP32-S3)
 ```
 
 The launcher's **ROMS** button (or `R`) picks another root under the storage root; required
@@ -138,7 +141,8 @@ keyboard/trackpad/gamepad.
 ## Audio and presentation notes
 
 - The HAL renders core frames into RGB565 and presents via one of three paths: async PPA
-  hardware-framebuffer scaling/rotation (Tab5), async direct SPI bands (T-Deck Plus), or a
+  hardware-framebuffer scaling/rotation (Tab5, ESP32-S31; in steps of 1/16 when no integer scale
+  fills the display well), async direct SPI bands (T-Deck Plus), or a
   software fallback presenter. GBA and other cores whose adapter supports it render straight
   into HAL output slots; the launcher uses Gfx.
 - Core audio is resampled to 44.1 kHz in the HAL using integer fixed-point linear
@@ -146,12 +150,13 @@ keyboard/trackpad/gamepad.
   2x path; GBA's 32,768 Hz uses a core-reported rate scale so full-speed play runs the nominal
   step, and sustained slowdowns stretch smoothly instead of underrunning. The half-duplex
   codec stream itself is provided by Tactility's `audio-stream` device.
-- GBA on P4 uses the RV32 JIT with the base P4 ISA + RVC (no Zba/Zbb/Zbs/Zcb selectors).
+- GBA on P4 and S31 uses the RV32 JIT with the base ISA + RVC (no Zba/Zbb/Zbs/Zcb selectors).
   ROM cache budget is 14 MiB (3 MiB reserve) on a clean Tab5 boot: 8 MiB cartridges fit fully,
   16 MiB cartridges keep 14/16 MiB resident, and 32 MiB cartridges page 32 KiB chunks from SD
   on demand (expect load/stutter, since the device has ~28 MB total PSRAM). Heavy scenes can
   trigger automatic 30 fps frameskip so CPU/audio stay at 60 fps; light scenes return to full
-  rate. ESP32-S3 ships only a placeholder GBA binary and hides the GBA tab/folder.
+  rate. An ESP32-S31 with 8.6 MB of free PSRAM gets a 1 MiB ROM cache, so most of a cartridge is
+  paged from SD. ESP32-S3 ships only a placeholder GBA binary and hides the GBA tab/folder.
 - The Tab5 is ESP32-P4 rev1, which runs at 360 MHz (rev3 parts run at 400 MHz). Heavy GBA
   scenes are CPU-bound on rev1; this is why automatic frameskip exists.
 
@@ -167,7 +172,7 @@ retro-gb/                    Walnut-CGB (GB/GBC)
 retro-nes/                   nofrendo (NES)
 retro-sega/                  SMS Plus GX (SMS/GG/SG-1000)
 retro-pokemini/              PokeMini
-retro-gba/                   gpSP (GBA, P4 RV32 JIT; S3 placeholder)
+retro-gba/                   gpSP (GBA, P4/S31 RV32 JIT; S3 placeholder)
 third_party/                 vendored cores and licenses; see third_party/README.md
 icon.svg, icon_mono.svg      package icons
 ```

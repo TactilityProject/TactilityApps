@@ -428,7 +428,7 @@ bool setupHwFbPresent(Device* display, int panelW, int panelH) {
         return false;
     }
     const bool portrait = panelW < panelH;
-    const int rotation = portrait ? 1 : 0;
+    const int rotation = rg_hal_get_view_rotation(panelW, panelH);
     const int viewW = portrait ? panelH : panelW;
     const int viewH = portrait ? panelW : panelH;
     int fitW = 0;
@@ -444,11 +444,21 @@ bool setupHwFbPresent(Device* display, int panelW, int panelH) {
     if (scale < 1) {
         return false;
     }
-    const int gameW = gWidth * scale;
-    const int gameH = gHeight * scale;
+    int gameW = gWidth * scale;
+    int gameH = gHeight * scale;
     if (static_cast<int64_t>(gameW) * 5 < static_cast<int64_t>(fitW) * 4 ||
         static_cast<int64_t>(gameH) * 5 < static_cast<int64_t>(fitH) * 4) {
+#if RG_HAS_PPA
+        // The PPA scales in steps of 1/16. Only use steps that give whole pixels.
+        int sixteenths = std::min(viewW * 16 / gWidth, viewH * 16 / gHeight);
+        while ((gWidth * sixteenths) % 16 != 0 || (gHeight * sixteenths) % 16 != 0) {
+            sixteenths--;
+        }
+        gameW = gWidth * sixteenths / 16;
+        gameH = gHeight * sixteenths / 16;
+#else
         return false; // fractional fit: let Gfx use its scaler
+#endif
     }
     const int viewX = (viewW - gameW) / 2;
     const int viewY = (viewH - gameH) / 2;
@@ -544,6 +554,9 @@ bool setupHwFbPresent(Device* display, int panelW, int panelH) {
         ppa_client_handle_t client = nullptr;
         if (ppa_register_client(&client_config, &client) == ESP_OK) {
             gHwFbPpaClient = client;
+        } else if (gameW != gWidth * scale) {
+            releaseHwFbResources();
+            return false; // the CPU compose only does integer scales
         } else {
             LOG_W(TAG, "hwfb PPA client unavailable; using CPU compose");
         }
@@ -571,8 +584,8 @@ bool setupHwFbPresent(Device* display, int panelW, int panelH) {
         return false;
     }
     gHwFbTask = task;
-    LOG_I(TAG, "Hardware framebuffer present: %dx%d at %d,%d scale %d on %dx%d (rotation %d), overlay %s",
-          gameW, gameH, viewX, viewY, scale, panelW, panelH, rotation,
+    LOG_I(TAG, "Hardware framebuffer present: %dx%d at %d,%d scale %.2f on %dx%d (rotation %d), overlay %s",
+          gameW, gameH, viewX, viewY, static_cast<double>(gameW) / gWidth, panelW, panelH, rotation,
           gTouchPanelOverlay ? "panel margins" : "frame overlay");
     return true;
 }

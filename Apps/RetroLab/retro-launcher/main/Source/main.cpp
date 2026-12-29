@@ -8,6 +8,7 @@
 #include <gfx/Gfx.h>
 #include <gfx/Text.h>
 
+#include <retrolab/hal.h>
 #include <retrolab/settings.h>
 #include <retrolab/theme.h>
 
@@ -2137,7 +2138,7 @@ bool launchEntry(const RomEntry& entry, std::string& error) {
         LOG_E(TAG, "app_start_context_from_id(%s): %s", entry.appId, error_to_string(errorCode));
         return false;
     }
-    const char* arguments[] = { entry.appId, entry.path.c_str(), nullptr };
+    const char* arguments[] = { entry.appId, entry.path.c_str(), rg_hal_get_rotation_argument(), nullptr };
     app_start_context_set_arguments(&context, arguments);
     AppInstanceId instance = 0;
     errorCode = app_start_with_context(&context, &instance);
@@ -2161,6 +2162,7 @@ extern "C" int main(int argc, char* argv[]) {
     AppEventSubscription subscription {};
     const bool subscribed = app_event_subscribe(&subscription, &eventGroup) == ERROR_NONE;
 
+    rg_hal_detect_rotation(argc, argv);
     const bool lvglWasStarted = module_is_started(&lvgl_module);
     if (lvglWasStarted) {
         module_stop(&lvgl_module);
@@ -2190,13 +2192,13 @@ extern "C" int main(int argc, char* argv[]) {
 
     const gfx::Info& info = target->info();
     const bool portrait = info.width < info.height;
-    state.rotationTurns = portrait ? 1 : 0;
+    state.rotationTurns = rg_hal_get_view_rotation(info.width, info.height);
     const int viewWidth = portrait ? info.height : info.width;
     const int viewHeight = portrait ? info.width : info.height;
     gfx::Transform transform {};
     transform.width = viewWidth;
     transform.height = viewHeight;
-    transform.rotation = portrait ? 90 : 0;
+    transform.rotation = state.rotationTurns * 90;
     transform.preserveAspect = false;
 #ifdef ESP_PLATFORM
     transform.smooth = false;

@@ -94,7 +94,7 @@ bool rg_hal_init(const rg_hal_config_t* config) {
         // Touchless, native-landscape, software-bandable RGB565 SPI panels get the direct path
         // (T-Deck Plus). Touch/PPA/hardware-framebuffer panels get the hwfb path; everything else
         // uses the RetroLab fallback presenter.
-        const bool directCandidate = panelWidth >= panelHeight && panelWidth > 0 && panelHeight > 0 &&
+        const bool directCandidate = rg_hal_get_view_rotation(panelWidth, panelHeight) == 0 && panelWidth > 0 && panelHeight > 0 &&
             formatSupported && display_get_frame_buffer_count(display) == 0 &&
             !display_has_capability(display, DISPLAY_CAPABILITY_SLOW_REFRESH) &&
             !display_has_capability(display, DISPLAY_CAPABILITY_REQUIRES_FULL_FRAME);
@@ -387,6 +387,7 @@ int rg_hal_run_session(int (*entry)(int, char**), int argc, char** argv) {
     if (entry == nullptr) {
         return 1;
     }
+    rg_hal_detect_rotation(argc, argv);
 #ifdef ESP_PLATFORM
     if (portNUM_PROCESSORS <= 1) {
         return entry(argc, argv);
