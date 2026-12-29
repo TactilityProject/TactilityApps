@@ -58,18 +58,18 @@ void Game::updateBoss(float dt) {
         triggerHitStop(0.04f);
         char phaseText[24];
         if (boss_.phase == 2 && boss_.pattern == BossPattern::SableWarden) {
-            setBanner("CORE RUPTURE", 1.8f, 0xF81F);
+            setBanner("CORE RUPTURE", 1.8f, 0xF81F, BannerStyle::Hud);
         } else if (boss_.phase == 2 && boss_.pattern == BossPattern::PrismLattice) {
-            setBanner("LATTICE COLLAPSE", 1.8f, 0xF81F);
+            setBanner("LATTICE COLLAPSE", 1.8f, 0xF81F, BannerStyle::Hud);
         } else if (boss_.phase == 2 && boss_.pattern == BossPattern::BroodCarrier) {
-            setBanner("BROOD RELEASE", 1.8f, 0xF81F);
+            setBanner("BROOD RELEASE", 1.8f, 0xF81F, BannerStyle::Hud);
         } else if (boss_.phase == 2 && boss_.pattern == BossPattern::TempestNode) {
-            setBanner("ARC SURGE", 1.8f, 0xF81F);
+            setBanner("ARC SURGE", 1.8f, 0xF81F, BannerStyle::Hud);
         } else if (boss_.phase == 2 && boss_.pattern == BossPattern::NullSovereign) {
-            setBanner("NULL COLLAPSE", 1.8f, 0xF81F);
+            setBanner("NULL COLLAPSE", 1.8f, 0xF81F, BannerStyle::Hud);
         } else {
             std::snprintf(phaseText, sizeof(phaseText), "PHASE %d", boss_.phase + 1);
-            setBanner(phaseText, 1.2f, 0xF81F);
+            setBanner(phaseText, 1.2f, 0xF81F, BannerStyle::Hud);
         }
         // Give the player a breath to read the transition.
         boss_.attackTimer = std::max(boss_.attackTimer, 0.9f);

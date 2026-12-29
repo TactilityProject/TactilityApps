@@ -235,6 +235,9 @@ private:
     /** Blends into a pixel without touching the dirty set. World coordinates. */
     void blendPixelRaw(int x, int y, uint16_t rgb565, uint8_t alpha);
 
+    /** Blends a rectangle inside the clip of an RGB565-family surface with no dirty marking. */
+    void blendRectFast565(const Rect& rect, uint16_t rgb565, uint8_t alpha);
+
     bool isFastRgb565() const;
 
     uint16_t toNative565(uint16_t rgb565) const;

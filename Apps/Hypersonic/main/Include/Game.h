@@ -58,6 +58,8 @@ private:
     enum class SettingsRow { Sound, Difficulty, Mode, ShowFps, Scanlines, FlashFx, Controls, Back, Count };
     enum class OverRow { Retry, Title, Count };
     enum class Flow { StageIntro, Waves, Hazard, BossWarning, Boss, SectorClear, Tunnel };
+    /** Hud banners replace the centre label of the top rail, so they never cover the playfield. */
+    enum class BannerStyle : uint8_t { Large, Hud };
     enum class EnemyType : uint8_t { Drone, Darter, Fighter, Gunner, Asteroid };
     enum class EnemyMotion : uint8_t { Default, Spiral, Orbit, Snake, Dive, FigureEight };
     enum class HazardType : uint8_t { AsteroidStorm, MeteorGates, VolcanicPlumes, IonStorm, TrenchRun };
@@ -377,7 +379,9 @@ private:
     Boss boss_ {};
     char banner_[32] {};
     float bannerTimer_ = 0;
+    float bannerDuration_ = 0;
     uint16_t bannerColor_ = 0xFFFF;
+    BannerStyle bannerStyle_ = BannerStyle::Large;
 
     Bullet bullets_[MAX_BULLETS] {};
     Bullet enemyBullets_[MAX_ENEMY_BULLETS] {};
@@ -477,7 +481,7 @@ private:
     void activateBomb();
     void addParticle(float x, float y, float vx, float vy, float life, uint16_t color);
     void addExplosion(float x, float y, float maxRadius, uint16_t color);
-    void setBanner(const char* text, float seconds, uint16_t color);
+    void setBanner(const char* text, float seconds, uint16_t color, BannerStyle style = BannerStyle::Large);
 
     // Draw
     void draw(gfx::Surface& surface) const;
@@ -495,6 +499,7 @@ private:
     void drawHud(gfx::Surface& surface) const;
     void drawLoadoutBar(gfx::Surface& surface) const;
     void drawBanner(gfx::Surface& surface) const;
+    void drawHudBanner(gfx::Surface& surface) const;
     void drawTunnelWalls(gfx::Surface& surface) const;
     void drawHazardBeams(gfx::Surface& surface) const;
     void drawHazardPlumes(gfx::Surface& surface) const;

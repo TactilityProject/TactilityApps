@@ -701,21 +701,16 @@ const char* Game::stageName() const {
 }
 
 void Game::drawStageIntro(gfx::Surface& surface) const {
-    const int boxW = std::min(width_ - 24, 232);
-    const int boxH = 62;
-    const int boxX = (width_ - boxW) / 2;
-    const int boxY = static_cast<int>(height_ * 0.30f) - boxH / 2;
-
-    drawPanel(surface, boxX, boxY, boxW, boxH, UI_CYAN);
+    const int top = static_cast<int>(height_ * 0.30f) - 31;
 
     char text[24];
     std::snprintf(text, sizeof(text), "STAGE %02d", sector_);
-    drawTextCentered(surface, boxY + 8, text, gfx::FONT_DISPLAY, UI_LOGO, 2);
-    drawTextCentered(surface, boxY + 28, stageName(), gfx::FONT_5X7_PROPORTIONAL, UI_MAGENTA);
-    drawTextCentered(surface, boxY + 43, "GET READY", gfx::FONT_5X7, UI_CYAN);
+    drawTextCentered(surface, top + 8, text, gfx::FONT_DISPLAY, UI_LOGO, 2);
+    drawTextCentered(surface, top + 28, stageName(), gfx::FONT_5X7_PROPORTIONAL, UI_MAGENTA);
+    drawTextCentered(surface, top + 43, "GET READY", gfx::FONT_5X7, UI_CYAN);
     if (endlessMode_ && endlessLoop_ > 0) {
         std::snprintf(text, sizeof(text), "LOOP %d", endlessLoop_ + 1);
-        drawTextCentered(surface, boxY + 53, text, gfx::FONT_5X7_PROPORTIONAL, UI_MAGENTA);
+        drawTextCentered(surface, top + 53, text, gfx::FONT_5X7_PROPORTIONAL, UI_MAGENTA);
     }
 }
 

@@ -288,7 +288,7 @@ void Game::drawStageProps(gfx::Surface& surface) const {
 void Game::drawTunnelWalls(gfx::Surface& surface) const {
     const int top = static_cast<int>(tunnelTop_) + shakeY_;
     const int bottom = static_cast<int>(tunnelBottom_) + shakeY_;
-    const int wallTop = 14;
+    const int wallTop = 15;
     const int wallBottom = height_ - 20;
     const int scroll = (static_cast<int>(time_ * 90.0f) % 28);
 
@@ -457,7 +457,7 @@ void Game::drawWorld(gfx::Surface& surface) const {
         (flow_ == Flow::Hazard && hazardType_ == HazardType::TrenchRun);
     if (trenchView) {
         // Only render the backdrop in the open corridor; the opaque walls cover the rest.
-        const int clipTop = std::max(14, static_cast<int>(tunnelTop_) + shakeY_ - 2);
+        const int clipTop = std::max(15, static_cast<int>(tunnelTop_) + shakeY_ - 2);
         const int clipBottom = std::min(height_ - 20, static_cast<int>(tunnelBottom_) + shakeY_ + 2);
         if (clipBottom > clipTop) {
             surface.setClip({ 0, clipTop, width_, clipBottom });
@@ -752,33 +752,35 @@ void Game::drawHud(gfx::Surface& surface) const {
 
     // Top rail: a flat dark strip that fades into the playfield, with one cyan edge. Flat fills are
     // cheaper than a per-pixel gradient on the S3's software path.
-    surface.fillRect(0, 0, width_, 12, UI_INK);
-    surface.hline(0, 0, width_, UI_PANEL);
-    surface.hline(0, 1, width_, 0x0421);
-    surface.hline(0, 12, width_, UI_CYAN_DIM);
-    surface.hline(0, 13, width_, UI_LINE);
+    surface.fillRect(0, 0, width_, 13, UI_INK);
+    surface.hline(0, 13, width_, UI_CYAN_DIM);
+    surface.hline(0, 14, width_, UI_LINE);
 
     auto drawStat = [&](int x, const char* label, const char* val, uint16_t color) {
-        surface.drawText(x, 2, label, gfx::FONT_5X7, UI_DIM);
+        surface.drawText(x, 3, label, gfx::FONT_5X7, UI_DIM);
         x += gfx::measureText(label, gfx::FONT_5X7) + 2;
-        surface.drawText(x, 2, val, gfx::FONT_5X7, color);
+        surface.drawText(x, 3, val, gfx::FONT_5X7, color);
     };
 
     std::snprintf(value, sizeof(value), "%06d", score_);
     drawStat(4, "SCORE", value, UI_CYAN);
 
-    const char* centerLabel = "STAGE";
-    if (flow_ == Flow::Tunnel) {
-        centerLabel = "ITEMS";
-        std::snprintf(value, sizeof(value), "%d/%d", tunnelItems_, TUNNEL_ITEMS);
+    if (screen_ == Screen::Playing && bannerTimer_ > 0 && bannerStyle_ == BannerStyle::Hud) {
+        drawHudBanner(surface);
     } else {
-        std::snprintf(value, sizeof(value), "%02d", sector_);
+        const char* centerLabel = "STAGE";
+        if (flow_ == Flow::Tunnel) {
+            centerLabel = "ITEMS";
+            std::snprintf(value, sizeof(value), "%d/%d", tunnelItems_, TUNNEL_ITEMS);
+        } else {
+            std::snprintf(value, sizeof(value), "%02d", sector_);
+        }
+        const int sectorLabelW = gfx::measureText(centerLabel, gfx::FONT_5X7);
+        const int sectorValueW = gfx::measureText(value, gfx::FONT_5X7);
+        const int sectorX = (width_ - sectorLabelW - sectorValueW - 2) / 2;
+        surface.drawText(sectorX, 3, centerLabel, gfx::FONT_5X7, UI_DIM);
+        surface.drawText(sectorX + sectorLabelW + 2, 3, value, gfx::FONT_5X7, UI_MAGENTA);
     }
-    const int sectorLabelW = gfx::measureText(centerLabel, gfx::FONT_5X7);
-    const int sectorValueW = gfx::measureText(value, gfx::FONT_5X7);
-    const int sectorX = (width_ - sectorLabelW - sectorValueW - 2) / 2;
-    surface.drawText(sectorX, 2, centerLabel, gfx::FONT_5X7, UI_DIM);
-    surface.drawText(sectorX + sectorLabelW + 2, 2, value, gfx::FONT_5X7, UI_MAGENTA);
 
     std::snprintf(value, sizeof(value), "%d", lives_);
     std::snprintf(text, sizeof(text), "%d", bombs_);
@@ -796,10 +798,10 @@ void Game::drawHud(gfx::Surface& surface) const {
     surface.fillRect(width_ - 9, 3, 3, 7, UI_CYAN);
 
     if (boss_.state != BossState::Inactive) {
-        surface.drawText(4, 15, "BOSS", gfx::FONT_5X7, UI_RED);
+        surface.drawText(4, 16, "BOSS", gfx::FONT_5X7, UI_RED);
         const int barX = 34;
         const int barW = width_ - barX - 8;
-        const int barY = 15;
+        const int barY = 16;
         const int barH = 5;
         surface.fillRect(barX, barY, barW, barH, 0x2104);
         const int fill = static_cast<int>(barW * clampf(static_cast<float>(boss_.hp) / boss_.maxHp, 0, 1));
@@ -880,9 +882,8 @@ void Game::drawLoadoutBar(gfx::Surface& surface) const {
         const bool primaryActive = isPrimarySlot(i) && i == activePrimary_;
 
         if (active) {
-            surface.blendRect(x, y + 2, w, barH - 4, UI_MAGENTA, 38);
+            surface.blendRect(x, y + 2, w, barH - 4, UI_MAGENTA, 76);
             surface.drawRect(x, y + 2, w, barH - 4, UI_MAGENTA);
-            surface.hline(x + 1, y + 3, w - 2, 0xFFFF);
         } else {
             surface.drawRect(x, y + 2, w, barH - 4, maxed ? 0x2104 : 0x4208);
         }
@@ -895,7 +896,7 @@ void Game::drawLoadoutBar(gfx::Surface& surface) const {
             ? 0xFFFF
             : (primaryActive ? UI_GREEN : (maxed ? 0x4208 : UI_TEXT));
         const int labelWidth = gfx::measureText(labels[i], gfx::FONT_5X7);
-        surface.drawText(x + (w - labelWidth) / 2, y + 3, labels[i], gfx::FONT_5X7, labelColor);
+        surface.drawText(x + (w - labelWidth) / 2, y + 4, labels[i], gfx::FONT_5X7, labelColor);
 
         const int maxTier = loadoutMax(slot);
         const int pipSize = 2;
@@ -903,7 +904,7 @@ void Game::drawLoadoutBar(gfx::Surface& surface) const {
         const int pipCount = maxTier > 4 ? 4 : maxTier;
         const int pipWidth = pipCount * pipSize + (pipCount - 1) * pipGap;
         const int pipX = x + (w - pipWidth) / 2;
-        const int pipY = y + 12;
+        const int pipY = y + 13;
         for (int p = 0; p < pipCount; p++) {
             const bool on = p < loadout_[i];
             surface.fillRect(
@@ -938,14 +939,27 @@ void Game::drawLoadoutBar(gfx::Surface& surface) const {
 // ---------------------------------------------------------------------------
 
 void Game::drawBanner(gfx::Surface& surface) const {
-    if (bannerTimer_ <= 0) {
+    if (bannerTimer_ <= 0 || bannerStyle_ != BannerStyle::Large) {
         return;
     }
-    const int textWidth = gfx::measureText(banner_, gfx::FONT_DISPLAY, 2);
-    const int boxWidth = std::min(width_ - 12, textWidth + 30);
-    const int boxHeight = 42;
-    const int boxX = (width_ - boxWidth) / 2;
-    const int boxY = static_cast<int>(height_ * 0.28f) - boxHeight / 2;
-    drawPanel(surface, boxX, boxY, boxWidth, boxHeight, bannerColor_);
-    drawTextCentered(surface, boxY + 13, banner_, gfx::FONT_DISPLAY, bannerColor_, 2);
+    drawTextCentered(surface, static_cast<int>(height_ * 0.28f) - 8, banner_, gfx::FONT_DISPLAY, bannerColor_, 2);
+}
+
+// ---------------------------------------------------------------------------
+// drawHudBanner
+// ---------------------------------------------------------------------------
+
+void Game::drawHudBanner(gfx::Surface& surface) const {
+    constexpr float BLINK_SECONDS = 0.8f;
+    constexpr float BLINK_STEP_SECONDS = 0.2f;
+    const float age = bannerDuration_ - bannerTimer_;
+    const bool inverted = flashes_ && age < BLINK_SECONDS &&
+        (static_cast<int>(age / BLINK_STEP_SECONDS) & 1);
+    const uint16_t plateTextColor = bannerColor_ == 0xF800 ? 0xFFFF : UI_INK;
+
+    const int textWidth = gfx::measureText(banner_, gfx::FONT_5X7);
+    const int plateWidth = textWidth + 8;
+    const int plateX = (width_ - plateWidth) / 2;
+    surface.fillRect(plateX, 0, plateWidth, 13, inverted ? UI_INK : bannerColor_);
+    surface.drawText(plateX + 4, 3, banner_, gfx::FONT_5X7, inverted ? bannerColor_ : plateTextColor);
 }
