@@ -767,11 +767,11 @@ int runSession(int argc, char* argv[]) {
                     uint64_t emuUsInWindow = 0;
                     uint64_t presentUsInWindow = 0;
                     uint64_t emuMaxUsInWindow = 0;
+#if defined(GPSP_RV32_JIT)
                     uint32_t jitBlocks = 0, jitCycles = 0, pageLoads = 0, pageReloads = 0, pageCycles = 0;
                     uint32_t unusedRemaps = 0;
                     gpsp_jit_translation_stats(&jitBlocks, &jitCycles);
                     gpsp_rom_page_stats(&pageLoads, &pageReloads, &unusedRemaps, &pageCycles);
-#if defined(GPSP_RV32_JIT)
                     const uint32_t cyclesPerUs = measureCyclesPerUs();
 #endif
 #if defined(GPSP_BENCHMARK)
@@ -1083,11 +1083,13 @@ int runSession(int argc, char* argv[]) {
 
                         nextFrameTime += framePeriodUs;
                         uint64_t now = rg_hal_micros();
+#if defined(GPSP_RV32_JIT)
                         if (now + JIT_UPKEEP_MIN_IDLE_US < nextFrameTime) {
                             // Grows the JIT's lookup table in idle time instead of in the middle of a frame.
                             gpsp_jit_upkeep();
                             now = rg_hal_micros();
                         }
+#endif
                         if (now < nextFrameTime) {
                             const uint64_t remaining = nextFrameTime - now;
                             if (remaining > 1200) {

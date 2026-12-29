@@ -35,7 +35,8 @@ notices from `assets/`. Update `assets/THIRD_PARTY_LICENSES.txt` when a vendored
 | **Tab5** (ESP32-P4 rev1, 720x1280 panel, 1280x720 landscape view) | Launcher, pause menu, touch/menu input and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini/GBA sessions. Async PPA hardware-framebuffer presenter with 2x/3x/4x/5x integer scaling; GB/NES/SMS/GG/PM/GBA run at ~60 fps (PAL NES 50 Hz) with 0 dropped frames. GBA heavy scenes use automatic 30 fps frameskip to keep emulation/audio at full speed. |
 | **T-Deck Plus** (ESP32-S3, 320x240) | Launcher, pause menu, keyboard/trackpad and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini sessions. Direct SPI band presenter with worker-side 1.5x scaling for GB/GBC and 1:1 NES/Sega frames; GB/GBC/NES/Sega/PM at ~60 fps (PAL NES 50 Hz). GBA is disabled on S3 (placeholder binary; GBA tab hidden). |
 | **ESP32-S31** (1024x600 RGB panel, 8.6 MB of PSRAM free) | GBA games run at ~60 fps with audio, 3x scaling with the PPA and 0 dropped frames. Loading new areas can briefly trigger the automatic frameskip. The other cores start and run at 60 fps with minimal test ROMs. |
-| **Linux x86_64** | Offline preview/threshold builds compile and package all apps. |
+| **Linux aarch64** (uConsole with a Raspberry Pi CM5, 1280x720) | Launcher and all cores start. GB/GBC/NES draw 55-57 fps, Sega and Pokemon Mini 30 fps, GBA 28 fps with the smoothing software scaler. Audio works. |
+| **Linux x86_64** | Builds and packages all apps. |
 
 The shared pause/settings menu supports direct touch on row taps and D-pad/keyboard/gamepad
 focus; see its sections below. Settings and all 12 button bindings live in the shared

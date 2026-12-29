@@ -154,6 +154,8 @@ if (ESP_PLATFORM)
         LDFRAGMENTS "${CMAKE_CURRENT_LIST_DIR}/gpsp_linker.lf"
     )
 else()
+    # For bios_data.S
+    enable_language(ASM)
     tactility_component_register(
         SRCS ${GPSP_ALL_SOURCES}
         INCLUDE_DIRS ${GPSP_INCLUDE_DIRS}
