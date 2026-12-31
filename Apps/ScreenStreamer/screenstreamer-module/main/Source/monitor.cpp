@@ -16,7 +16,7 @@
 #include <esp_timer.h>
 #include <driver/ppa.h>
 
-#include <tactility/freertos/FreeRTOS.h>
+#include <tactility/freertos/freertos.h>
 #include <tactility/freertos/queue.h>
 #include <tactility/freertos/semphr.h>
 #include <tactility/freertos/task.h>

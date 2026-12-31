@@ -23,7 +23,7 @@
 #include <tactility/drivers/keyboard.h>
 #include <tactility/drivers/power_supply.h>
 #include <tactility/drivers/touch.h>
-#include <tactility/freertos/FreeRTOS.h>
+#include <tactility/freertos/freertos.h>
 #include <tactility/freertos/queue.h>
 #include <tactility/freertos/semphr.h>
 #include <tactility/freertos/task.h>

@@ -21,7 +21,7 @@
 
 #include <tactility/drivers/backlight.h>
 #include <tactility/drivers/display.h>
-#include <tactility/freertos/FreeRTOS.h>
+#include <tactility/freertos/freertos.h>
 #include <tactility/freertos/semphr.h>
 
 #include "lz4_block.h"

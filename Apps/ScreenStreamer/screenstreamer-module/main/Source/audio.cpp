@@ -10,7 +10,7 @@
 #include <esp_timer.h>
 
 #include <tactility/drivers/audio_codec.h>
-#include <tactility/freertos/FreeRTOS.h>
+#include <tactility/freertos/freertos.h>
 
 static const char* TAG = "screenstreamer_audio";
 
