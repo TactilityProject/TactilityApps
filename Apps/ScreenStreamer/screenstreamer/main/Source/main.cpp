@@ -758,15 +758,19 @@ extern "C" int main(int argc, char* argv[]) {
         }
         if (settingsChanged) saveSettings(app.settings);
 
-        const int start = app.pendingStart.exchange(-1);
-        if (start == 0) {
-            app.selectedMode.store(SCREENSTREAMER_MODE_PC_APP);
-            app.selectedOptions = app.settings.pcOptions;
-        } else if (start == 1) {
-            app.selectedMode.store(app.settings.monitorAdapter == 1
-                                       ? SCREENSTREAMER_MODE_GUD
-                                       : SCREENSTREAMER_MODE_DISPLAYLINK);
-            app.selectedOptions = SCREENSTREAMER_OPTION_ALL;
+        if (app.pendingStart.load() >= 0 &&
+            app.pendingAudio.load() < 0 && app.pendingTouch.load() < 0 &&
+            app.pendingKeyboard.load() < 0 && app.pendingAdapter.load() < 0) {
+            const int start = app.pendingStart.exchange(-1);
+            if (start == 0) {
+                app.selectedMode.store(SCREENSTREAMER_MODE_PC_APP);
+                app.selectedOptions = app.settings.pcOptions;
+            } else if (start == 1) {
+                app.selectedMode.store(app.settings.monitorAdapter == 1
+                                           ? SCREENSTREAMER_MODE_GUD
+                                           : SCREENSTREAMER_MODE_DISPLAYLINK);
+                app.selectedOptions = SCREENSTREAMER_OPTION_ALL;
+            }
         }
 
         const bool keyboard_now = keyboardConnected();

@@ -68,10 +68,12 @@ constexpr char kControlGuid[] = "{17A6BA36-2C39-40B2-941A-42436642AF2C}";
 constexpr char kVideoGuid[] = "{65B4EEDE-ACA0-4045-803A-B2454CFF9993}";
 constexpr char kAudioGuid[] = "{2F8AB360-5EA4-4EA4-A2C7-6055646488D6}";
 
+enum class SlotOwner : uint8_t { Idle, Usb, Worker };
+
 struct Slot {
     usb_device::Transfer transfer = {};
     class Receiver* receiver = nullptr;
-    bool in_usb = false;
+    std::atomic<SlotOwner> owner{SlotOwner::Idle};
 };
 
 struct Receiver {
@@ -114,6 +116,9 @@ struct State {
     std::shared_ptr<usb_device::Hid> mouse;
     std::shared_ptr<usb_device::Hid> keyboard;
     Trackpad trackpad;
+    std::mutex mouse_mutex;
+    bool mouse_retry_pending = false;
+    usb_device::MouseReport mouse_retry_report = {};
     bool touch_present = false;
     bool touch_enabled = false;
     bool keyboard_option = false;
@@ -133,6 +138,8 @@ struct State {
     std::mutex keyboard_mutex;
     std::atomic<uint8_t> keyboard_mode{static_cast<uint8_t>(tab5::InputMode::None)};
     tab5::KeyEvent key_state = {};
+    bool key_retry_pending = false;
+    tab5::KeyEvent key_retry_state = {};
 
     Tab5Events events;
     std::mutex session_mutex;
@@ -150,12 +157,23 @@ struct State {
     std::atomic<int64_t> stats_start_us{0};
     std::atomic<uint64_t> stats_bytes{0};
     std::atomic<uint32_t> stats_swaps{0};
-    bool running = false;
+    std::atomic<bool> running{false};
 };
 
 // Allocated in start() and deleted in stop() so the module ELF has no global C++
 // objects with destructors (the firmware's ELF loader has no __cxa_atexit support).
 State* s_state = nullptr;
+State* s_published = nullptr;
+std::atomic_flag s_state_lock = ATOMIC_FLAG_INIT;
+
+void lock_state() {
+    while (s_state_lock.test_and_set(std::memory_order_acquire)) {
+    }
+}
+
+void unlock_state() {
+    s_state_lock.clear(std::memory_order_release);
+}
 
 struct VideoJob {
     Slot* slot;
@@ -255,12 +273,33 @@ void send_touch_event(const tab5::TouchPoint* points, int count) {
     s_state->events.send(tab5::Type::Touch, 0, payload, sizeof(event) + count * sizeof(tab5::TouchPoint));
 }
 
-void send_mouse_report(const usb_device::MouseReport& report) {
-    if (s_state == nullptr || !s_state->mouse) return;
+void send_mouse_report_locked(const usb_device::MouseReport& report) {
+    if (!s_state->mouse) return;
     const esp_err_t err = s_state->mouse->send(&report, sizeof(report));
-    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-        ESP_LOGW(TAG, "mouse report: %s", esp_err_to_name(err));
+    if (err == ESP_OK) {
+        s_state->mouse_retry_pending = false;
+    } else if (err == ESP_ERR_NO_MEM) {
+        s_state->mouse_retry_report = report;
+        s_state->mouse_retry_pending = true;
+    } else {
+        s_state->mouse_retry_pending = false;
+        if (err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(TAG, "mouse report: %s", esp_err_to_name(err));
+        }
     }
+}
+
+void send_mouse_report(const usb_device::MouseReport& report) {
+    if (s_state == nullptr) return;
+    std::lock_guard<std::mutex> lock(s_state->mouse_mutex);
+    send_mouse_report_locked(report);
+}
+
+void retry_mouse_report() {
+    if (s_state == nullptr) return;
+    std::lock_guard<std::mutex> lock(s_state->mouse_mutex);
+    if (!s_state->mouse_retry_pending) return;
+    send_mouse_report_locked(s_state->mouse_retry_report);
 }
 
 void set_touch_mode(tab5::InputMode mode) {
@@ -279,15 +318,36 @@ void set_touch_mode(tab5::InputMode mode) {
 }
 
 // Caller holds keyboard_mutex.
+void send_keyboard_report_locked(const tab5::KeyEvent& state) {
+    if (!s_state->keyboard) return;
+    const esp_err_t err = s_state->keyboard->send(&state, sizeof(state));
+    if (err == ESP_OK) {
+        s_state->key_retry_pending = false;
+    } else if (err == ESP_ERR_NO_MEM) {
+        s_state->key_retry_state = state;
+        s_state->key_retry_pending = true;
+    } else {
+        s_state->key_retry_pending = false;
+        if (err != ESP_ERR_INVALID_STATE) {
+            ESP_LOGW(TAG, "keyboard report: %s", esp_err_to_name(err));
+        }
+    }
+}
+
+void retry_key_state() {
+    if (s_state == nullptr) return;
+    std::lock_guard<std::mutex> lock(s_state->keyboard_mutex);
+    if (!s_state->keyboard || !s_state->key_retry_pending) return;
+    send_keyboard_report_locked(s_state->key_retry_state);
+}
+
+// Caller holds keyboard_mutex.
 void send_key_state_locked() {
     const auto mode = static_cast<tab5::InputMode>(s_state->keyboard_mode.load());
     if (mode == tab5::InputMode::Event && s_state->session.load() != 0) {
         s_state->events.send(tab5::Type::Key, 0, &s_state->key_state, sizeof(s_state->key_state));
     } else if (mode == tab5::InputMode::Hid && s_state->keyboard) {
-        const esp_err_t err = s_state->keyboard->send(&s_state->key_state, sizeof(s_state->key_state));
-        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-            ESP_LOGW(TAG, "keyboard report: %s", esp_err_to_name(err));
-        }
+        send_keyboard_report_locked(s_state->key_state);
     }
 }
 
@@ -340,10 +400,7 @@ void set_keyboard_mode(tab5::InputMode mode) {
         }
     } else if (previous == static_cast<uint8_t>(tab5::InputMode::Hid) && s_state->keyboard) {
         const tab5::KeyEvent released = {};
-        const esp_err_t err = s_state->keyboard->send(&released, sizeof(released));
-        if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-            ESP_LOGW(TAG, "keyboard release: %s", esp_err_to_name(err));
-        }
+        send_keyboard_report_locked(released);
     }
     s_state->key_state = {};
     const tab5::InputModeMessage message = {
@@ -545,7 +602,7 @@ tab5::ErrorCode error_code(error_t err) {
     }
 }
 
-void handle_video(const tab5::MsgHeader& header, const uint8_t* payload) {
+void handle_video(const tab5::MsgHeader& header, const uint8_t* payload, uint32_t session) {
     auto fail = [&](tab5::ErrorCode code) {
         s_state->events.error(tab5::Channel::Video, code, header.seq);
     };
@@ -553,6 +610,7 @@ void handle_video(const tab5::MsgHeader& header, const uint8_t* payload) {
         if (err != ERROR_NONE) fail(error_code(err));
     };
     std::lock_guard<std::mutex> panel_lock(s_state->panel_mutex);
+    if (s_state->session.load() != session) return;
     if (s_state->overlay_visible.load()) {
         // The full-screen menu covers the stream: draws are clipped away and swaps complete at once.
         if (static_cast<tab5::Type>(header.type) == tab5::Type::Swap) {
@@ -649,13 +707,13 @@ void handle_video(const tab5::MsgHeader& header, const uint8_t* payload) {
     }
 }
 
-void video_received(const uint8_t* data, uint32_t length) {
+void video_received(const uint8_t* data, uint32_t length, uint32_t session) {
     s_state->last_rx_us = esp_timer_get_time();
     uint32_t bad_seq = 0;
     const bool ok = tab5::for_each_message(
         data, length, &bad_seq,
-        [](const tab5::MsgHeader& header, const uint8_t* payload) {
-            handle_video(header, payload);
+        [session](const tab5::MsgHeader& header, const uint8_t* payload) {
+            handle_video(header, payload, session);
         });
     if (!ok) s_state->events.error(tab5::Channel::Video, tab5::ErrorCode::Malformed, bad_seq);
     update_stats(length);
@@ -718,22 +776,34 @@ void audio_received(const AudioJob& job, uint32_t* audio_session, bool* have_for
     update_stats(job.length);
 }
 
+// Caller has already claimed the slot for USB.
 void submit_slot(Slot* slot) {
     if (s_state == nullptr || !s_state->running) {
-        slot->in_usb = false;
+        slot->owner.store(SlotOwner::Idle);
         return;
     }
     Receiver& receiver = *slot->receiver;
     if (!receiver.active || !receiver.vendor) {
-        slot->in_usb = false;
+        slot->owner.store(SlotOwner::Idle);
         return;
     }
-    slot->in_usb = true;
     const esp_err_t err = receiver.vendor->out().submit(&slot->transfer);
     if (err != ESP_OK) {
-        slot->in_usb = false;
+        slot->owner.store(SlotOwner::Idle);
         ESP_LOGW(TAG, "submit channel %u: %s", static_cast<unsigned>(receiver.channel), esp_err_to_name(err));
     }
+}
+
+void try_submit_idle(Slot* slot) {
+    SlotOwner expected = SlotOwner::Idle;
+    if (!slot->owner.compare_exchange_strong(expected, SlotOwner::Usb)) return;
+    submit_slot(slot);
+}
+
+void finish_worker_slot(Slot* slot) {
+    SlotOwner expected = SlotOwner::Worker;
+    if (!slot->owner.compare_exchange_strong(expected, SlotOwner::Idle)) return;
+    if (s_state != nullptr && s_state->running) try_submit_idle(slot);
 }
 
 void touch_task_main(void* arg) {
@@ -749,6 +819,7 @@ void touch_task_main(void* arg) {
     bool event_suppressed = false;
     int64_t next_keyboard_check_us = 0;
     while (s_state->running) {
+        retry_mouse_report();
         const int64_t check_now_us = esp_timer_get_time();
         if (s_state->mode == SCREENSTREAMER_MODE_PC_APP && check_now_us >= next_keyboard_check_us) {
             next_keyboard_check_us = check_now_us + 500 * 1000;
@@ -943,6 +1014,7 @@ void touch_task_main(void* arg) {
 void keyboard_task_main(void* arg) {
     (void)arg;
     while (s_state->running) {
+        retry_key_state();
         if (s_state->keyboard_device != nullptr) {
             for (int burst = 0; burst < 32; burst++) {
                 KeyboardKeyData data = {};
@@ -969,13 +1041,9 @@ void video_task_main(void* arg) {
         if (xQueueReceive(s_state->video_queue, &job, portMAX_DELAY) != pdTRUE) continue;
         if (job.slot == nullptr) break;
         if (s_state->running && job.session == s_state->session.load()) {
-            video_received(job.data, job.length);
+            video_received(job.data, job.length, job.session);
         }
-        if (s_state->running) {
-            submit_slot(job.slot);
-        } else {
-            job.slot->in_usb = false;
-        }
+        finish_worker_slot(job.slot);
     }
     xSemaphoreGive(s_state->video_exited);
     vTaskDelete(nullptr);
@@ -996,11 +1064,7 @@ void audio_task_main(void* arg) {
             if (s_state->running && job.session == s_state->session.load()) {
                 audio_received(job, &audio_session, &have_format, &format);
             }
-            if (s_state->running) {
-                submit_slot(job.slot);
-            } else {
-                job.slot->in_usb = false;
-            }
+            finish_worker_slot(job.slot);
         }
         if (s_state->waiting_redraw.exchange(false) && s_state->session.load() == 0) {
             std::lock_guard<std::mutex> panel_lock(s_state->panel_mutex);
@@ -1026,7 +1090,6 @@ void audio_task_main(void* arg) {
         s_state->audio_out.update();
         s_state->audio_out.drain_uac();
     }
-    s_state->audio_out.release();
     xSemaphoreGive(s_state->audio_exited);
     vTaskDelete(nullptr);
 }
@@ -1034,36 +1097,44 @@ void audio_task_main(void* arg) {
 void slot_done(usb_device::Transfer* transfer) {
     auto* slot = static_cast<Slot*>(transfer->context);
     Receiver& receiver = *slot->receiver;
-    if (transfer->status == usb_device::TransferStatus::Canceled) {
-        slot->in_usb = false;
-        return;
-    }
+    SlotOwner expected = SlotOwner::Usb;
+    if (!slot->owner.compare_exchange_strong(expected, SlotOwner::Idle)) return;
+    if (transfer->status == usb_device::TransferStatus::Canceled) return;
     if (transfer->status == usb_device::TransferStatus::Completed) {
         if (receiver.channel == tab5::Channel::Video) {
             const uint32_t session = s_state != nullptr ? s_state->session.load() : 0;
-            if (s_state != nullptr && s_state->running && session != 0 && s_state->video_queue != nullptr) {
-                VideoJob job = {slot, transfer->buffer, transfer->actual, session};
-                slot->in_usb = false;
-                if (xQueueSend(s_state->video_queue, &job, 0) == pdTRUE) return;
+            if (s_state != nullptr && s_state->running && session != 0 &&
+                s_state->video_queue != nullptr) {
+                SlotOwner idle = SlotOwner::Idle;
+                if (slot->owner.compare_exchange_strong(idle, SlotOwner::Worker)) {
+                    VideoJob job = {slot, transfer->buffer, transfer->actual, session};
+                    if (xQueueSend(s_state->video_queue, &job, 0) == pdTRUE) return;
+                    SlotOwner worker = SlotOwner::Worker;
+                    slot->owner.compare_exchange_strong(worker, SlotOwner::Idle);
+                }
             }
-            submit_slot(slot);
+            try_submit_idle(slot);
             return;
         }
         if (receiver.channel == tab5::Channel::Audio) {
             const uint32_t session = s_state != nullptr ? s_state->session.load() : 0;
             if (s_state != nullptr && s_state->running && session != 0 &&
                 s_state->audio_queue != nullptr && s_state->audio_task != nullptr) {
-                AudioJob job = {slot, transfer->buffer, transfer->actual, session};
-                slot->in_usb = false;
-                if (xQueueSend(s_state->audio_queue, &job, 0) == pdTRUE) return;
+                SlotOwner idle = SlotOwner::Idle;
+                if (slot->owner.compare_exchange_strong(idle, SlotOwner::Worker)) {
+                    AudioJob job = {slot, transfer->buffer, transfer->actual, session};
+                    if (xQueueSend(s_state->audio_queue, &job, 0) == pdTRUE) return;
+                    SlotOwner worker = SlotOwner::Worker;
+                    slot->owner.compare_exchange_strong(worker, SlotOwner::Idle);
+                }
             }
-            submit_slot(slot);
+            try_submit_idle(slot);
             return;
         }
     } else {
         ESP_LOGW(TAG, "channel %u status %d", static_cast<unsigned>(receiver.channel), static_cast<int>(transfer->status));
     }
-    submit_slot(slot);
+    try_submit_idle(slot);
 }
 
 esp_err_t init_receiver(Receiver& receiver, tab5::Channel channel, const char* name, const char* guid, uint32_t slot_bytes, uint32_t caps, int slot_count) {
@@ -1089,12 +1160,11 @@ esp_err_t init_receiver(Receiver& receiver, tab5::Channel channel, const char* n
     config.configured = [&receiver] {
         receiver.active = true;
         for (int i = 0; i < receiver.slot_count; i++) {
-            if (!receiver.slots[i].in_usb) submit_slot(&receiver.slots[i]);
+            try_submit_idle(&receiver.slots[i]);
         }
     };
     config.unconfigured = [&receiver] {
         receiver.active = false;
-        for (int i = 0; i < receiver.slot_count; i++) receiver.slots[i].in_usb = false;
     };
     receiver.vendor = std::make_shared<usb_device::Vendor>(std::move(config));
     return ESP_OK;
@@ -1209,6 +1279,7 @@ void restore_usb_host(bool restore_power_output, bool power_output_enabled) {
 
 void cleanup_state(State* state, bool restore_host) {
     if (state == nullptr) return;
+    state->running = false;
     // Stop the USB device first: Device::stop() runs unconfigured() and cancels
     // queued transfers, invoking the monitor and receiver callbacks on its task.
     // Those callbacks reference the panel, queues and monitor objects below, so
@@ -1343,6 +1414,27 @@ error_t start(ScreenStreamerMode mode, uint32_t options) {
         }
     }
 
+    s_state->configured = false;
+    s_state->suspended = false;
+    s_state->restart_requested = false;
+    s_state->session = 0;
+    s_state->sessions = 0;
+    s_state->swaps = 0;
+    s_state->bytes = 0;
+    s_state->last_rx_us = 0;
+    s_state->stats_start_us = 0;
+    s_state->stats_bytes = 0;
+    s_state->stats_swaps = 0;
+    s_state->monitor_active = false;
+    s_state->touch_mode = pc_app && s_state->touch_enabled
+                              ? static_cast<uint8_t>(tab5::InputMode::Hid)
+                              : static_cast<uint8_t>(tab5::InputMode::None);
+    s_state->keyboard_mode = pc_app && s_state->keyboard_enabled
+                                 ? static_cast<uint8_t>(tab5::InputMode::Hid)
+                                 : static_cast<uint8_t>(tab5::InputMode::None);
+    s_state->trackpad.set_sender(send_mouse_report);
+    s_state->trackpad.set_active(pc_app && s_state->touch_enabled);
+    s_state->running = true;
     release_usb_host();
 
     usb_device::DeviceConfig config;
@@ -1503,32 +1595,12 @@ error_t start(ScreenStreamerMode mode, uint32_t options) {
     }
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "usb device start: %s", esp_err_to_name(err));
+        s_state->running = false;
         cleanup_state(s_state, true);
         s_state = nullptr;
         return ERROR_RESOURCE;
     }
 
-    s_state->configured = false;
-    s_state->suspended = false;
-    s_state->restart_requested = false;
-    s_state->session = 0;
-    s_state->sessions = 0;
-    s_state->swaps = 0;
-    s_state->bytes = 0;
-    s_state->last_rx_us = 0;
-    s_state->stats_start_us = 0;
-    s_state->stats_bytes = 0;
-    s_state->stats_swaps = 0;
-    s_state->monitor_active = false;
-    s_state->touch_mode = pc_app && s_state->touch_enabled
-                              ? static_cast<uint8_t>(tab5::InputMode::Hid)
-                              : static_cast<uint8_t>(tab5::InputMode::None);
-    s_state->keyboard_mode = pc_app && s_state->keyboard_enabled
-                                 ? static_cast<uint8_t>(tab5::InputMode::Hid)
-                                 : static_cast<uint8_t>(tab5::InputMode::None);
-    s_state->trackpad.set_sender(send_mouse_report);
-    s_state->trackpad.set_active(pc_app && s_state->touch_enabled);
-    s_state->running = true;
     if (pc_app) {
         if (xTaskCreatePinnedToCore(video_task_main, "screenstreamer_video", kVideoTaskStack, nullptr,
                                     kVideoTaskPriority, &s_state->video_task, kVideoTaskCore) != pdPASS) {
@@ -1560,6 +1632,11 @@ error_t start(ScreenStreamerMode mode, uint32_t options) {
             s_state->keyboard_task = nullptr;
         }
     }
+    {
+        lock_state();
+        s_published = s_state;
+        unlock_state();
+    }
     ESP_LOGI(TAG, "USB high-speed device started (mode=%d mouse=%d keyboard=%d)", static_cast<int>(mode),
              s_state->mouse ? 1 : 0, s_state->keyboard ? 1 : 0);
     return ERROR_NONE;
@@ -1567,6 +1644,9 @@ error_t start(ScreenStreamerMode mode, uint32_t options) {
 
 error_t stop() {
     if (s_state == nullptr) return ERROR_NONE;
+    lock_state();
+    s_published = nullptr;
+    unlock_state();
     if (!s_state->running) {
         delete s_state;
         s_state = nullptr;
@@ -1607,21 +1687,25 @@ error_t stop() {
 void get_status(ScreenStreamerStatus* out) {
     if (!out) return;
     *out = {};
-    if (s_state == nullptr) return;
-    out->running = s_state->running;
-    out->configured = s_state->configured.load() && !s_state->suspended.load();
-    out->active = out->configured &&
-                  (s_state->mode == SCREENSTREAMER_MODE_PC_APP
-                       ? s_state->session.load() != 0
-                       : s_state->monitor_active.load());
-    out->sessions = s_state->sessions.load();
-    out->swaps = s_state->swaps.load();
-    out->bytes = s_state->bytes.load();
-    out->width = kPanelWidth;
-    out->height = kPanelHeight;
-    out->session = s_state->session.load();
-    out->exit_requested = s_state->exit_requested.load();
-    out->restart_requested = s_state->restart_requested.load();
+    lock_state();
+    State* state = s_published;
+    if (state != nullptr) {
+        out->running = state->running.load();
+        out->configured = state->configured.load() && !state->suspended.load();
+        out->active = out->configured &&
+                      (state->mode == SCREENSTREAMER_MODE_PC_APP
+                           ? state->session.load() != 0
+                           : state->monitor_active.load());
+        out->sessions = state->sessions.load();
+        out->swaps = state->swaps.load();
+        out->bytes = state->bytes.load();
+        out->width = kPanelWidth;
+        out->height = kPanelHeight;
+        out->session = state->session.load();
+        out->exit_requested = state->exit_requested.load();
+        out->restart_requested = state->restart_requested.load();
+    }
+    unlock_state();
 }
 
 } // namespace screenstreamer

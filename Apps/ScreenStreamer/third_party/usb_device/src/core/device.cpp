@@ -81,7 +81,7 @@ struct Device::State {
     void unconfigure();
     void suspend();
     void resume();
-    void open_alternate(uint8_t interface, uint8_t alternate);
+    esp_err_t open_alternate(uint8_t interface, uint8_t alternate);
     void close_alternate(uint8_t interface);
     const detail::EndpointInfo* active_endpoint(uint8_t address) const;
     void send(const void* data, size_t bytes, uint16_t requested);
@@ -195,7 +195,7 @@ const detail::EndpointInfo* Device::State::active_endpoint(uint8_t address) cons
     return nullptr;
 }
 
-void Device::State::open_alternate(uint8_t interface, uint8_t alternate) {
+esp_err_t Device::State::open_alternate(uint8_t interface, uint8_t alternate) {
     for (const auto& endpoint : descriptors.endpoints_for(speed)) {
         if (endpoint.interface != interface || endpoint.alternate != alternate) continue;
         const esp_err_t err =
@@ -203,8 +203,11 @@ void Device::State::open_alternate(uint8_t interface, uint8_t alternate) {
                               endpoint.interval);
         if (err != ESP_OK) {
             ESP_LOGE(TAG, "open endpoint 0x%02x: %s", endpoint.address, esp_err_to_name(err));
+            close_alternate(interface);
+            return err;
         }
     }
+    return ESP_OK;
 }
 
 void Device::State::close_alternate(uint8_t interface) {
@@ -245,7 +248,12 @@ bool Device::State::set_configuration(uint8_t value) {
     unconfigure();
     if (value == 0) return true;
     std::fill(alternates.begin(), alternates.end(), 0);
-    for (size_t i = 0; i < alternates.size(); i++) open_alternate(static_cast<uint8_t>(i), 0);
+    for (size_t i = 0; i < alternates.size(); i++) {
+        if (open_alternate(static_cast<uint8_t>(i), 0) != ESP_OK) {
+            for (size_t j = 0; j < i; j++) close_alternate(static_cast<uint8_t>(j));
+            return false;
+        }
+    }
     configuration = value;
     for (const auto& function : functions) function->configured();
     ESP_LOGI(TAG, "configured");
@@ -257,8 +265,10 @@ bool Device::State::set_interface(uint8_t interface, uint8_t alternate) {
     const uint8_t previous = alternates[interface];
     close_alternate(interface);
     alternates[interface] = alternate;
-    open_alternate(interface, alternate);
-    if (descriptors.interface_owner[interface]->set_alternate(interface, alternate)) return true;
+    if (open_alternate(interface, alternate) == ESP_OK &&
+        descriptors.interface_owner[interface]->set_alternate(interface, alternate)) {
+        return true;
+    }
     close_alternate(interface);
     alternates[interface] = previous;
     open_alternate(interface, previous);
@@ -458,11 +468,21 @@ esp_err_t Device::start() {
 
     s.events = xQueueCreate(kEventQueueLength, sizeof(Event));
     s.stopped = xSemaphoreCreateBinary();
-    if (!s.events || !s.stopped) return ESP_ERR_NO_MEM;
+    if (!s.events || !s.stopped) {
+        if (s.events) vQueueDelete(s.events);
+        if (s.stopped) vSemaphoreDelete(s.stopped);
+        s.events = nullptr;
+        s.stopped = nullptr;
+        return ESP_ERR_NO_MEM;
+    }
 
     err = s.dcd.start(s.config.port, s.control_bytes, s.events, s.descriptors);
     if (err != ESP_OK) {
         ESP_LOGE(TAG, "controller: %s", esp_err_to_name(err));
+        vQueueDelete(s.events);
+        vSemaphoreDelete(s.stopped);
+        s.events = nullptr;
+        s.stopped = nullptr;
         return err;
     }
 
@@ -470,6 +490,10 @@ esp_err_t Device::start() {
     if (xTaskCreatePinnedToCore(State::task_main, "usb_device", kTaskStackBytes, &s,
                                 s.config.task_priority, &s.task, core) != pdPASS) {
         s.dcd.stop();
+        vQueueDelete(s.events);
+        vSemaphoreDelete(s.stopped);
+        s.events = nullptr;
+        s.stopped = nullptr;
         return ESP_ERR_NO_MEM;
     }
     s.started = true;

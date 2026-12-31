@@ -58,39 +58,39 @@ void Tab5Events::send(tab5::Type type, uint32_t seq, const void *payload, uint16
     Message *message = nullptr;
     if (count_ < kQueueLength) {
         message = &queue_[(head_ + count_++) % kQueueLength];
-    } else if (type == tab5::Type::SwapDone) {
-        // Every SWAP's ack carries its own seq and must not be coalesced/replaced by a
-        // newer one (the host would wait forever for the dropped seq). On overflow drop
-        // a replaceable state-like event instead.
-        for (int i = 0; i < count_ && !message; i++) {
-            Message &queued = queue_[(head_ + i) % kQueueLength];
-            switch (queued.type) {
-                case tab5::Type::Touch:
-                case tab5::Type::Key:
-                case tab5::Type::Audio:
-                case tab5::Type::Damage:
-                case tab5::Type::Volume:
-                case tab5::Type::Brightness:
-                case tab5::Type::InputMode:
-                    message = &queued;
+    } else {
+        int replace = -1;
+        if (type == tab5::Type::SwapDone) {
+            // Every SWAP's ack carries its own seq and must not be coalesced/replaced by a
+            // newer one (the host would wait forever for the dropped seq). On overflow drop
+            // a replaceable state-like event instead.
+            for (int i = 0; i < count_; i++) {
+                const tab5::Type queued = queue_[(head_ + i) % kQueueLength].type;
+                if (queued == tab5::Type::Touch || queued == tab5::Type::Key ||
+                    queued == tab5::Type::Audio || queued == tab5::Type::Damage ||
+                    queued == tab5::Type::Volume || queued == tab5::Type::Brightness ||
+                    queued == tab5::Type::InputMode) {
+                    replace = i;
                     break;
-                default:
+                }
+            }
+        } else {
+            for (int i = 0; i < count_; i++) {
+                if (queue_[(head_ + i) % kQueueLength].type == type) {
+                    replace = i;
                     break;
+                }
             }
         }
-        if (!message) {
+        if (replace < 0) {
             ESP_LOGW(TAG, "queue full, 0x%02x dropped", (unsigned)type);
             return;
         }
-    } else {
-        for (int i = 0; i < count_ && !message; i++) {
-            Message &queued = queue_[(head_ + i) % kQueueLength];
-            if (queued.type == type) message = &queued;
+        // Remove the old entry and append the new one at the tail to keep chronological order.
+        for (int i = replace; i < count_ - 1; i++) {
+            queue_[(head_ + i) % kQueueLength] = queue_[(head_ + i + 1) % kQueueLength];
         }
-        if (!message) {
-            ESP_LOGW(TAG, "queue full, 0x%02x dropped", (unsigned)type);
-            return;
-        }
+        message = &queue_[(head_ + count_ - 1) % kQueueLength];
     }
     const tab5::MsgHeader header = {tab5::kMagic, static_cast<uint8_t>(type), 0, bytes, seq,
                                     epoch};

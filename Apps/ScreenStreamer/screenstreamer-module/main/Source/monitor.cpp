@@ -329,7 +329,7 @@ struct DisplayLinkMonitor::Impl {
     struct Slot {
         usb_device::Transfer transfer = {};
         Impl* owner = nullptr;
-        bool busy = false;
+        std::atomic<bool> busy{false};
         uint8_t* data = nullptr;
     };
 
@@ -388,6 +388,7 @@ struct DisplayLinkMonitor::Impl {
     SemaphoreHandle_t exited = nullptr;
     std::atomic<bool> worker_running{false};
     int64_t dirty_since_us = 0;
+    bool commit_pending = false;
     std::atomic<bool> configured{false};
     std::atomic<bool> streaming{false};
     bool reported_configured = false;
@@ -549,6 +550,14 @@ struct DisplayLinkMonitor::Impl {
             if (self->pending() &&
                 (uxQueueMessagesWaiting(self->queue) == 0 ||
                  esp_timer_get_time() - self->dirty_since_us >= kMaxPresentDelayUs)) {
+                if (self->state == State::Idle) {
+                    self->commit();
+                } else {
+                    self->commit_pending = true;
+                }
+            }
+            if (self->state == State::Idle && self->commit_pending) {
+                self->commit_pending = false;
                 self->commit();
             }
         }
@@ -570,7 +579,15 @@ struct DisplayLinkMonitor::Impl {
         width = height = 0;
         stride16 = base16 = 0;
         dirty_since_us = 0;
+        commit_pending = false;
         for (Region& region : regions) region = {};
+        restore_display_power();
+    }
+
+    void restore_display_power() {
+        blank = false;
+        registers[displaylink::kBlankMode] = displaylink::kBlankModeOn;
+        if (env.display_power) env.display_power(true);
     }
 
     void report(bool force = false) {
@@ -595,7 +612,7 @@ struct DisplayLinkMonitor::Impl {
             slot.busy = false;
             return;
         }
-        slot.busy = true;
+        if (slot.busy.exchange(true)) return;
         const esp_err_t err = vendor->out().submit(&slot.transfer);
         if (err != ESP_OK) {
             slot.busy = false;
@@ -915,7 +932,8 @@ struct DisplayLinkMonitor::Impl {
                 const int end_row = std::min(height, (last + 32) & ~31);
                 if (end_row > start_row) {
                     std::lock_guard<std::mutex> lock(*env.panel_mutex);
-                    if (env.panel->monitor_blit_logical_rows(
+                    if (env.panel->monitor_direct_active() &&
+                        env.panel->monitor_blit_logical_rows(
                             base, start_row, end_row - start_row)) {
                         region.first = 0x7fffffff;
                         region.last = -1;
@@ -948,7 +966,7 @@ struct DisplayLinkMonitor::Impl {
         const int row0 = static_cast<int>(offset / stride16);
         const int row1 = static_cast<int>((offset + bytes - 1) / stride16);
         const int x0 = row0 == row1 ? static_cast<int>(offset % stride16 / 2) : 0;
-        const int x1 = row0 == row1 ? static_cast<int>((offset + bytes + 1) % stride16 / 2) : width;
+        const int x1 = row0 == row1 ? x0 + static_cast<int>((bytes + 1) / 2) : width;
         for (int i = 0; i < window_count; i++) {
             Window& window = windows[i];
             if (!window.valid || window.region != region || row1 < window.row ||
@@ -979,7 +997,7 @@ struct DisplayLinkMonitor::Impl {
             const int at_row = row - window.row;
             const int left = x - window.x;
             if (window.dirty_first > window.dirty_last) {
-                if (window.region == shown) dirty_since_us = esp_timer_get_time();
+                if (window.region == shown && !pending()) dirty_since_us = esp_timer_get_time();
             }
             window.dirty_first = std::min(window.dirty_first, at_row);
             window.dirty_last = std::max(window.dirty_last, at_row);
@@ -1034,6 +1052,10 @@ struct DisplayLinkMonitor::Impl {
 
     void finish_write() {
         state = State::Idle;
+        if (commit_pending) {
+            commit_pending = false;
+            commit();
+        }
     }
 
     void show(uint32_t base) {
@@ -1057,6 +1079,10 @@ struct DisplayLinkMonitor::Impl {
             vram.pin(base, stride16 * static_cast<uint32_t>(height));
         }
         regions[index].used = ++region_clock;
+        if (index != shown) {
+            regions[index].first = 0;
+            regions[index].last = height - 1;
+        }
         shown = index;
         const bool running = width == kLogicalWidth && height == kLogicalHeight &&
                              stride16 == kLogicalWidth * 2;
@@ -1344,6 +1370,8 @@ struct DisplayLinkMonitor::Impl {
                               command != static_cast<uint8_t>(displaylink::Command::WriteCompressed8)
                           ? 2
                           : 1;
+        // A 16-bit pixel must not cross a graphics page boundary.
+        if (pixel_bytes == 2) address &= ~1u;
         switch (cmd) {
             case displaylink::Command::WriteCopy8:
                 state = State::Idle;
@@ -1571,7 +1599,7 @@ struct DisplayLinkMonitor::Impl {
         streaming = false;
         report(true);
         for (Slot& slot : slots) {
-            if (!slot.busy) submit_slot(slot);
+            submit_slot(slot);
         }
         show_waiting(true);
     }
@@ -1580,6 +1608,7 @@ struct DisplayLinkMonitor::Impl {
         configured = false;
         streaming = false;
         report(true);
+        restore_display_power();
         if (worker_running.load() && queue != nullptr) {
             const Job job = {nullptr, 0, true};
             xQueueSend(queue, &job, pdMS_TO_TICKS(10));
@@ -1849,10 +1878,14 @@ struct GudMonitor::Impl {
                 return reply(gud::Property{gud::kPropertyBacklightBrightness,
                                            static_cast<uint64_t>(brightness)},
                              data, bytes);
-            case gud::Request::GetConnectorStatus:
-                return reply<uint8_t>(gud::kConnectorStatusConnected |
-                                          (changed ? gud::kConnectorStatusChanged : 0),
-                                      data, bytes);
+            case gud::Request::GetConnectorStatus: {
+                const bool ok = reply<uint8_t>(
+                    gud::kConnectorStatusConnected |
+                        (changed ? gud::kConnectorStatusChanged : 0),
+                    data, bytes);
+                if (ok) changed = false;
+                return ok;
+            }
             case gud::Request::GetConnectorModes:
                 return reply(display_mode(), data, bytes);
             case gud::Request::GetConnectorEdid:
@@ -1955,7 +1988,6 @@ struct GudMonitor::Impl {
                         }
                         report();
                     }
-                    changed = true;
                 }
                 if (checked_brightness != brightness) {
                     brightness = checked_brightness;
@@ -2037,6 +2069,7 @@ struct GudMonitor::Impl {
     void configured_cb() {
         configured = true;
         streaming = false;
+        changed = true;
         report(true);
         show_waiting(true);
     }
@@ -2047,6 +2080,7 @@ struct GudMonitor::Impl {
         enabled = false;
         width = height = 0;
         report(true);
+        if (env.display_power) env.display_power(true);
         show_waiting(false);
     }
 

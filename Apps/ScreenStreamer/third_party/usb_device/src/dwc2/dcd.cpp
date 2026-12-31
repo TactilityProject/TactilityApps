@@ -1141,8 +1141,7 @@ void Dcd::close_endpoint(uint8_t address) {
     Ep* ep = s.endpoint(address);
     if (!ep) return;
     portENTER_CRITICAL(&s.lock);
-    if (ep->open) {
-        s.disable(*ep);
+    if (ep->open && s.disable(*ep)) {
         s.cancel_all(*ep, TransferStatus::Canceled);
         s.ctl(*ep) &= ~(kEpctlActive | kEpctlStall);
         s.dev->daintmsk_reg.val &= ~(1u << (ep->number + (ep->in ? 0 : kDaintOutShift)));
@@ -1226,8 +1225,7 @@ void Dcd::flush(uint8_t address) {
     Ep* ep = s.endpoint(address);
     if (!ep) return;
     portENTER_CRITICAL(&s.lock);
-    if (ep->open) {
-        s.disable(*ep);
+    if (ep->open && s.disable(*ep)) {
         s.cancel_all(*ep, TransferStatus::Canceled);
         if (ep->iso && !ep->in) s.iso_start(*ep);
     }

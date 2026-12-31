@@ -37,5 +37,6 @@ tactility_component_register(
         "${GFX_DIR}/Include"
         "${TT_SDK_ROOT}/Modules/jpeg-module/include"
         "${TT_SDK_ROOT}/Modules/graphics-module/include"
+    REQUIRES jpeg-module graphics-module
     PRIV_REQUIRES esp_hal_usb esp_hw_support esp_mm hal soc esp_timer esp_driver_jpeg esp_driver_ppa driver
 )

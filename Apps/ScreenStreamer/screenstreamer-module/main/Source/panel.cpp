@@ -1126,6 +1126,10 @@ bool StreamPanel::monitor_present(bool force) {
 void StreamPanel::show_overlay(bool connected, bool active, int pressed_button) {
     if (display_ == nullptr || srm_ == nullptr) return;
     if (monitor_direct_ && monitor_streaming_ && monitor_canvas_ != nullptr) {
+        monitor_wait_blits();
+        if (monitor_direct_dirty_ && damage_pending_ && !damage_present()) {
+            ESP_LOGW(TAG, "monitor damage present failed");
+        }
         snapshot_front_to_canvas();
         monitor_direct_ = false;
     }

@@ -91,6 +91,8 @@ private:
     int count_ = 0;
     bool busy_ = false;
     bool active_ = false;
+    uint32_t epoch_ = 0;
+    uint32_t transfer_epoch_ = 0;
     Transfer transfer_ = {};
     uint8_t* stored_ = nullptr;
     uint8_t stored_ids_[kStoredReports] = {};

@@ -55,8 +55,8 @@ void Trackpad::touch(const uint16_t* xs, const uint16_t* ys, int count, int64_t 
     if (count != fingers_) {
         fingers_ = count;
         max_fingers_ = std::max(max_fingers_, count);
-        last_x_ = x;
-        last_y_ = y;
+        start_x_ = last_x_ = x;
+        start_y_ = last_y_ = y;
         if (drag_ && !(buttons_ & kLeft)) {
             drag_ = false;
             click(kLeft);

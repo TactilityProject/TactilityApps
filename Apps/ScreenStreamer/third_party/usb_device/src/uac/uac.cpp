@@ -234,6 +234,14 @@ bool UacSpeaker::set_alternate(uint8_t interface, uint8_t alternate) {
         stop();
         return true;
     }
+    for (const Transfer& transfer : data_) {
+        if (!transfer.buffer) return false;
+    }
+    if (config_.sync == Sync::Async) {
+        for (const Transfer& transfer : feedback_) {
+            if (!transfer.buffer) return false;
+        }
+    }
     alternate_ = alternate;
     if (config_.started) config_.started(config_.formats[alternate - 1], sample_rate_);
     for (int i = 0; i < kDataTransfers; i++) {

@@ -173,7 +173,15 @@ esp_err_t Hid::send(const void* report, size_t bytes) {
 }
 
 void Hid::submit_head() {
+    uint32_t epoch = 0;
     portENTER_CRITICAL(&lock_);
+    if (!active_ || count_ == 0) {
+        busy_ = false;
+        portEXIT_CRITICAL(&lock_);
+        return;
+    }
+    epoch = epoch_;
+    transfer_epoch_ = epoch;
     transfer_.buffer = slot(head_);
     transfer_.length = lengths_[head_];
     portEXIT_CRITICAL(&lock_);
@@ -181,18 +189,25 @@ void Hid::submit_head() {
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "submit: %s", esp_err_to_name(err));
         portENTER_CRITICAL(&lock_);
-        busy_ = false;
+        if (transfer_epoch_ == epoch) busy_ = false;
         portEXIT_CRITICAL(&lock_);
+        return;
     }
+    portENTER_CRITICAL(&lock_);
+    const bool current = active_ && epoch_ == epoch;
+    portEXIT_CRITICAL(&lock_);
+    if (!current) endpoint(in_address_).flush();
 }
 
 void Hid::done(Transfer* transfer) {
     auto* self = static_cast<Hid*>(transfer->context);
     portENTER_CRITICAL(&self->lock_);
     self->busy_ = false;
-    if (transfer->status != TransferStatus::Canceled && self->count_ > 0) {
-        self->head_ = (self->head_ + 1) % kQueueReports;
-        self->count_--;
+    if (self->transfer_epoch_ == self->epoch_) {
+        if (transfer->status != TransferStatus::Canceled && self->count_ > 0) {
+            self->head_ = (self->head_ + 1) % kQueueReports;
+            self->count_--;
+        }
     }
     const bool next = self->active_ && self->count_ > 0;
     if (next) self->busy_ = true;
@@ -203,6 +218,7 @@ void Hid::done(Transfer* transfer) {
 void Hid::set_active(bool active) {
     portENTER_CRITICAL(&lock_);
     active_ = active;
+    epoch_++;
     count_ = 0;
     if (!active) stored_count_ = 0;
     portEXIT_CRITICAL(&lock_);
