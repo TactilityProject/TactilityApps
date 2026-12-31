@@ -21,7 +21,7 @@
 #include <tactility/concurrent/task_event_group.h>
 #include <tactility/device.h>
 #include <tactility/drivers/keyboard.h>
-#include <tactility/freertos/FreeRTOS.h>
+#include <tactility/freertos/freertos.h>
 #include <tactility/log.h>
 #include <tactility/module.h>
 #include <tactility/preferences.h>
