@@ -383,6 +383,24 @@ uint32_t rg_hal_input(void) {
     return gInput.keyMask;
 }
 
+uint32_t rg_hal_controller_input(void) {
+    return gInput.controllerMask;
+}
+
+bool rg_hal_trackball_button_pressed(void) {
+    return gInput.trackballButton;
+}
+
+uint32_t rg_hal_trackball_directions(void) {
+    const uint32_t now = get_millis();
+    uint32_t mask = 0;
+    if (static_cast<int32_t>(gInput.trackballLeftUntil - now) > 0) mask |= RG_KEY_LEFT;
+    if (static_cast<int32_t>(gInput.trackballRightUntil - now) > 0) mask |= RG_KEY_RIGHT;
+    if (static_cast<int32_t>(gInput.trackballUpUntil - now) > 0) mask |= RG_KEY_UP;
+    if (static_cast<int32_t>(gInput.trackballDownUntil - now) > 0) mask |= RG_KEY_DOWN;
+    return mask;
+}
+
 int rg_hal_run_session(int (*entry)(int, char**), int argc, char** argv) {
     if (entry == nullptr) {
         return 1;
@@ -525,6 +543,18 @@ bool rg_hal_pop_key_press(uint32_t* out_key_code) {
     gRawKeyHead = (gRawKeyHead + 1) % RAW_KEY_QUEUE_SIZE;
     gRawKeyCount--;
     return true;
+}
+
+size_t rg_hal_keyboard_keys(rg_hal_keyboard_key_t* out_keys, size_t capacity) {
+    size_t count = 0;
+    for (int i = 0; i < gInput.heldKeyCount; i++) {
+        const auto& held = gInput.heldKeys[i];
+        if (out_keys != nullptr && count < capacity) {
+            out_keys[count] = { held.code, held.modifiers, held.hidKeycode };
+        }
+        count++;
+    }
+    return count;
 }
 
 void rg_hal_set_menu_mode(bool enabled) {

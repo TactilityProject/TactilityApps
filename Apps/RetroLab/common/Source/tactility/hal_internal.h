@@ -104,8 +104,13 @@ struct AudioState {
 inline AudioState gAudio;
 
 struct HeldKey {
+    uint32_t identity;
     uint32_t code;
     uint32_t keyBit;
+    uint8_t modifiers;
+    uint8_t hidKeycode;
+    uint8_t releaseFrames;
+    bool pressed;
 };
 
 struct InputState {
@@ -117,6 +122,7 @@ struct InputState {
     uint32_t trackballRightUntil = 0;
     uint32_t trackballUpUntil = 0;
     uint32_t trackballDownUntil = 0;
+    uint32_t controllerMask = 0;
     bool trackballButton = false;
     uint32_t touchMask = 0;
     bool touchExit = false;

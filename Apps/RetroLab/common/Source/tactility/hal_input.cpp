@@ -79,7 +79,9 @@ uint32_t mapKeyToBit(uint32_t key) {
 uint32_t keyboardMask() {
     uint32_t mask = 0;
     for (int i = 0; i < gInput.heldKeyCount; i++) {
-        mask |= gInput.heldKeys[i].keyBit;
+        if (gInput.heldKeys[i].pressed) {
+            mask |= gInput.heldKeys[i].keyBit;
+        }
     }
     return mask;
 }
@@ -97,35 +99,40 @@ void hideTouchOverlay() {
     }
 }
 
-void handleKeyboardKey(uint32_t code, bool pressed) {
-    if (code == 0) {
-        return;
-    }
-    uint32_t bit = mapKeyToBit(code);
-    if (pressed) {
-        pushRawKeyPress(code);
+void handleKeyboardKey(const KeyboardKeyData& data) {
+    if (data.key == 0 && data.hid_keycode == 0) return;
+    const uint32_t identity = data.hid_keycode != 0 ? (0x10000u | data.hid_keycode) : data.key;
+    if (data.pressed) {
+        pushRawKeyPress(data.key);
         // Any keyboard press means the player switched to physical controls.
         if (gTouchOverlayMode != 1) {
             hideTouchOverlay();
         }
-        if (bit == 0) {
-            return;
-        }
         for (int i = 0; i < gInput.heldKeyCount; i++) {
-            if (gInput.heldKeys[i].code == code && gInput.heldKeys[i].keyBit == bit) {
+            if (gInput.heldKeys[i].identity == identity) {
+                auto& held = gInput.heldKeys[i];
+                held.code = data.key;
+                held.keyBit = mapKeyToBit(data.key);
+                held.modifiers = data.modifiers;
+                held.hidKeycode = data.hid_keycode;
+                held.releaseFrames = 0;
+                held.pressed = true;
+                gInput.keyMask = keyboardMask();
                 return; // some drivers repeat held keys
             }
         }
         if (gInput.heldKeyCount < 16) {
-            gInput.heldKeys[gInput.heldKeyCount++] = { code, bit };
+            gInput.heldKeys[gInput.heldKeyCount++] = {
+                identity, data.key, mapKeyToBit(data.key), data.modifiers, data.hid_keycode, 0, true
+            };
         }
     } else {
-        if (bit == 0) {
-            return;
-        }
         for (int i = 0; i < gInput.heldKeyCount; i++) {
-            if (gInput.heldKeys[i].code == code && gInput.heldKeys[i].keyBit == bit) {
-                gInput.heldKeys[i] = gInput.heldKeys[--gInput.heldKeyCount];
+            auto& held = gInput.heldKeys[i];
+            if (held.identity == identity) {
+                held.pressed = false;
+                held.keyBit = 0;
+                held.releaseFrames = 3;
                 break;
             }
         }
@@ -621,6 +628,22 @@ uint32_t pollGamepads() {
 void pollInput() {
     pollEvents();
 
+    // Release latches must expire even when the active app never asks for raw matrix keys.
+    // Keep the release frame plus two following input frames for ZX's frame-based scanner.
+    for (int i = 0; i < gInput.heldKeyCount;) {
+        auto& held = gInput.heldKeys[i];
+        if (held.pressed) {
+            i++;
+            continue;
+        }
+        if (held.releaseFrames > 0) held.releaseFrames--;
+        if (held.releaseFrames == 0) {
+            gInput.heldKeys[i] = gInput.heldKeys[--gInput.heldKeyCount];
+            continue;
+        }
+        i++;
+    }
+
     uint32_t mask = keyboardMask();
 
     // While a finger is actually holding a touch control, skip keyboard polling on alternate
@@ -638,7 +661,7 @@ void pollInput() {
             KeyboardKeyData data {};
             int guard = 0;
             while (keyboard_read_key(device, &data) == ERROR_NONE && guard++ < 32) {
-                handleKeyboardKey(data.key, data.pressed);
+                handleKeyboardKey(data);
                 if (!data.continue_reading) {
                     break;
                 }
@@ -651,9 +674,6 @@ void pollInput() {
 
     const uint32_t now = get_millis();
     bool trackballClick = false;
-    if (gInput.trackballButton) {
-        trackballClick = true;
-    }
     device_for_each_of_type(&TRACKBALL_TYPE, &trackballClick, [](Device* device, void* context) -> bool {
         if (!device_is_ready(device)) {
             return true;
@@ -692,6 +712,7 @@ void pollInput() {
 
     static uint32_t gamepadLastMask = 0;
     const uint32_t gamepadMask = pollGamepads();
+    gInput.controllerMask = gamepadMask;
     if (gamepadMask != gamepadLastMask && gamepadMask != 0 && !gMenuMode) {
         hideTouchOverlay();
     }
@@ -725,6 +746,7 @@ void pollInput() {
     static uint32_t touchFrame;
     const bool pollTouch = !gMenuMode && gInput.touch != nullptr && (gTouchOverlayVisible || ((touchFrame++ & 3u) == 0));
     if (pollTouch) {
+        const uint32_t now = get_millis();
         gInput.touchMask = 0;
         gInput.touchExit = false;
         gInput.touchPointCount = 0;
@@ -786,6 +808,7 @@ void pollInput() {
             hideTouchOverlay();
         }
     }
+    gInput.controllerMask |= gInput.touchMask;
     mask |= gInput.touchMask;
     gInput.keyMask = mask;
 }

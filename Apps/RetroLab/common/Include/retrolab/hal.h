@@ -42,6 +42,17 @@ typedef enum {
     RG_KEY_NONE   = 0,
 } rg_key_t;
 
+/** Keyboard modifier bits returned with currently held or recently released keys. */
+#define RG_HAL_KEYBOARD_MOD_CTRL  (1u << 0)
+#define RG_HAL_KEYBOARD_MOD_ALT   (1u << 1)
+#define RG_HAL_KEYBOARD_MOD_SHIFT (1u << 2)
+
+typedef struct rg_hal_keyboard_key {
+    uint32_t code;
+    uint8_t modifiers;
+    uint8_t hid_keycode;
+} rg_hal_keyboard_key_t;
+
 typedef enum {
     RG_LOG_ERROR = 0,
     RG_LOG_WARN,
@@ -120,6 +131,12 @@ bool rg_hal_present_is_async(void);
 
 /** Current button state as a bitmask of rg_key_t values. Also drains close events and input. */
 uint32_t rg_hal_input(void);
+/** Gamepad and touch controls only, excluding physical keyboard and trackball input. */
+uint32_t rg_hal_controller_input(void);
+/** Current physical trackball button state, for gestures that distinguish taps from holds. */
+bool rg_hal_trackball_button_pressed(void);
+/** Trackball movement held directions, without keyboard, gamepad or touch bits. */
+uint32_t rg_hal_trackball_directions(void);
 
 /** Asks the emulator loop to stop (window close event, app manager request, etc). */
 void rg_hal_request_exit(void);
@@ -153,6 +170,8 @@ void rg_hal_set_key_binding(rg_keymap_action_t action, uint32_t key_code);
 uint32_t rg_hal_get_key_binding(rg_keymap_action_t action);
 /** Pops the oldest raw keyboard press code (used by the remap capture UI). */
 bool rg_hal_pop_key_press(uint32_t* out_key_code);
+/** Returns held and two-frame release-latched physical key presses with modifier information. */
+size_t rg_hal_keyboard_keys(rg_hal_keyboard_key_t* out_keys, size_t capacity);
 
 /**
  * Suppresses the game touch overlay and game touch-button injection while the pause menu owns

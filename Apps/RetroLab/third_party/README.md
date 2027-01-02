@@ -10,6 +10,8 @@ drivers, launcher, fonts, tools and the shared `rg_*` framework) is not used and
 | `smsplus-gx/` | [SMS Plus GX](https://github.com/libretro/smsplus-gx), commit `ebb3fe198834b655162aed6a58cba270ff3de508` | Core GPL-2.0-or-later (`COPYING`), Z80 + MAME PSG BSD-3-Clause (`LICENSE-BSD-3-Clause.txt`), YM2413 GPL-2.0-or-later | Sega Master System / Game Gear / SG-1000 |
 | `pokemini/` | [PokeMini libretro](https://github.com/libretro/PokeMini), commit `132111b76343559860532a1ccc094f93f1ed5650` | GPL-3.0-or-later (`LICENSE`) | Pokemon Mini |
 | `gpsp/` | [ashkan89/retro-go](https://github.com/ashkan89/retro-go) `gbsp/components/gpsp`, commit `b0b5b5924e7ddfca313099b0d2614d1eda0d22ec` | GPL-3.0-or-later integration (`gpsp/COPYING`), gpSP core GPL-2.0-or-later (`gpsp/core/COPYING`), open BIOS GPL-2.0-or-later | Game Boy Advance; RV32 JIT on ESP32-P4 and ESP32-S31 (ESP32-S3 placeholder only) |
+| `espectrum/` | [EremusOne/ESPectrum](https://github.com/EremusOne/ESPectrum), commit `5b11980e6b06dd0cc535bef8e1546e21cbf35ddc` | GPL-3.0-or-later (`espectrum/LICENSE`); JLS Z80 GPL-3 | Instruction-stepped Z80 and Spectrum 48K machine emulation for `retro-zx` |
+| `opense-basic/` | [OpenSE BASIC](https://zxdesign.itch.io/opense) 3.2.1; Debian source package `1:3.2.1-1`, source archive SHA-256 `8c95276a1fd986e6a6c8853c6080ad9a8a1dec32aa4eb09f48543f4b1857461c` | GPL-2.0-or-later selected from upstream dual license (`COPYRIGHT.debian`, `COPYING.GPL-2.0.txt`) | Free replacement 48K ROM, assembled into the app; user `48.rom` overrides it |
 
 ## Game Boy / Game Boy Color: Walnut-CGB
 
@@ -195,9 +197,58 @@ Local edits:
 - ESP32-S3 gpSP support is dropped: `retro-gba` on S3 is a tiny placeholder binary so the single
   cross-platform manifest/package stays valid; the launcher hides the GBA tab and folder on S3.
 
+## ZX Spectrum 48K: ESPectrum / JLS Z80
+
+Upstream: <https://github.com/EremusOne/ESPectrum>, commit
+`5b11980e6b06dd0cc535bef8e1546e21cbf35ddc` (2026-12-27). The ESPectrum machine code is
+GPL-3.0-or-later; its JLS Z80 implementation identifies GPL-3.0. Both can be conveyed with
+Retro Lab's GPL-3.0-only package. The upstream license text is copied to `espectrum/LICENSE`.
+
+Copied: `src/Z80_JLS.cpp` and `include/Z80_JLS/{z80.h,z80operations.h}`. The emulator uses the
+ESPectrum JLS instruction-stepped Z80 and 48K timing model. Retro Lab supplies the machine memory
+map, 48K contention, ULA framebuffer decode, keyboard matrix, Kempston port and beeper. TAP and
+standard-speed TZX `0x10` data blocks use the ROM `LD-BYTES` routine at `0x0556`; pause blocks
+`0x20` are skipped. The core stores tape bytes once in an external-memory-preferred buffer and
+tracks block offsets. It types `LOAD ""` through the keyboard matrix. OpenSE receives letters;
+Sinclair ROMs receive the `J` keyword chord.
+
+Local edits:
+- `include/Z80_JLS/z80operations.h`: guard the ESP-IDF `esp_attr.h` include with
+  `ESP_PLATFORM`; when `RETROLAB_ZX_NO_IRAM_ATTR` is set, undefine and blank `IRAM_ATTR` for the
+  Tactility module loader. The ZX component sets this definition.
+- `src/Z80_JLS.cpp`: parenthesize an upstream mixed `&&`/`||` condition for the SDK warning
+  settings. Disabled upstream tape load/save trap code and its unused compatibility stubs were
+  removed.
+- `retro-zx/main/Source/compat/`: provide the machine interface headers still required by the
+  Z80 translation unit.
+- `retro-zx/main/Source/zx_core.cpp`: connect instruction, memory and I/O callbacks to Retro Lab.
+  It supports 48K `.z80` v1 and `.sna` snapshots, TAP, standard-speed TZX and BASIC autostart.
+  Machine RAM/ROM and tape data use external-memory-preferred allocations. A session path selects
+  the sibling `48.rom`; ZX BASIC receives its ROM folder. OpenSE BASIC is the fallback. The core
+  renders 256x192 RGB565, batches audio advancement per timing call and uses a 16-color palette.
+  Shift+Enter taps CAPS SHIFT+SYMBOL SHIFT for two frames and stays latched until release. Gamepad
+  and touch controls feed Kempston; the T-Deck trackball button opens the menu after a long-press.
+
+## ZX Spectrum replacement ROM: OpenSE BASIC
+
+OpenSE BASIC 3.2.1 was retrieved from Debian source package `opense-basic` version
+`1:3.2.1-1`; the Debian copyright file records ZX Design and Media as the upstream source and
+Nine Tiles Networks Ltd and Source Solutions, Inc. as copyright holders. The upstream files are
+dual licensed `GPL-2+ or CC-BY-SA-3`; this package selects GPL-2.0-or-later. Debian's source
+archive is pinned by SHA-256
+`8c95276a1fd986e6a6c8853c6080ad9a8a1dec32aa4eb09f48543f4b1857461c` (published MD5
+`b610983fd5dea97151710281863c52b7`). The generated 16 KiB ROM matches Debian's build check,
+MD5 `17a4560020e02e5ea82b1eecc53f4282`.
+
+Vendored: `seBasic321.asm`, upstream `README`, Debian `COPYRIGHT`, and the GPL-2 license text.
+The ROM shipped in `retro-zx/main/Resources/opense_48k.rom` is generated with Pasmo using
+`pasmo seBasic321.asm opense.rom`; `retro-zx/main/Tools/embed_rom.py` embeds it into the app at
+build time. No Amstrad/Sinclair ROM bytes are included.
+
 ## Credits
 
-Thanks to Matthew Conte and contributors for nofrendo, to Alex Duval and contributors for
+Thanks to Matthew Conte and contributors for nofrendo, to Chris Smith and Source Solutions for
+OpenSE BASIC, to Alex Duval and contributors for
 Retro-Go (which provided the nofrendo snapshot and inspired the presentation/audio
 design), to Mr-Paul for Walnut-CGB, to Mahyar Koshkouei and contributors for Peanut-GB and
 MiniGB, to Charles MacDonald, Eke-Eke, the libretro SMS Plus GX contributors, Juergen Buchmueller

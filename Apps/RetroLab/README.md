@@ -19,10 +19,16 @@ Supported cores:
   [ashkan89/retro-go](https://github.com/ashkan89/retro-go) (GPL-3.0 integration, GPL-2.0+
   core, open replacement BIOS built in), 240x160, 32,768 Hz stereo audio, battery SRAM, save
   states, 12-button input.
+- **ZX Spectrum 48K**: the instruction-stepped JLS Z80 and Spectrum machine timing from
+  [ESPectrum](https://github.com/EremusOne/ESPectrum) (GPL-3.0-or-later), with 48K `.z80` and
+  `.sna` snapshots, `.tap` and standard-speed `.tzx` loading, keyboard matrix input, Kempston
+  joystick and beeper audio. OpenSE BASIC 3.2.1 is the built-in replacement ROM; a user-provided
+  `48.rom` takes precedence.
 
 Retro Lab is not affiliated with or endorsed by Nintendo, Sega or any other trademark
-owner. All trademarks belong to their respective owners. No ROMs, BIOS files or boot ROM dumps
-are bundled; put your own legally owned files in the system folders below.
+owner. All trademarks belong to their respective owners. Proprietary ROMs, BIOS files and boot
+ROM dumps are not bundled; OpenSE BASIC is a free replacement ROM. Put your own legally owned
+files in the system folders below.
 
 The package and its `common/` HAL sources are GPL-3.0-only (`LICENSE`). Vendored cores, upstream
 commits, local edits and license notes are in `third_party/README.md`. The package ships the license texts and
@@ -33,7 +39,7 @@ notices from `assets/`. Update `assets/THIRD_PARTY_LICENSES.txt` when a vendored
 | Target | Verified |
 |---|---|
 | **Tab5** (ESP32-P4 rev1, 720x1280 panel, 1280x720 landscape view) | Launcher, pause menu, touch/menu input and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini/GBA sessions. Async PPA hardware-framebuffer presenter with 2x/3x/4x/5x integer scaling; GB/NES/SMS/GG/PM/GBA run at ~60 fps (PAL NES 50 Hz) with 0 dropped frames. GBA heavy scenes use automatic 30 fps frameskip to keep emulation/audio at full speed. |
-| **T-Deck Plus** (ESP32-S3, 320x240) | Launcher, pause menu, keyboard/trackpad and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini sessions. Direct SPI band presenter with worker-side 1.5x scaling for GB/GBC and 1:1 NES/Sega frames; GB/GBC/NES/Sega/PM at ~60 fps (PAL NES 50 Hz). GBA is disabled on S3 (placeholder binary; GBA tab hidden). |
+| **T-Deck Plus** (ESP32-S3, 320x240) | Launcher, pause menu, keyboard/trackpad and GB/GBC/NES/SMS/GG/SG-1000/Pokemon Mini sessions. Direct SPI band presenter with worker-side 1.5x scaling for GB/GBC and 1:1 NES/Sega frames; GB/GBC/NES/Sega/PM at ~60 fps. ZX PSRAM timing is pending an owner device re-measurement. GBA is disabled on S3 (placeholder binary; GBA tab hidden). |
 | **ESP32-S31** (1024x600 RGB panel, 8.6 MB of PSRAM free) | GBA games run at ~60 fps with audio, 3x scaling with the PPA and 0 dropped frames. Loading new areas can briefly trigger the automatic frameskip. The other cores start and run at 60 fps with minimal test ROMs. |
 | **Linux aarch64** (uConsole with a Raspberry Pi CM5, 1280x720) | Launcher and all cores start. GB/GBC/NES draw 55-57 fps, Sega and Pokemon Mini 30 fps, GBA 28 fps with the smoothing software scaler. Audio works. |
 | **Linux x86_64** | Builds and packages all apps. |
@@ -78,6 +84,7 @@ Put ROMs under the storage root:
 /sdcard/retro-lab/roms/sg/        *.sg
 /sdcard/retro-lab/roms/pokemini/  *.min
 /sdcard/retro-lab/roms/gba/       *.gba   (not on ESP32-S3)
+/sdcard/retro-lab/roms/zx/        *.z80, *.sna, *.tap, *.tzx, 48.rom (optional user Spectrum ROM override)
 ```
 
 The launcher's **ROMS** button (or `R`) picks another root under the storage root; required
@@ -115,6 +122,31 @@ Twelve actions are remappable globally from the launcher's **CONTROLS** screen:
 The launcher's own navigation uses fixed keys and gamepad positions; `I` opens CONTROLS, `R`
 opens the ROM folder picker, and the Start+Back menu combo is latched until both buttons are
 released so releasing one slightly early cannot leak a press into the open menu.
+
+ZX supports 48K `.z80` and `.sna` snapshots, `.tap` tapes, and standard-speed TZX blocks. It boots
+**ZX BASIC** with built-in OpenSE BASIC 3.2.1. An optional user ROM at `roms/zx/48.rom` overrides
+OpenSE.
+
+| Input | Spectrum action |
+|---|---|
+| Letters, digits, Space, Enter | Keyboard matrix |
+| Shift | CAPS SHIFT |
+| Alt | SYMBOL SHIFT |
+| Sym-layer characters | Matching SYMBOL SHIFT chord |
+| Backspace | CAPS SHIFT+0 (DELETE) |
+| Shift+digit (T-Deck: Shift+Sym+digit key) | CAPS SHIFT+digit (EDIT, CAPS LOCK, GRAPHICS, ...) |
+| Shift+Enter | CAPS SHIFT+SYMBOL SHIFT for two frames; enters E mode without Enter |
+| Trackball movement | Cursor keys (CAPS SHIFT+5/6/7/8) |
+| Trackball click | ENTER; hold 1 s for pause menu |
+| Gamepad D-pad and A/B/Start | Kempston directions and fire |
+| Touch D-pad and A/B | Kempston directions and fire |
+| Alt+Enter, touch M | Pause menu |
+| Ctrl+Alt+Q (USB keyboard) | Pause menu |
+
+For example, type `BEEP` with Shift+Enter followed by Alt+Z, then enter `1,0` and Enter. Tapes
+type `LOAD ""` automatically and load standard data blocks. ZX PSRAM timing on T-Deck Plus is
+pending an owner device re-measurement. ESP32-P4, ESP32-S31 and Tab5 builds have not been
+device-tested.
 
 Touch controls use one consistent layout: `SEL`/`STA` centered along the top, D-pad left, A/B
 right, `M` top-right. Wide side margins (Tab5) put the D-pad/A-B cluster in the margins outside
@@ -173,6 +205,7 @@ retro-nes/                   nofrendo (NES)
 retro-sega/                  SMS Plus GX (SMS/GG/SG-1000)
 retro-pokemini/              PokeMini
 retro-gba/                   gpSP (GBA, P4/S31 RV32 JIT; S3 placeholder)
+retro-zx/                    ESPectrum/JLS instruction-stepped Z80 (48K)
 third_party/                 vendored cores and licenses; see third_party/README.md
 icon.svg, icon_mono.svg      package icons
 ```
