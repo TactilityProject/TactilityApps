@@ -1,0 +1,23 @@
+# Auth: reports a missing PIN, and keeps what was typed while another app covers the PIN page
+# It never creates a vault or unlocks the existing one. Nothing may be typed before the button is clicked.
+timeout 8000
+start julieff.auth
+wait app julieff.auth
+wait 'button[text="Create"], button[text="Unlock"]'
+click 'button[text="Create"], button[text="Unlock"]'
+wait 'label[text="Use at least 4 characters."], label[text="Enter your PIN."]'
+check exists 'label[text="Use at least 4 characters."], label[text="Enter your PIN."]'
+settext textarea:nth(0) "12"
+start tactility.systeminfo
+wait app tactility.systeminfo
+stop tactility.systeminfo
+wait app julieff.auth
+wait 'button[text="Create"], button[text="Unlock"]'
+check text textarea:nth(0) "12"
+# Close it while it is covered
+start tactility.systeminfo
+wait app tactility.systeminfo
+stop julieff.auth
+wait stopped julieff.auth
+check stopped julieff.auth
+stop tactility.systeminfo

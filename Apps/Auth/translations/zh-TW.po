@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s, %u digits, %lu s"
+msgstr "%s，%u 位數，%lu 秒"
+
+msgid "1. Join the hotspot"
+msgstr "1. 連線至熱點"
+
+msgid "Account"
+msgstr "帳號"
+
+msgid "Add account"
+msgstr "新增帳號"
+
+msgid "Added %u."
+msgstr "已新增 %u 個。"
+
+msgid "Added %u. Skipped %d that aren't time-based."
+msgstr "已新增 %u 個。略過 %d 個非以時間為準的帳號。"
+
+msgid "Added: "
+msgstr "已新增："
+
+msgid "Already in the list."
+msgstr "已在清單中。"
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Clock not synced. If a code is rejected, connect to Wi-Fi to sync the time."
+msgstr "時鐘未同步。若驗證碼遭拒，請連線至 Wi-Fi 以同步時間。"
+
+msgid "Could not delete. Check the free space."
+msgstr "無法刪除。請檢查可用空間。"
+
+msgid "Could not open the camera."
+msgstr "無法開啟相機。"
+
+msgid "Could not save. Check the free space."
+msgstr "無法儲存。請檢查可用空間。"
+
+msgid "Could not start the hotspot."
+msgstr "無法啟動熱點。"
+
+msgid "Could not start the web server."
+msgstr "無法啟動網頁伺服器。"
+
+msgid "Create"
+msgstr "建立"
+
+msgid "Create PIN"
+msgstr "建立 PIN"
+
+msgid "Creating..."
+msgstr "建立中..."
+
+msgid "Delete"
+msgstr "刪除"
+
+msgid "Delete this account? Turn off 2FA on the site first, or you may be locked out."
+msgstr "要刪除此帳號嗎？請先在網站上關閉雙重驗證，否則可能無法登入。"
+
+msgid "Enter a name."
+msgstr "請輸入名稱。"
+
+msgid "Enter your PIN."
+msgstr "請輸入 PIN。"
+
+msgid "From phone or computer"
+msgstr "從手機或電腦"
+
+msgid "Hotspot %s, password %s"
+msgstr "熱點 %s，密碼 %s"
+
+msgid "Name, e.g. GitHub"
+msgstr "名稱，例如 GitHub"
+
+msgid "New PIN"
+msgstr "新 PIN"
+
+msgid "No accounts yet."
+msgstr "尚無帳號。"
+
+msgid "Not connected to Wi-Fi. Connect, or start the hotspot."
+msgstr "未連線至 Wi-Fi。請連線，或啟動熱點。"
+
+msgid "Not enough memory. Close other apps."
+msgstr "記憶體不足。請關閉其他應用程式。"
+
+msgid "On the same Wi-Fi, open:"
+msgstr "在同一個 Wi-Fi 下開啟："
+
+msgid "Open on this computer:"
+msgstr "在這部電腦上開啟："
+
+msgid "PIN"
+msgstr "PIN"
+
+msgid "Point the camera at the QR code."
+msgstr "將相機對準 QR 碼。"
+
+msgid "Repeat the PIN"
+msgstr "再次輸入 PIN"
+
+msgid "Save"
+msgstr "儲存"
+
+msgid "Scan QR code"
+msgstr "掃描 QR 碼"
+
+msgid "Secret key"
+msgstr "密鑰"
+
+msgid "Start hotspot"
+msgstr "啟動熱點"
+
+msgid "Starting the hotspot..."
+msgstr "正在啟動熱點..."
+
+msgid "That isn't a valid secret key."
+msgstr "這不是有效的密鑰。"
+
+msgid "There is no backup or export. If you forget the PIN, or lose or erase this device, your accounts are gone. Keep the recovery codes of your sites."
+msgstr "沒有備份或匯出功能。如果忘記 PIN，或者遺失或清除此裝置，您的帳號將會遺失。請妥善保存各網站的復原碼。"
+
+msgid "The PINs don't match."
+msgstr "兩次輸入的 PIN 不一致。"
+
+msgid "The list is full. %u not added."
+msgstr "清單已滿。%u 個未新增。"
+
+msgid "The stored accounts can't be read."
+msgstr "無法讀取已儲存的帳號。"
+
+msgid "The stored accounts can't be read. They may be from another device."
+msgstr "無法讀取已儲存的帳號。它們可能來自其他裝置。"
+
+msgid "This QR code isn't a 2FA code."
+msgstr "此 QR 碼不是雙重驗證碼。"
+
+msgid "Type it in"
+msgstr "手動輸入"
+
+msgid "Unlock"
+msgstr "解鎖"
+
+msgid "Unlocking..."
+msgstr "解鎖中..."
+
+msgid "Use at least 4 characters."
+msgstr "請至少輸入 4 個字元。"
+
+msgid "Wrong PIN."
+msgstr "PIN 錯誤。"

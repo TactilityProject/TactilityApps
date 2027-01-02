@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s, %u digits, %lu s"
+msgstr "%s，%u 位，%lu 秒"
+
+msgid "1. Join the hotspot"
+msgstr "1. 连接热点"
+
+msgid "Account"
+msgstr "账户"
+
+msgid "Add account"
+msgstr "添加账户"
+
+msgid "Added %u."
+msgstr "已添加 %u 个。"
+
+msgid "Added %u. Skipped %d that aren't time-based."
+msgstr "已添加 %u 个。跳过 %d 个非基于时间的账户。"
+
+msgid "Added: "
+msgstr "已添加："
+
+msgid "Already in the list."
+msgstr "已在列表中。"
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Clock not synced. If a code is rejected, connect to Wi-Fi to sync the time."
+msgstr "时钟未同步。如果验证码被拒绝，请连接 Wi-Fi 以同步时间。"
+
+msgid "Could not delete. Check the free space."
+msgstr "无法删除。请检查可用空间。"
+
+msgid "Could not open the camera."
+msgstr "无法打开摄像头。"
+
+msgid "Could not save. Check the free space."
+msgstr "无法保存。请检查可用空间。"
+
+msgid "Could not start the hotspot."
+msgstr "无法启动热点。"
+
+msgid "Could not start the web server."
+msgstr "无法启动网页服务器。"
+
+msgid "Create"
+msgstr "创建"
+
+msgid "Create PIN"
+msgstr "创建 PIN"
+
+msgid "Creating..."
+msgstr "正在创建..."
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Delete this account? Turn off 2FA on the site first, or you may be locked out."
+msgstr "删除此账户？请先在网站上关闭双重验证，否则可能无法登录。"
+
+msgid "Enter a name."
+msgstr "请输入名称。"
+
+msgid "Enter your PIN."
+msgstr "请输入 PIN。"
+
+msgid "From phone or computer"
+msgstr "从手机或电脑"
+
+msgid "Hotspot %s, password %s"
+msgstr "热点 %s，密码 %s"
+
+msgid "Name, e.g. GitHub"
+msgstr "名称，例如 GitHub"
+
+msgid "New PIN"
+msgstr "新 PIN"
+
+msgid "No accounts yet."
+msgstr "还没有账户。"
+
+msgid "Not connected to Wi-Fi. Connect, or start the hotspot."
+msgstr "未连接 Wi-Fi。请连接，或启动热点。"
+
+msgid "Not enough memory. Close other apps."
+msgstr "内存不足。请关闭其他应用。"
+
+msgid "On the same Wi-Fi, open:"
+msgstr "在同一 Wi-Fi 下打开："
+
+msgid "Open on this computer:"
+msgstr "在这台电脑上打开："
+
+msgid "PIN"
+msgstr "PIN"
+
+msgid "Point the camera at the QR code."
+msgstr "将摄像头对准二维码。"
+
+msgid "Repeat the PIN"
+msgstr "再次输入 PIN"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Scan QR code"
+msgstr "扫描二维码"
+
+msgid "Secret key"
+msgstr "密钥"
+
+msgid "Start hotspot"
+msgstr "启动热点"
+
+msgid "Starting the hotspot..."
+msgstr "正在启动热点..."
+
+msgid "That isn't a valid secret key."
+msgstr "这不是有效的密钥。"
+
+msgid "There is no backup or export. If you forget the PIN, or lose or erase this device, your accounts are gone. Keep the recovery codes of your sites."
+msgstr "没有备份或导出功能。如果忘记 PIN，或者丢失或清除此设备，您的账户将会丢失。请保管好各网站的恢复代码。"
+
+msgid "The PINs don't match."
+msgstr "两次输入的 PIN 不一致。"
+
+msgid "The list is full. %u not added."
+msgstr "列表已满。%u 个未添加。"
+
+msgid "The stored accounts can't be read."
+msgstr "无法读取已保存的账户。"
+
+msgid "The stored accounts can't be read. They may be from another device."
+msgstr "无法读取已保存的账户。它们可能来自其他设备。"
+
+msgid "This QR code isn't a 2FA code."
+msgstr "此二维码不是双重验证码。"
+
+msgid "Type it in"
+msgstr "手动输入"
+
+msgid "Unlock"
+msgstr "解锁"
+
+msgid "Unlocking..."
+msgstr "正在解锁..."
+
+msgid "Use at least 4 characters."
+msgstr "请至少输入 4 个字符。"
+
+msgid "Wrong PIN."
+msgstr "PIN 错误。"

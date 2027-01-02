@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s, %u digits, %lu s"
+msgstr "%s、%u桁、%lu秒"
+
+msgid "1. Join the hotspot"
+msgstr "1. ホットスポットに接続"
+
+msgid "Account"
+msgstr "アカウント"
+
+msgid "Add account"
+msgstr "アカウントを追加"
+
+msgid "Added %u."
+msgstr "%u件追加しました。"
+
+msgid "Added %u. Skipped %d that aren't time-based."
+msgstr "%u件追加しました。時間ベースでない%d件はスキップしました。"
+
+msgid "Added: "
+msgstr "追加しました: "
+
+msgid "Already in the list."
+msgstr "すでにリストにあります。"
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Clock not synced. If a code is rejected, connect to Wi-Fi to sync the time."
+msgstr "時計が同期されていません。コードが拒否されるときは、Wi-Fiに接続して時刻を同期してください。"
+
+msgid "Could not delete. Check the free space."
+msgstr "削除できませんでした。空き容量を確認してください。"
+
+msgid "Could not open the camera."
+msgstr "カメラを開けませんでした。"
+
+msgid "Could not save. Check the free space."
+msgstr "保存できませんでした。空き容量を確認してください。"
+
+msgid "Could not start the hotspot."
+msgstr "ホットスポットを開始できませんでした。"
+
+msgid "Could not start the web server."
+msgstr "Webサーバーを開始できませんでした。"
+
+msgid "Create"
+msgstr "作成"
+
+msgid "Create PIN"
+msgstr "PINを作成"
+
+msgid "Creating..."
+msgstr "作成中..."
+
+msgid "Delete"
+msgstr "削除"
+
+msgid "Delete this account? Turn off 2FA on the site first, or you may be locked out."
+msgstr "このアカウントを削除しますか？先にサイトで2FAをオフにしないと、ログインできなくなることがあります。"
+
+msgid "Enter a name."
+msgstr "名前を入力してください。"
+
+msgid "Enter your PIN."
+msgstr "PINを入力してください。"
+
+msgid "From phone or computer"
+msgstr "スマホやPCから"
+
+msgid "Hotspot %s, password %s"
+msgstr "ホットスポット %s、パスワード %s"
+
+msgid "Name, e.g. GitHub"
+msgstr "名前（例: GitHub）"
+
+msgid "New PIN"
+msgstr "新しいPIN"
+
+msgid "No accounts yet."
+msgstr "アカウントはまだありません。"
+
+msgid "Not connected to Wi-Fi. Connect, or start the hotspot."
+msgstr "Wi-Fiに接続されていません。接続するか、ホットスポットを開始してください。"
+
+msgid "Not enough memory. Close other apps."
+msgstr "メモリが足りません。ほかのアプリを閉じてください。"
+
+msgid "On the same Wi-Fi, open:"
+msgstr "同じWi-Fiで開いてください:"
+
+msgid "Open on this computer:"
+msgstr "このPCで開いてください:"
+
+msgid "PIN"
+msgstr "PIN"
+
+msgid "Point the camera at the QR code."
+msgstr "カメラをQRコードに向けてください。"
+
+msgid "Repeat the PIN"
+msgstr "PINを再入力"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Scan QR code"
+msgstr "QRコードをスキャン"
+
+msgid "Secret key"
+msgstr "シークレットキー"
+
+msgid "Start hotspot"
+msgstr "ホットスポットを開始"
+
+msgid "Starting the hotspot..."
+msgstr "ホットスポットを開始中..."
+
+msgid "That isn't a valid secret key."
+msgstr "有効なシークレットキーではありません。"
+
+msgid "There is no backup or export. If you forget the PIN, or lose or erase this device, your accounts are gone. Keep the recovery codes of your sites."
+msgstr "バックアップやエクスポートはできません。PINを忘れたり、このデバイスを紛失または消去したりすると、アカウントは失われます。各サイトのリカバリーコードを保管してください。"
+
+msgid "The PINs don't match."
+msgstr "PINが一致しません。"
+
+msgid "The list is full. %u not added."
+msgstr "リストがいっぱいです。%u件は追加されませんでした。"
+
+msgid "The stored accounts can't be read."
+msgstr "保存されたアカウントを読み込めません。"
+
+msgid "The stored accounts can't be read. They may be from another device."
+msgstr "保存されたアカウントを読み込めません。別のデバイスのものかもしれません。"
+
+msgid "This QR code isn't a 2FA code."
+msgstr "このQRコードは2FAコードではありません。"
+
+msgid "Type it in"
+msgstr "手で入力"
+
+msgid "Unlock"
+msgstr "ロック解除"
+
+msgid "Unlocking..."
+msgstr "ロック解除中..."
+
+msgid "Use at least 4 characters."
+msgstr "4文字以上にしてください。"
+
+msgid "Wrong PIN."
+msgstr "PINが違います。"

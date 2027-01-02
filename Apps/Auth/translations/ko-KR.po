@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s, %u digits, %lu s"
+msgstr "%s, %u자리, %lu초"
+
+msgid "1. Join the hotspot"
+msgstr "1. 핫스팟에 연결"
+
+msgid "Account"
+msgstr "계정"
+
+msgid "Add account"
+msgstr "계정 추가"
+
+msgid "Added %u."
+msgstr "%u개 추가했습니다."
+
+msgid "Added %u. Skipped %d that aren't time-based."
+msgstr "%u개 추가했습니다. 시간 기반이 아닌 %d개는 건너뛰었습니다."
+
+msgid "Added: "
+msgstr "추가됨: "
+
+msgid "Already in the list."
+msgstr "이미 목록에 있습니다."
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Clock not synced. If a code is rejected, connect to Wi-Fi to sync the time."
+msgstr "시계가 동기화되지 않았습니다. 코드가 거부되면 Wi-Fi에 연결해 시간을 동기화하세요."
+
+msgid "Could not delete. Check the free space."
+msgstr "삭제할 수 없습니다. 남은 공간을 확인하세요."
+
+msgid "Could not open the camera."
+msgstr "카메라를 열 수 없습니다."
+
+msgid "Could not save. Check the free space."
+msgstr "저장할 수 없습니다. 남은 공간을 확인하세요."
+
+msgid "Could not start the hotspot."
+msgstr "핫스팟을 시작할 수 없습니다."
+
+msgid "Could not start the web server."
+msgstr "웹 서버를 시작할 수 없습니다."
+
+msgid "Create"
+msgstr "만들기"
+
+msgid "Create PIN"
+msgstr "PIN 만들기"
+
+msgid "Creating..."
+msgstr "만드는 중..."
+
+msgid "Delete"
+msgstr "삭제"
+
+msgid "Delete this account? Turn off 2FA on the site first, or you may be locked out."
+msgstr "이 계정을 삭제할까요? 먼저 사이트에서 2FA를 끄지 않으면 로그인하지 못할 수 있습니다."
+
+msgid "Enter a name."
+msgstr "이름을 입력하세요."
+
+msgid "Enter your PIN."
+msgstr "PIN을 입력하세요."
+
+msgid "From phone or computer"
+msgstr "휴대폰이나 컴퓨터에서"
+
+msgid "Hotspot %s, password %s"
+msgstr "핫스팟 %s, 비밀번호 %s"
+
+msgid "Name, e.g. GitHub"
+msgstr "이름 (예: GitHub)"
+
+msgid "New PIN"
+msgstr "새 PIN"
+
+msgid "No accounts yet."
+msgstr "아직 계정이 없습니다."
+
+msgid "Not connected to Wi-Fi. Connect, or start the hotspot."
+msgstr "Wi-Fi에 연결되지 않았습니다. 연결하거나 핫스팟을 시작하세요."
+
+msgid "Not enough memory. Close other apps."
+msgstr "메모리가 부족합니다. 다른 앱을 닫으세요."
+
+msgid "On the same Wi-Fi, open:"
+msgstr "같은 Wi-Fi에서 여세요:"
+
+msgid "Open on this computer:"
+msgstr "이 컴퓨터에서 여세요:"
+
+msgid "PIN"
+msgstr "PIN"
+
+msgid "Point the camera at the QR code."
+msgstr "카메라를 QR 코드에 맞추세요."
+
+msgid "Repeat the PIN"
+msgstr "PIN 다시 입력"
+
+msgid "Save"
+msgstr "저장"
+
+msgid "Scan QR code"
+msgstr "QR 코드 스캔"
+
+msgid "Secret key"
+msgstr "비밀 키"
+
+msgid "Start hotspot"
+msgstr "핫스팟 시작"
+
+msgid "Starting the hotspot..."
+msgstr "핫스팟 시작 중..."
+
+msgid "That isn't a valid secret key."
+msgstr "올바른 비밀 키가 아닙니다."
+
+msgid "There is no backup or export. If you forget the PIN, or lose or erase this device, your accounts are gone. Keep the recovery codes of your sites."
+msgstr "백업이나 내보내기 기능이 없습니다. PIN을 잊거나 이 기기를 잃어버리거나 초기화하면 계정이 사라집니다. 각 사이트의 복구 코드를 보관하세요."
+
+msgid "The PINs don't match."
+msgstr "PIN이 일치하지 않습니다."
+
+msgid "The list is full. %u not added."
+msgstr "목록이 가득 찼습니다. %u개를 추가하지 못했습니다."
+
+msgid "The stored accounts can't be read."
+msgstr "저장된 계정을 읽을 수 없습니다."
+
+msgid "The stored accounts can't be read. They may be from another device."
+msgstr "저장된 계정을 읽을 수 없습니다. 다른 기기의 계정일 수 있습니다."
+
+msgid "This QR code isn't a 2FA code."
+msgstr "이 QR 코드는 2FA 코드가 아닙니다."
+
+msgid "Type it in"
+msgstr "직접 입력"
+
+msgid "Unlock"
+msgstr "잠금 해제"
+
+msgid "Unlocking..."
+msgstr "잠금 해제 중..."
+
+msgid "Use at least 4 characters."
+msgstr "4자 이상 입력하세요."
+
+msgid "Wrong PIN."
+msgstr "PIN이 틀렸습니다."
