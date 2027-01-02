@@ -52,6 +52,12 @@ used only for touch-overlay and menu drawing.
 - 12 remappable actions: UP/DOWN/LEFT/RIGHT/A/B/X/Y/L/R/START/SELECT; defaults are
   W/S/A/D + Z/X/C/V/F/G + Enter/Backspace on keyboard and D-pad/South/East/West/North/LB/RB/
   Start/Back on gamepad. Mappings persist in the package-wide `config.txt`.
+- `rg_hal_keyboard_keys()` exposes held raw keyboard codes, modifiers and a two-emulated-frame
+  release latch for systems with a key matrix, such as ZX Spectrum. Existing action bindings remain
+  the source for gamepad and touch; `rg_hal_controller_input()` exposes only gamepad and touch
+  actions for systems whose keyboard bindings should not also drive a joystick port.
+- ZX reads trackball directions and button level separately with `rg_hal_trackball_directions()`
+  and `rg_hal_trackball_button_pressed()`.
 - Menu shortcut: `Q`/Esc, gamepad Guide, or Back+Start; the combo is latched until both are
   released so release jitter cannot confirm the opened menu.
 - Touch overlay: `SEL`/`STA` top-center, D-pad left, A/B right, `M` top-right; GBA adds L/R.
