@@ -1,0 +1,591 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s boosted"
+msgstr "%s 님이 부스트함"
+
+msgid "%s. Sign out and sign in again to allow this"
+msgstr "%s. 허용하려면 로그아웃한 뒤 다시 로그인하세요"
+
+msgid "(no text)"
+msgstr "(내용 없음)"
+
+msgid "(your vote)"
+msgstr "(내 투표)"
+
+msgid "Access wasn't allowed (%s). Scan the code to try again."
+msgstr "접근이 허용되지 않았습니다(%s). 다시 시도하려면 코드를 스캔하세요."
+
+msgid "Accounts"
+msgstr "계정"
+
+msgid "Add photo"
+msgstr "사진 추가"
+
+msgid "Almost done"
+msgstr "거의 완료"
+
+msgid "Already done"
+msgstr "이미 완료됨"
+
+msgid "Audio, which this app doesn't play."
+msgstr "이 앱에서 재생할 수 없는 오디오입니다."
+
+msgid "Authorization code"
+msgstr "인증 코드"
+
+msgid "Block"
+msgstr "차단"
+
+msgid "Block @%s? They can't see your posts and you won't see theirs. Follows between you are removed."
+msgstr "@%s 님을 차단할까요? 서로의 게시물을 볼 수 없게 되고 서로의 팔로우가 해제됩니다."
+
+msgid "Blocked"
+msgstr "차단함"
+
+msgid "Blocks you"
+msgstr "나를 차단함"
+
+msgid "Boost"
+msgstr "부스트"
+
+msgid "Boosted"
+msgstr "부스트함"
+
+msgid "Boosted by %s"
+msgstr "%s 님이 부스트함"
+
+msgid "Browse public posts"
+msgstr "공개 게시물 둘러보기"
+
+msgid "Can't connect: check Wi-Fi and the server"
+msgstr "연결할 수 없음: Wi-Fi와 서버를 확인하세요"
+
+msgid "Cancel"
+msgstr "취소"
+
+msgid "Checking the account..."
+msgstr "계정을 확인하는 중..."
+
+msgid "Choose an option first"
+msgstr "먼저 항목을 선택하세요"
+
+msgid "Choose an option:"
+msgstr "항목을 하나 선택하세요:"
+
+msgid "Choose one or more options:"
+msgstr "항목을 하나 이상 선택하세요:"
+
+msgid "Code"
+msgstr "코드"
+
+msgid "Compressed response is unsupported"
+msgstr "압축된 응답은 지원되지 않음"
+
+msgid "Contacting the server..."
+msgstr "서버에 연결하는 중..."
+
+msgid "Content warning (optional)"
+msgstr "열람 주의 문구 (선택)"
+
+msgid "Continue"
+msgstr "계속"
+
+msgid "Couldn't decode this picture"
+msgstr "이 이미지를 디코딩할 수 없음"
+
+msgid "Couldn't download this picture"
+msgstr "이 이미지를 내려받을 수 없음"
+
+msgid "Couldn't open the file picker"
+msgstr "파일 선택기를 열 수 없음"
+
+msgid "Describe this photo (optional)"
+msgstr "사진 설명 (선택)"
+
+msgid "Description: %s"
+msgstr "설명: %s"
+
+msgid "Enter the address of a Mastodon server, like mastodon.social"
+msgstr "mastodon.social 같은 마스토돈 서버 주소를 입력하세요"
+
+msgid "Enter the authorization code"
+msgstr "인증 코드를 입력하세요"
+
+msgid "Enter what to search for, up to 256 characters"
+msgstr "검색할 내용을 256자 이내로 입력하세요"
+
+msgid "Expected a timeline"
+msgstr "타임라인이 아닌 응답"
+
+msgid "Favourite"
+msgstr "좋아요"
+
+msgid "Favourited"
+msgstr "좋아요함"
+
+msgid "Filtered"
+msgstr "필터됨"
+
+msgid "Filtered: %s"
+msgstr "필터됨: %s"
+
+msgid "Find"
+msgstr "찾기"
+
+msgid "Follow"
+msgstr "팔로우"
+
+msgid "Followers: %u, following: %u, posts: %u"
+msgstr "팔로워: %u, 팔로잉: %u, 게시물: %u"
+
+msgid "Following"
+msgstr "팔로잉"
+
+msgid "Follows you"
+msgstr "나를 팔로우함"
+
+msgid "Hide post"
+msgstr "게시물 숨기기"
+
+msgid "Home"
+msgstr "홈"
+
+msgid "Invalid HTTPS server origin"
+msgstr "잘못된 HTTPS 서버 주소"
+
+msgid "Invalid account"
+msgstr "잘못된 계정"
+
+msgid "Invalid account response"
+msgstr "잘못된 계정 응답"
+
+msgid "Invalid app registration response"
+msgstr "잘못된 앱 등록 응답"
+
+msgid "Invalid photo"
+msgstr "잘못된 사진"
+
+msgid "Invalid poll"
+msgstr "잘못된 투표"
+
+msgid "Invalid poll response"
+msgstr "잘못된 투표 응답"
+
+msgid "Invalid post"
+msgstr "잘못된 게시물"
+
+msgid "Invalid post response"
+msgstr "잘못된 게시물 응답"
+
+msgid "Invalid relationship response"
+msgstr "잘못된 관계 응답"
+
+msgid "Invalid request"
+msgstr "잘못된 요청"
+
+msgid "Invalid request headers"
+msgstr "잘못된 요청 헤더"
+
+msgid "Invalid search results"
+msgstr "잘못된 검색 결과"
+
+msgid "Invalid server address"
+msgstr "잘못된 서버 주소"
+
+msgid "Invalid status"
+msgstr "타임라인의 게시물이 잘못됨"
+
+msgid "Invalid timeline JSON"
+msgstr "잘못된 타임라인 JSON"
+
+msgid "Invalid timeline position"
+msgstr "잘못된 타임라인 위치"
+
+msgid "Invalid token response"
+msgstr "잘못된 토큰 응답"
+
+msgid "Invalid upload response"
+msgstr "잘못된 업로드 응답"
+
+msgid "Invalid visibility"
+msgstr "잘못된 공개 범위"
+
+msgid "Load newer posts"
+msgstr "최신 게시물 불러오기"
+
+msgid "Load older posts"
+msgstr "이전 게시물 불러오기"
+
+msgid "Loading picture..."
+msgstr "이미지 불러오는 중..."
+
+msgid "Loading..."
+msgstr "불러오는 중..."
+
+msgid "Media"
+msgstr "미디어"
+
+msgid "Mute"
+msgstr "뮤트"
+
+msgid "Muted"
+msgstr "뮤트함"
+
+msgid "My profile"
+msgstr "내 프로필"
+
+msgid "Name, @account or text"
+msgstr "이름, @계정 또는 내용"
+
+msgid "Network or response error"
+msgstr "네트워크 또는 응답 오류"
+
+msgid "New post"
+msgstr "새 게시물"
+
+msgid "New posts"
+msgstr "새 게시물"
+
+msgid "No longer available"
+msgstr "더 이상 사용할 수 없음"
+
+msgid "No posts to show"
+msgstr "표시할 게시물이 없음"
+
+msgid "No secure random source: can't sign in"
+msgstr "안전한 난수를 사용할 수 없어 로그인할 수 없음"
+
+msgid "No secure random source: the post was not sent"
+msgstr "안전한 난수를 사용할 수 없어 게시물을 보내지 않음"
+
+msgid "Not all saved data could be deleted from this device."
+msgstr "저장된 데이터 일부를 이 기기에서 삭제할 수 없습니다."
+
+msgid "Not allowed by the server"
+msgstr "서버에서 허용하지 않음"
+
+msgid "Not authorized: sign in again"
+msgstr "인증되지 않음: 다시 로그인하세요"
+
+msgid "Not enough memory to upload this photo"
+msgstr "메모리가 부족해 이 사진을 업로드할 수 없음"
+
+msgid "Not found on this server"
+msgstr "이 서버에서 찾을 수 없음"
+
+msgid "Not posted: %s"
+msgstr "게시하지 못함: %s"
+
+msgid "Not posted: the draft changed while its photos uploaded. Press Send again."
+msgstr "게시하지 않음: 사진을 업로드하는 동안 초안이 바뀌었습니다. 보내기를 다시 누르세요."
+
+msgid "Nothing found"
+msgstr "검색 결과 없음"
+
+msgid "Only JPEG and PNG photos can be attached"
+msgstr "JPEG와 PNG 사진만 첨부할 수 있음"
+
+msgid "Out of memory"
+msgstr "메모리 부족"
+
+msgid "Out of memory: could not start the request"
+msgstr "메모리 부족: 요청을 시작할 수 없음"
+
+msgid "Part of this post was too long to show."
+msgstr "이 게시물의 일부는 너무 길어 표시할 수 없습니다."
+
+msgid "Pin"
+msgstr "고정"
+
+msgid "Pinned"
+msgstr "고정됨"
+
+msgid "Pinned to your profile"
+msgstr "프로필에 고정함"
+
+msgid "Poll"
+msgstr "투표"
+
+msgid "Poll closed"
+msgstr "투표 마감"
+
+msgid "Poll results"
+msgstr "투표 결과"
+
+msgid "Post"
+msgstr "게시물"
+
+msgid "Posted"
+msgstr "게시함"
+
+msgid "Posted the earlier version. Your newer edits are still open."
+msgstr "이전 버전을 게시했습니다. 최근 수정 내용은 아직 열려 있습니다."
+
+msgid "Posts"
+msgstr "게시물"
+
+msgid "Profile"
+msgstr "프로필"
+
+msgid "Public"
+msgstr "공개"
+
+msgid "Rate limited: try again later"
+msgstr "요청이 너무 많음: 나중에 다시 시도하세요"
+
+msgid "Refresh"
+msgstr "새로 고침"
+
+msgid "Refresh to start again from the newest posts"
+msgstr "새로 고치면 최신 게시물부터 다시 시작합니다"
+
+msgid "Remove photo"
+msgstr "사진 제거"
+
+msgid "Reply"
+msgstr "답글"
+
+msgid "Request cancelled"
+msgstr "요청이 취소됨"
+
+msgid "Requested"
+msgstr "요청함"
+
+msgid "Scan the code with a phone on the same Wi-Fi as this device. Sign in to %s and allow access: this device then signs in by itself."
+msgstr "이 기기와 같은 Wi-Fi에 연결된 휴대폰으로 코드를 스캔하세요. %s에 로그인하고 접근을 허용하면 이 기기가 자동으로 로그인합니다."
+
+msgid "Scan the code, sign in to %s and allow access. Then type the authorization code that it shows."
+msgstr "코드를 스캔하고 %s에 로그인해 접근을 허용하세요. 그런 다음 표시되는 인증 코드를 입력하세요."
+
+msgid "Search"
+msgstr "검색"
+
+msgid "Searching..."
+msgstr "검색 중..."
+
+msgid "Send"
+msgstr "보내기"
+
+msgid "Sending..."
+msgstr "보내는 중..."
+
+msgid "Server"
+msgstr "서버"
+
+msgid "Server certificate not trusted"
+msgstr "서버 인증서를 신뢰할 수 없음"
+
+msgid "Server error"
+msgstr "서버 오류"
+
+msgid "Server response too large"
+msgstr "서버 응답이 너무 큼"
+
+msgid "Server timed out"
+msgstr "서버 응답 시간 초과"
+
+msgid "Settings"
+msgstr "설정"
+
+msgid "Show media"
+msgstr "미디어 표시"
+
+msgid "Show post"
+msgstr "게시물 표시"
+
+msgid "Sign in"
+msgstr "로그인"
+
+msgid "Sign in first"
+msgstr "먼저 로그인하세요"
+
+msgid "Sign in to vote in this poll. Results so far:"
+msgstr "투표하려면 로그인하세요. 현재 결과:"
+
+msgid "Sign out"
+msgstr "로그아웃"
+
+msgid "Sign out @%s on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "@%s(%s)에서 로그아웃할까요? 토큰이 서버에서 취소되고 이 기기에서 삭제됩니다. 보내지 않은 초안은 버려집니다."
+
+msgid "Sign out on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "%s에서 로그아웃할까요? 토큰이 서버에서 취소되고 이 기기에서 삭제됩니다. 보내지 않은 초안은 버려집니다."
+
+msgid "Sign-in cancelled"
+msgstr "로그인 취소됨"
+
+msgid "Sign-in failed"
+msgstr "로그인 실패"
+
+msgid "Signed in as @%s"
+msgstr "@%s 계정으로 로그인함"
+
+msgid "Signed in as @%s on %s"
+msgstr "@%s(%s) 계정으로 로그인됨"
+
+msgid "Signed in as @%s, but the sign-in could not be saved: sign in again next time"
+msgstr "@%s 계정으로 로그인했지만 저장할 수 없습니다. 다음에 다시 로그인하세요"
+
+msgid "Signed out"
+msgstr "로그아웃함"
+
+msgid "Signed out."
+msgstr "로그아웃했습니다."
+
+msgid "Signing in failed (%s). Scan the code again and type the code that the server shows."
+msgstr "로그인하지 못했습니다(%s). 코드를 다시 스캔하고 서버에 표시되는 코드를 입력하세요."
+
+msgid "Signing in..."
+msgstr "로그인하는 중..."
+
+msgid "Signing out..."
+msgstr "로그아웃하는 중..."
+
+msgid "The QR code is too large for this screen. Open the address on another device instead:"
+msgstr "QR 코드가 이 화면에 너무 큽니다. 다른 기기에서 주소를 여세요:"
+
+msgid "The account could not be checked (%s). Scan the code again and type the code that the server shows."
+msgstr "계정을 확인할 수 없습니다(%s). 코드를 다시 스캔하고 서버에 표시되는 코드를 입력하세요."
+
+msgid "The account could not be checked: %s"
+msgstr "계정을 확인할 수 없음: %s"
+
+msgid "The address doesn't fit in a QR code. Open it on another device instead:"
+msgstr "주소가 QR 코드에 들어가지 않습니다. 다른 기기에서 여세요:"
+
+msgid "The address is too long."
+msgstr "주소가 너무 깁니다."
+
+msgid "The post may have been published (%s). Check your profile before you send it again."
+msgstr "게시물이 이미 게시되었을 수 있습니다(%s). 다시 보내기 전에 프로필을 확인하세요."
+
+msgid "The saved sign-in could not be read. Sign in again."
+msgstr "저장된 로그인 정보를 읽을 수 없습니다. 다시 로그인하세요."
+
+msgid "The server did not confirm that the token was revoked (%s). Revoke \"%s\" in your account's settings."
+msgstr "서버에서 토큰 취소를 확인하지 못했습니다(%s). 계정 설정에서 \"%s\"을(를) 취소하세요."
+
+msgid "The server rejected the request"
+msgstr "서버가 요청을 거부함"
+
+msgid "The server took too long to process the photo"
+msgstr "서버에서 사진을 처리하는 데 너무 오래 걸림"
+
+msgid "The server's answer to the post was invalid"
+msgstr "게시물에 대한 서버 응답이 잘못됨"
+
+msgid "This device isn't connected to Wi-Fi with an address that a phone could reach, so type the code instead."
+msgstr "이 기기에 휴대폰으로 접속할 수 있는 Wi-Fi 주소가 없습니다. 대신 코드를 입력하세요."
+
+msgid "This link isn't for the sign-in that your Tactility device is waiting for. Start again on the device."
+msgstr "이 링크는 Tactility 기기가 기다리는 로그인용이 아닙니다. 기기에서 다시 시작하세요."
+
+msgid "This photo could not be read"
+msgstr "이 사진을 읽을 수 없음"
+
+msgid "This photo is larger than 4 MB"
+msgstr "이 사진은 4 MB보다 큼"
+
+msgid "This picture is too large for this device"
+msgstr "이 이미지는 이 기기에 너무 큼"
+
+msgid "This picture's format isn't supported"
+msgstr "이 이미지 형식은 지원되지 않음"
+
+msgid "This server doesn't allow signing in over the local network, so type the code instead."
+msgstr "이 서버는 로컬 네트워크를 통한 로그인을 허용하지 않습니다. 대신 코드를 입력하세요."
+
+msgid "This server only shows its public timeline to signed-in users"
+msgstr "이 서버의 공개 타임라인은 로그인한 사용자만 볼 수 있음"
+
+msgid "This sign-in was already received. Return to your Tactility device."
+msgstr "이 로그인은 이미 수신되었습니다. Tactility 기기로 돌아가세요."
+
+msgid "To @%s, visibility: %s"
+msgstr "받는 사람 @%s, 공개 범위: %s"
+
+msgid "To sign in, scan a QR code with a phone and allow access there. The access token is stored unencrypted on this device: anyone who can read its storage can use your account until you sign out."
+msgstr "로그인하려면 휴대폰으로 QR 코드를 스캔하고 접근을 허용하세요. 액세스 토큰은 암호화되지 않은 채 이 기기에 저장됩니다. 저장소를 읽을 수 있는 사람은 로그아웃할 때까지 내 계정을 사용할 수 있습니다."
+
+msgid "Too many statuses"
+msgstr "게시물이 너무 많음"
+
+msgid "Type a code instead"
+msgstr "대신 코드 입력"
+
+msgid "Unblock"
+msgstr "차단 해제"
+
+msgid "Unboost"
+msgstr "부스트 취소"
+
+msgid "Unexpected server response"
+msgstr "예상치 못한 서버 응답"
+
+msgid "Unfavourite"
+msgstr "좋아요 취소"
+
+msgid "Unfollow"
+msgstr "언팔로우"
+
+msgid "Unmute"
+msgstr "뮤트 해제"
+
+msgid "Unpin"
+msgstr "고정 해제"
+
+msgid "Unpinned"
+msgstr "고정 해제함"
+
+msgid "Updating..."
+msgstr "업데이트 중..."
+
+msgid "Uploading photo..."
+msgstr "사진 업로드 중..."
+
+msgid "Video. Only its preview is shown."
+msgstr "동영상입니다. 미리보기만 표시됩니다."
+
+msgid "Visible to: your account's default"
+msgstr "공개 범위: 계정 기본값"
+
+msgid "Vote"
+msgstr "투표하기"
+
+msgid "Voting..."
+msgstr "투표하는 중..."
+
+msgid "Wait for the current request to finish"
+msgstr "현재 요청이 끝날 때까지 기다리세요"
+
+msgid "Wait for the sign-out to finish"
+msgstr "로그아웃이 끝날 때까지 기다리세요"
+
+msgid "Waiting for your phone..."
+msgstr "휴대폰을 기다리는 중..."
+
+msgid "What's on your mind?"
+msgstr "무슨 생각을 하고 있나요?"
+
+msgid "Write something first"
+msgstr "먼저 내용을 입력하세요"
+
+msgid "Your Tactility device received the authorization and is signing in. You can close this page."
+msgstr "Tactility 기기가 인증을 받아 로그인하고 있습니다. 이 페이지를 닫아도 됩니다."
+
+msgid "Your Tactility device was told that access wasn't allowed."
+msgstr "접근이 허용되지 않았음을 Tactility 기기에 알렸습니다."
+
+msgid "followers only"
+msgstr "팔로워만"
+
+msgid "mentioned people only"
+msgstr "멘션한 사람만"
+
+msgid "public"
+msgstr "공개"
+
+msgid "unlisted"
+msgstr "조용히 공개"

@@ -1,0 +1,591 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s boosted"
+msgstr "%s 转嘟了"
+
+msgid "%s. Sign out and sign in again to allow this"
+msgstr "%s。请退出后重新登录以允许此操作"
+
+msgid "(no text)"
+msgstr "（无文字）"
+
+msgid "(your vote)"
+msgstr "（您的投票）"
+
+msgid "Access wasn't allowed (%s). Scan the code to try again."
+msgstr "未允许访问（%s）。请扫描二维码重试。"
+
+msgid "Accounts"
+msgstr "账号"
+
+msgid "Add photo"
+msgstr "添加照片"
+
+msgid "Almost done"
+msgstr "即将完成"
+
+msgid "Already done"
+msgstr "已完成"
+
+msgid "Audio, which this app doesn't play."
+msgstr "音频，此应用无法播放。"
+
+msgid "Authorization code"
+msgstr "授权码"
+
+msgid "Block"
+msgstr "屏蔽"
+
+msgid "Block @%s? They can't see your posts and you won't see theirs. Follows between you are removed."
+msgstr "屏蔽 @%s？你们将看不到彼此的嘟文，相互的关注也会被移除。"
+
+msgid "Blocked"
+msgstr "已屏蔽"
+
+msgid "Blocks you"
+msgstr "已屏蔽您"
+
+msgid "Boost"
+msgstr "转嘟"
+
+msgid "Boosted"
+msgstr "已转嘟"
+
+msgid "Boosted by %s"
+msgstr "由 %s 转嘟"
+
+msgid "Browse public posts"
+msgstr "浏览公开嘟文"
+
+msgid "Can't connect: check Wi-Fi and the server"
+msgstr "无法连接：请检查 Wi-Fi 和服务器"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Checking the account..."
+msgstr "正在检查账号..."
+
+msgid "Choose an option first"
+msgstr "请先选择一个选项"
+
+msgid "Choose an option:"
+msgstr "请选择一个选项："
+
+msgid "Choose one or more options:"
+msgstr "请选择一个或多个选项："
+
+msgid "Code"
+msgstr "代码"
+
+msgid "Compressed response is unsupported"
+msgstr "不支持压缩的响应"
+
+msgid "Contacting the server..."
+msgstr "正在连接服务器..."
+
+msgid "Content warning (optional)"
+msgstr "内容警告（可选）"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Couldn't decode this picture"
+msgstr "无法解码此图片"
+
+msgid "Couldn't download this picture"
+msgstr "无法下载此图片"
+
+msgid "Couldn't open the file picker"
+msgstr "无法打开文件选择器"
+
+msgid "Describe this photo (optional)"
+msgstr "描述此照片（可选）"
+
+msgid "Description: %s"
+msgstr "描述：%s"
+
+msgid "Enter the address of a Mastodon server, like mastodon.social"
+msgstr "请输入 Mastodon 服务器地址，例如 mastodon.social"
+
+msgid "Enter the authorization code"
+msgstr "请输入授权码"
+
+msgid "Enter what to search for, up to 256 characters"
+msgstr "请输入搜索内容，最多 256 个字符"
+
+msgid "Expected a timeline"
+msgstr "响应不是时间线"
+
+msgid "Favourite"
+msgstr "喜欢"
+
+msgid "Favourited"
+msgstr "已喜欢"
+
+msgid "Filtered"
+msgstr "已过滤"
+
+msgid "Filtered: %s"
+msgstr "已过滤：%s"
+
+msgid "Find"
+msgstr "查找"
+
+msgid "Follow"
+msgstr "关注"
+
+msgid "Followers: %u, following: %u, posts: %u"
+msgstr "关注者：%u，正在关注：%u，嘟文：%u"
+
+msgid "Following"
+msgstr "正在关注"
+
+msgid "Follows you"
+msgstr "关注了您"
+
+msgid "Hide post"
+msgstr "隐藏嘟文"
+
+msgid "Home"
+msgstr "主页"
+
+msgid "Invalid HTTPS server origin"
+msgstr "HTTPS 服务器地址无效"
+
+msgid "Invalid account"
+msgstr "账号无效"
+
+msgid "Invalid account response"
+msgstr "账号响应无效"
+
+msgid "Invalid app registration response"
+msgstr "应用注册响应无效"
+
+msgid "Invalid photo"
+msgstr "照片无效"
+
+msgid "Invalid poll"
+msgstr "投票无效"
+
+msgid "Invalid poll response"
+msgstr "投票响应无效"
+
+msgid "Invalid post"
+msgstr "嘟文无效"
+
+msgid "Invalid post response"
+msgstr "嘟文响应无效"
+
+msgid "Invalid relationship response"
+msgstr "关系响应无效"
+
+msgid "Invalid request"
+msgstr "请求无效"
+
+msgid "Invalid request headers"
+msgstr "请求头无效"
+
+msgid "Invalid search results"
+msgstr "搜索结果无效"
+
+msgid "Invalid server address"
+msgstr "服务器地址无效"
+
+msgid "Invalid status"
+msgstr "时间线中的嘟文无效"
+
+msgid "Invalid timeline JSON"
+msgstr "时间线 JSON 无效"
+
+msgid "Invalid timeline position"
+msgstr "时间线位置无效"
+
+msgid "Invalid token response"
+msgstr "令牌响应无效"
+
+msgid "Invalid upload response"
+msgstr "上传响应无效"
+
+msgid "Invalid visibility"
+msgstr "可见范围无效"
+
+msgid "Load newer posts"
+msgstr "加载较新的嘟文"
+
+msgid "Load older posts"
+msgstr "加载较早的嘟文"
+
+msgid "Loading picture..."
+msgstr "正在加载图片..."
+
+msgid "Loading..."
+msgstr "正在加载..."
+
+msgid "Media"
+msgstr "媒体"
+
+msgid "Mute"
+msgstr "隐藏"
+
+msgid "Muted"
+msgstr "已隐藏"
+
+msgid "My profile"
+msgstr "我的个人资料"
+
+msgid "Name, @account or text"
+msgstr "名称、@账号或文字"
+
+msgid "Network or response error"
+msgstr "网络或响应错误"
+
+msgid "New post"
+msgstr "新嘟文"
+
+msgid "New posts"
+msgstr "新嘟文"
+
+msgid "No longer available"
+msgstr "已不可用"
+
+msgid "No posts to show"
+msgstr "没有可显示的嘟文"
+
+msgid "No secure random source: can't sign in"
+msgstr "没有安全的随机源：无法登录"
+
+msgid "No secure random source: the post was not sent"
+msgstr "没有安全的随机源：嘟文未发送"
+
+msgid "Not all saved data could be deleted from this device."
+msgstr "未能从此设备删除所有已保存的数据。"
+
+msgid "Not allowed by the server"
+msgstr "服务器不允许"
+
+msgid "Not authorized: sign in again"
+msgstr "未授权：请重新登录"
+
+msgid "Not enough memory to upload this photo"
+msgstr "内存不足，无法上传此照片"
+
+msgid "Not found on this server"
+msgstr "在此服务器上未找到"
+
+msgid "Not posted: %s"
+msgstr "未发布：%s"
+
+msgid "Not posted: the draft changed while its photos uploaded. Press Send again."
+msgstr "未发布：上传照片时草稿发生了更改。请再次按“发送”。"
+
+msgid "Nothing found"
+msgstr "未找到结果"
+
+msgid "Only JPEG and PNG photos can be attached"
+msgstr "只能附加 JPEG 和 PNG 照片"
+
+msgid "Out of memory"
+msgstr "内存不足"
+
+msgid "Out of memory: could not start the request"
+msgstr "内存不足：无法开始请求"
+
+msgid "Part of this post was too long to show."
+msgstr "此嘟文有一部分太长，无法显示。"
+
+msgid "Pin"
+msgstr "置顶"
+
+msgid "Pinned"
+msgstr "已置顶"
+
+msgid "Pinned to your profile"
+msgstr "已在个人资料中置顶"
+
+msgid "Poll"
+msgstr "投票"
+
+msgid "Poll closed"
+msgstr "投票已结束"
+
+msgid "Poll results"
+msgstr "投票结果"
+
+msgid "Post"
+msgstr "嘟文"
+
+msgid "Posted"
+msgstr "已发布"
+
+msgid "Posted the earlier version. Your newer edits are still open."
+msgstr "已发布较早的版本。您较新的编辑仍处于打开状态。"
+
+msgid "Posts"
+msgstr "嘟文"
+
+msgid "Profile"
+msgstr "个人资料"
+
+msgid "Public"
+msgstr "公开"
+
+msgid "Rate limited: try again later"
+msgstr "请求过于频繁：请稍后重试"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Refresh to start again from the newest posts"
+msgstr "刷新以从最新嘟文重新开始"
+
+msgid "Remove photo"
+msgstr "移除照片"
+
+msgid "Reply"
+msgstr "回复"
+
+msgid "Request cancelled"
+msgstr "请求已取消"
+
+msgid "Requested"
+msgstr "已请求关注"
+
+msgid "Scan the code with a phone on the same Wi-Fi as this device. Sign in to %s and allow access: this device then signs in by itself."
+msgstr "请用与此设备连接同一 Wi-Fi 的手机扫描二维码。登录 %s 并允许访问，此设备随后会自动登录。"
+
+msgid "Scan the code, sign in to %s and allow access. Then type the authorization code that it shows."
+msgstr "扫描二维码，登录 %s 并允许访问。然后输入显示的授权码。"
+
+msgid "Search"
+msgstr "搜索"
+
+msgid "Searching..."
+msgstr "正在搜索..."
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Sending..."
+msgstr "正在发送..."
+
+msgid "Server"
+msgstr "服务器"
+
+msgid "Server certificate not trusted"
+msgstr "服务器证书不受信任"
+
+msgid "Server error"
+msgstr "服务器错误"
+
+msgid "Server response too large"
+msgstr "服务器响应过大"
+
+msgid "Server timed out"
+msgstr "服务器超时"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Show media"
+msgstr "显示媒体"
+
+msgid "Show post"
+msgstr "显示嘟文"
+
+msgid "Sign in"
+msgstr "登录"
+
+msgid "Sign in first"
+msgstr "请先登录"
+
+msgid "Sign in to vote in this poll. Results so far:"
+msgstr "登录后才能参与此投票。目前结果："
+
+msgid "Sign out"
+msgstr "退出登录"
+
+msgid "Sign out @%s on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "退出 @%s（%s）？令牌将在服务器上撤销并从此设备移除。未发送的草稿将被丢弃。"
+
+msgid "Sign out on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "退出 %s？令牌将在服务器上撤销并从此设备移除。未发送的草稿将被丢弃。"
+
+msgid "Sign-in cancelled"
+msgstr "登录已取消"
+
+msgid "Sign-in failed"
+msgstr "登录失败"
+
+msgid "Signed in as @%s"
+msgstr "已登录为 @%s"
+
+msgid "Signed in as @%s on %s"
+msgstr "已登录为 @%s（%s）"
+
+msgid "Signed in as @%s, but the sign-in could not be saved: sign in again next time"
+msgstr "已登录为 @%s，但无法保存登录信息：下次请重新登录"
+
+msgid "Signed out"
+msgstr "已退出登录"
+
+msgid "Signed out."
+msgstr "已退出登录。"
+
+msgid "Signing in failed (%s). Scan the code again and type the code that the server shows."
+msgstr "登录失败（%s）。请重新扫描二维码，并输入服务器显示的代码。"
+
+msgid "Signing in..."
+msgstr "正在登录..."
+
+msgid "Signing out..."
+msgstr "正在退出登录..."
+
+msgid "The QR code is too large for this screen. Open the address on another device instead:"
+msgstr "二维码对此屏幕来说太大。请在其他设备上打开此地址："
+
+msgid "The account could not be checked (%s). Scan the code again and type the code that the server shows."
+msgstr "无法检查账号（%s）。请重新扫描二维码，并输入服务器显示的代码。"
+
+msgid "The account could not be checked: %s"
+msgstr "无法检查账号：%s"
+
+msgid "The address doesn't fit in a QR code. Open it on another device instead:"
+msgstr "地址太长，无法放入二维码。请在其他设备上打开："
+
+msgid "The address is too long."
+msgstr "地址太长。"
+
+msgid "The post may have been published (%s). Check your profile before you send it again."
+msgstr "嘟文可能已发布（%s）。再次发送前请检查您的个人资料。"
+
+msgid "The saved sign-in could not be read. Sign in again."
+msgstr "无法读取已保存的登录信息。请重新登录。"
+
+msgid "The server did not confirm that the token was revoked (%s). Revoke \"%s\" in your account's settings."
+msgstr "服务器未确认令牌已撤销（%s）。请在账号设置中撤销“%s”。"
+
+msgid "The server rejected the request"
+msgstr "服务器拒绝了请求"
+
+msgid "The server took too long to process the photo"
+msgstr "服务器处理照片的时间过长"
+
+msgid "The server's answer to the post was invalid"
+msgstr "服务器对嘟文的响应无效"
+
+msgid "This device isn't connected to Wi-Fi with an address that a phone could reach, so type the code instead."
+msgstr "此设备没有手机可以访问的 Wi-Fi 地址，请改为输入代码。"
+
+msgid "This link isn't for the sign-in that your Tactility device is waiting for. Start again on the device."
+msgstr "此链接不属于您的 Tactility 设备正在等待的登录。请在设备上重新开始。"
+
+msgid "This photo could not be read"
+msgstr "无法读取此照片"
+
+msgid "This photo is larger than 4 MB"
+msgstr "此照片大于 4 MB"
+
+msgid "This picture is too large for this device"
+msgstr "此图片对此设备来说太大"
+
+msgid "This picture's format isn't supported"
+msgstr "不支持此图片的格式"
+
+msgid "This server doesn't allow signing in over the local network, so type the code instead."
+msgstr "此服务器不允许通过本地网络登录，请改为输入代码。"
+
+msgid "This server only shows its public timeline to signed-in users"
+msgstr "此服务器仅向已登录用户显示公共时间线"
+
+msgid "This sign-in was already received. Return to your Tactility device."
+msgstr "已收到此登录。请返回您的 Tactility 设备。"
+
+msgid "To @%s, visibility: %s"
+msgstr "发给 @%s，可见范围：%s"
+
+msgid "To sign in, scan a QR code with a phone and allow access there. The access token is stored unencrypted on this device: anyone who can read its storage can use your account until you sign out."
+msgstr "要登录，请用手机扫描二维码并允许访问。访问令牌以未加密方式保存在此设备上：在您退出登录之前，任何能读取其存储的人都可以使用您的账号。"
+
+msgid "Too many statuses"
+msgstr "嘟文过多"
+
+msgid "Type a code instead"
+msgstr "改为输入代码"
+
+msgid "Unblock"
+msgstr "取消屏蔽"
+
+msgid "Unboost"
+msgstr "取消转嘟"
+
+msgid "Unexpected server response"
+msgstr "意外的服务器响应"
+
+msgid "Unfavourite"
+msgstr "取消喜欢"
+
+msgid "Unfollow"
+msgstr "取消关注"
+
+msgid "Unmute"
+msgstr "取消隐藏"
+
+msgid "Unpin"
+msgstr "取消置顶"
+
+msgid "Unpinned"
+msgstr "已取消置顶"
+
+msgid "Updating..."
+msgstr "正在更新..."
+
+msgid "Uploading photo..."
+msgstr "正在上传照片..."
+
+msgid "Video. Only its preview is shown."
+msgstr "视频。仅显示预览。"
+
+msgid "Visible to: your account's default"
+msgstr "可见范围：账号默认设置"
+
+msgid "Vote"
+msgstr "投票"
+
+msgid "Voting..."
+msgstr "正在投票..."
+
+msgid "Wait for the current request to finish"
+msgstr "请等待当前请求完成"
+
+msgid "Wait for the sign-out to finish"
+msgstr "请等待退出登录完成"
+
+msgid "Waiting for your phone..."
+msgstr "正在等待您的手机..."
+
+msgid "What's on your mind?"
+msgstr "在想些什么？"
+
+msgid "Write something first"
+msgstr "请先写点内容"
+
+msgid "Your Tactility device received the authorization and is signing in. You can close this page."
+msgstr "您的 Tactility 设备已收到授权并正在登录。您可以关闭此页面。"
+
+msgid "Your Tactility device was told that access wasn't allowed."
+msgstr "已告知您的 Tactility 设备访问未被允许。"
+
+msgid "followers only"
+msgstr "仅关注者"
+
+msgid "mentioned people only"
+msgstr "仅提及的人"
+
+msgid "public"
+msgstr "公开"
+
+msgid "unlisted"
+msgstr "悄悄公开"

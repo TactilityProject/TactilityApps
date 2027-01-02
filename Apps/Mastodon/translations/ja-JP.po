@@ -1,0 +1,591 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s boosted"
+msgstr "%sさんがブースト"
+
+msgid "%s. Sign out and sign in again to allow this"
+msgstr "%s。許可するには、サインアウトしてからもう一度サインインしてください"
+
+msgid "(no text)"
+msgstr "（本文なし）"
+
+msgid "(your vote)"
+msgstr "（あなたの投票）"
+
+msgid "Access wasn't allowed (%s). Scan the code to try again."
+msgstr "アクセスが許可されませんでした（%s）。もう一度試すにはコードをスキャンしてください。"
+
+msgid "Accounts"
+msgstr "アカウント"
+
+msgid "Add photo"
+msgstr "写真を追加"
+
+msgid "Almost done"
+msgstr "もう少しで完了"
+
+msgid "Already done"
+msgstr "完了済み"
+
+msgid "Audio, which this app doesn't play."
+msgstr "音声です。このアプリでは再生できません。"
+
+msgid "Authorization code"
+msgstr "認証コード"
+
+msgid "Block"
+msgstr "ブロック"
+
+msgid "Block @%s? They can't see your posts and you won't see theirs. Follows between you are removed."
+msgstr "@%sさんをブロックしますか？お互いの投稿が見えなくなり、フォロー関係も解除されます。"
+
+msgid "Blocked"
+msgstr "ブロック中"
+
+msgid "Blocks you"
+msgstr "ブロックされています"
+
+msgid "Boost"
+msgstr "ブースト"
+
+msgid "Boosted"
+msgstr "ブースト済み"
+
+msgid "Boosted by %s"
+msgstr "%sさんがブースト"
+
+msgid "Browse public posts"
+msgstr "公開投稿を見る"
+
+msgid "Can't connect: check Wi-Fi and the server"
+msgstr "接続できません。Wi-Fiとサーバーを確認してください"
+
+msgid "Cancel"
+msgstr "キャンセル"
+
+msgid "Checking the account..."
+msgstr "アカウントを確認中..."
+
+msgid "Choose an option first"
+msgstr "先に選択肢を選んでください"
+
+msgid "Choose an option:"
+msgstr "1つ選んでください:"
+
+msgid "Choose one or more options:"
+msgstr "1つ以上選んでください:"
+
+msgid "Code"
+msgstr "コード"
+
+msgid "Compressed response is unsupported"
+msgstr "圧縮された応答には対応していません"
+
+msgid "Contacting the server..."
+msgstr "サーバーに接続中..."
+
+msgid "Content warning (optional)"
+msgstr "閲覧注意の説明（任意）"
+
+msgid "Continue"
+msgstr "続ける"
+
+msgid "Couldn't decode this picture"
+msgstr "この画像をデコードできませんでした"
+
+msgid "Couldn't download this picture"
+msgstr "この画像をダウンロードできませんでした"
+
+msgid "Couldn't open the file picker"
+msgstr "ファイル選択を開けませんでした"
+
+msgid "Describe this photo (optional)"
+msgstr "写真の説明（任意）"
+
+msgid "Description: %s"
+msgstr "説明: %s"
+
+msgid "Enter the address of a Mastodon server, like mastodon.social"
+msgstr "Mastodonサーバーのアドレスを入力してください（例: mastodon.social）"
+
+msgid "Enter the authorization code"
+msgstr "認証コードを入力してください"
+
+msgid "Enter what to search for, up to 256 characters"
+msgstr "検索する内容を256文字以内で入力してください"
+
+msgid "Expected a timeline"
+msgstr "タイムラインではない応答です"
+
+msgid "Favourite"
+msgstr "お気に入り"
+
+msgid "Favourited"
+msgstr "お気に入り済み"
+
+msgid "Filtered"
+msgstr "フィルター"
+
+msgid "Filtered: %s"
+msgstr "フィルター: %s"
+
+msgid "Find"
+msgstr "検索"
+
+msgid "Follow"
+msgstr "フォロー"
+
+msgid "Followers: %u, following: %u, posts: %u"
+msgstr "フォロワー: %u、フォロー: %u、投稿: %u"
+
+msgid "Following"
+msgstr "フォロー中"
+
+msgid "Follows you"
+msgstr "フォローされています"
+
+msgid "Hide post"
+msgstr "投稿を隠す"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Invalid HTTPS server origin"
+msgstr "HTTPSサーバーのアドレスが無効です"
+
+msgid "Invalid account"
+msgstr "アカウントが無効です"
+
+msgid "Invalid account response"
+msgstr "アカウントの応答が無効です"
+
+msgid "Invalid app registration response"
+msgstr "アプリ登録の応答が無効です"
+
+msgid "Invalid photo"
+msgstr "写真が無効です"
+
+msgid "Invalid poll"
+msgstr "アンケートが無効です"
+
+msgid "Invalid poll response"
+msgstr "アンケートの応答が無効です"
+
+msgid "Invalid post"
+msgstr "投稿が無効です"
+
+msgid "Invalid post response"
+msgstr "投稿の応答が無効です"
+
+msgid "Invalid relationship response"
+msgstr "関係の応答が無効です"
+
+msgid "Invalid request"
+msgstr "リクエストが無効です"
+
+msgid "Invalid request headers"
+msgstr "リクエストヘッダーが無効です"
+
+msgid "Invalid search results"
+msgstr "検索結果が無効です"
+
+msgid "Invalid server address"
+msgstr "サーバーのアドレスが無効です"
+
+msgid "Invalid status"
+msgstr "タイムラインの投稿が無効です"
+
+msgid "Invalid timeline JSON"
+msgstr "タイムラインのJSONが無効です"
+
+msgid "Invalid timeline position"
+msgstr "タイムラインの位置が無効です"
+
+msgid "Invalid token response"
+msgstr "トークンの応答が無効です"
+
+msgid "Invalid upload response"
+msgstr "アップロードの応答が無効です"
+
+msgid "Invalid visibility"
+msgstr "公開範囲が無効です"
+
+msgid "Load newer posts"
+msgstr "新しい投稿を読み込む"
+
+msgid "Load older posts"
+msgstr "古い投稿を読み込む"
+
+msgid "Loading picture..."
+msgstr "画像を読み込み中..."
+
+msgid "Loading..."
+msgstr "読み込み中..."
+
+msgid "Media"
+msgstr "メディア"
+
+msgid "Mute"
+msgstr "ミュート"
+
+msgid "Muted"
+msgstr "ミュート中"
+
+msgid "My profile"
+msgstr "自分のプロフィール"
+
+msgid "Name, @account or text"
+msgstr "名前、@アカウント、本文"
+
+msgid "Network or response error"
+msgstr "ネットワークまたは応答のエラー"
+
+msgid "New post"
+msgstr "新規投稿"
+
+msgid "New posts"
+msgstr "新しい投稿"
+
+msgid "No longer available"
+msgstr "もう利用できません"
+
+msgid "No posts to show"
+msgstr "表示する投稿はありません"
+
+msgid "No secure random source: can't sign in"
+msgstr "安全な乱数を利用できないため、サインインできません"
+
+msgid "No secure random source: the post was not sent"
+msgstr "安全な乱数を利用できないため、投稿を送信しませんでした"
+
+msgid "Not all saved data could be deleted from this device."
+msgstr "保存データの一部をこのデバイスから削除できませんでした。"
+
+msgid "Not allowed by the server"
+msgstr "サーバーが許可していません"
+
+msgid "Not authorized: sign in again"
+msgstr "認証されていません。もう一度サインインしてください"
+
+msgid "Not enough memory to upload this photo"
+msgstr "メモリが足りず、この写真をアップロードできません"
+
+msgid "Not found on this server"
+msgstr "このサーバーには見つかりません"
+
+msgid "Not posted: %s"
+msgstr "投稿できませんでした: %s"
+
+msgid "Not posted: the draft changed while its photos uploaded. Press Send again."
+msgstr "投稿していません。写真のアップロード中に下書きが変わりました。もう一度「送信」を押してください。"
+
+msgid "Nothing found"
+msgstr "見つかりませんでした"
+
+msgid "Only JPEG and PNG photos can be attached"
+msgstr "添付できるのはJPEGとPNGの写真だけです"
+
+msgid "Out of memory"
+msgstr "メモリが足りません"
+
+msgid "Out of memory: could not start the request"
+msgstr "メモリが足りず、リクエストを開始できませんでした"
+
+msgid "Part of this post was too long to show."
+msgstr "投稿の一部は長すぎて表示できません。"
+
+msgid "Pin"
+msgstr "固定"
+
+msgid "Pinned"
+msgstr "固定済み"
+
+msgid "Pinned to your profile"
+msgstr "プロフィールに固定しました"
+
+msgid "Poll"
+msgstr "アンケート"
+
+msgid "Poll closed"
+msgstr "アンケート終了"
+
+msgid "Poll results"
+msgstr "アンケート結果"
+
+msgid "Post"
+msgstr "投稿"
+
+msgid "Posted"
+msgstr "投稿しました"
+
+msgid "Posted the earlier version. Your newer edits are still open."
+msgstr "以前の版を投稿しました。新しい編集内容は開いたままです。"
+
+msgid "Posts"
+msgstr "投稿"
+
+msgid "Profile"
+msgstr "プロフィール"
+
+msgid "Public"
+msgstr "公開"
+
+msgid "Rate limited: try again later"
+msgstr "リクエストが多すぎます。後でもう一度お試しください"
+
+msgid "Refresh"
+msgstr "更新"
+
+msgid "Refresh to start again from the newest posts"
+msgstr "更新すると最新の投稿から表示します"
+
+msgid "Remove photo"
+msgstr "写真を外す"
+
+msgid "Reply"
+msgstr "返信"
+
+msgid "Request cancelled"
+msgstr "リクエストをキャンセルしました"
+
+msgid "Requested"
+msgstr "リクエスト済み"
+
+msgid "Scan the code with a phone on the same Wi-Fi as this device. Sign in to %s and allow access: this device then signs in by itself."
+msgstr "このデバイスと同じWi-Fiにつないだスマホでコードをスキャンしてください。%sにサインインしてアクセスを許可すると、このデバイスも自動でサインインします。"
+
+msgid "Scan the code, sign in to %s and allow access. Then type the authorization code that it shows."
+msgstr "コードをスキャンし、%sにサインインしてアクセスを許可してください。その後、表示された認証コードを入力してください。"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Searching..."
+msgstr "検索中..."
+
+msgid "Send"
+msgstr "送信"
+
+msgid "Sending..."
+msgstr "送信中..."
+
+msgid "Server"
+msgstr "サーバー"
+
+msgid "Server certificate not trusted"
+msgstr "サーバー証明書を信頼できません"
+
+msgid "Server error"
+msgstr "サーバーエラー"
+
+msgid "Server response too large"
+msgstr "サーバーの応答が大きすぎます"
+
+msgid "Server timed out"
+msgstr "サーバーがタイムアウトしました"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Show media"
+msgstr "メディアを表示"
+
+msgid "Show post"
+msgstr "投稿を表示"
+
+msgid "Sign in"
+msgstr "サインイン"
+
+msgid "Sign in first"
+msgstr "先にサインインしてください"
+
+msgid "Sign in to vote in this poll. Results so far:"
+msgstr "投票するにはサインインしてください。現在の結果:"
+
+msgid "Sign out"
+msgstr "サインアウト"
+
+msgid "Sign out @%s on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "@%s（%s）からサインアウトしますか？トークンはサーバーで無効になり、このデバイスから削除されます。未送信の下書きは破棄されます。"
+
+msgid "Sign out on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "%sからサインアウトしますか？トークンはサーバーで無効になり、このデバイスから削除されます。未送信の下書きは破棄されます。"
+
+msgid "Sign-in cancelled"
+msgstr "サインインをキャンセルしました"
+
+msgid "Sign-in failed"
+msgstr "サインインに失敗しました"
+
+msgid "Signed in as @%s"
+msgstr "@%sとしてサインインしました"
+
+msgid "Signed in as @%s on %s"
+msgstr "@%s（%s）としてサインイン中"
+
+msgid "Signed in as @%s, but the sign-in could not be saved: sign in again next time"
+msgstr "@%sとしてサインインしましたが、保存できませんでした。次回もう一度サインインしてください"
+
+msgid "Signed out"
+msgstr "サインアウトしました"
+
+msgid "Signed out."
+msgstr "サインアウトしました。"
+
+msgid "Signing in failed (%s). Scan the code again and type the code that the server shows."
+msgstr "サインインに失敗しました（%s）。もう一度コードをスキャンし、サーバーに表示されるコードを入力してください。"
+
+msgid "Signing in..."
+msgstr "サインイン中..."
+
+msgid "Signing out..."
+msgstr "サインアウト中..."
+
+msgid "The QR code is too large for this screen. Open the address on another device instead:"
+msgstr "QRコードがこの画面には大きすぎます。別のデバイスでアドレスを開いてください:"
+
+msgid "The account could not be checked (%s). Scan the code again and type the code that the server shows."
+msgstr "アカウントを確認できませんでした（%s）。もう一度コードをスキャンし、サーバーに表示されるコードを入力してください。"
+
+msgid "The account could not be checked: %s"
+msgstr "アカウントを確認できませんでした: %s"
+
+msgid "The address doesn't fit in a QR code. Open it on another device instead:"
+msgstr "アドレスがQRコードに収まりません。別のデバイスで開いてください:"
+
+msgid "The address is too long."
+msgstr "アドレスが長すぎます。"
+
+msgid "The post may have been published (%s). Check your profile before you send it again."
+msgstr "投稿は公開された可能性があります（%s）。もう一度送信する前にプロフィールを確認してください。"
+
+msgid "The saved sign-in could not be read. Sign in again."
+msgstr "保存されたサインイン情報を読み込めませんでした。もう一度サインインしてください。"
+
+msgid "The server did not confirm that the token was revoked (%s). Revoke \"%s\" in your account's settings."
+msgstr "トークンの無効化をサーバーで確認できませんでした（%s）。アカウントの設定で「%s」を取り消してください。"
+
+msgid "The server rejected the request"
+msgstr "サーバーがリクエストを拒否しました"
+
+msgid "The server took too long to process the photo"
+msgstr "サーバーでの写真の処理に時間がかかりすぎました"
+
+msgid "The server's answer to the post was invalid"
+msgstr "投稿に対するサーバーの応答が無効です"
+
+msgid "This device isn't connected to Wi-Fi with an address that a phone could reach, so type the code instead."
+msgstr "このデバイスには、スマホから接続できるWi-Fiのアドレスがありません。代わりにコードを入力してください。"
+
+msgid "This link isn't for the sign-in that your Tactility device is waiting for. Start again on the device."
+msgstr "このリンクは、Tactilityデバイスが待っているサインインのものではありません。デバイスで最初からやり直してください。"
+
+msgid "This photo could not be read"
+msgstr "この写真を読み込めませんでした"
+
+msgid "This photo is larger than 4 MB"
+msgstr "この写真は4 MBを超えています"
+
+msgid "This picture is too large for this device"
+msgstr "この画像はこのデバイスには大きすぎます"
+
+msgid "This picture's format isn't supported"
+msgstr "この画像の形式には対応していません"
+
+msgid "This server doesn't allow signing in over the local network, so type the code instead."
+msgstr "このサーバーはローカルネットワーク経由のサインインを許可していません。代わりにコードを入力してください。"
+
+msgid "This server only shows its public timeline to signed-in users"
+msgstr "このサーバーの公開タイムラインは、サインインしたユーザーだけが見られます"
+
+msgid "This sign-in was already received. Return to your Tactility device."
+msgstr "このサインインは受信済みです。Tactilityデバイスに戻ってください。"
+
+msgid "To @%s, visibility: %s"
+msgstr "@%s宛て、公開範囲: %s"
+
+msgid "To sign in, scan a QR code with a phone and allow access there. The access token is stored unencrypted on this device: anyone who can read its storage can use your account until you sign out."
+msgstr "サインインするには、スマホでQRコードをスキャンしてアクセスを許可してください。アクセストークンは暗号化されずにこのデバイスに保存されます。ストレージを読める人は、サインアウトするまであなたのアカウントを使えます。"
+
+msgid "Too many statuses"
+msgstr "投稿が多すぎます"
+
+msgid "Type a code instead"
+msgstr "代わりにコードを入力"
+
+msgid "Unblock"
+msgstr "ブロック解除"
+
+msgid "Unboost"
+msgstr "ブースト解除"
+
+msgid "Unexpected server response"
+msgstr "サーバーから予期しない応答がありました"
+
+msgid "Unfavourite"
+msgstr "お気に入り解除"
+
+msgid "Unfollow"
+msgstr "フォロー解除"
+
+msgid "Unmute"
+msgstr "ミュート解除"
+
+msgid "Unpin"
+msgstr "固定解除"
+
+msgid "Unpinned"
+msgstr "固定を解除しました"
+
+msgid "Updating..."
+msgstr "更新中..."
+
+msgid "Uploading photo..."
+msgstr "写真をアップロード中..."
+
+msgid "Video. Only its preview is shown."
+msgstr "動画です。プレビューだけを表示します。"
+
+msgid "Visible to: your account's default"
+msgstr "公開範囲: アカウントの既定"
+
+msgid "Vote"
+msgstr "投票"
+
+msgid "Voting..."
+msgstr "投票中..."
+
+msgid "Wait for the current request to finish"
+msgstr "現在のリクエストが終わるまでお待ちください"
+
+msgid "Wait for the sign-out to finish"
+msgstr "サインアウトが終わるまでお待ちください"
+
+msgid "Waiting for your phone..."
+msgstr "スマホを待っています..."
+
+msgid "What's on your mind?"
+msgstr "今なにしてる？"
+
+msgid "Write something first"
+msgstr "先に何か書いてください"
+
+msgid "Your Tactility device received the authorization and is signing in. You can close this page."
+msgstr "Tactilityデバイスが認証を受け取り、サインインしています。このページは閉じてかまいません。"
+
+msgid "Your Tactility device was told that access wasn't allowed."
+msgstr "アクセスが許可されなかったことをTactilityデバイスに伝えました。"
+
+msgid "followers only"
+msgstr "フォロワーのみ"
+
+msgid "mentioned people only"
+msgstr "メンションした相手のみ"
+
+msgid "public"
+msgstr "公開"
+
+msgid "unlisted"
+msgstr "未収載"
