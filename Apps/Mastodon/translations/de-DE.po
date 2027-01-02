@@ -1,0 +1,591 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s boosted"
+msgstr "%s hat geteilt"
+
+msgid "%s. Sign out and sign in again to allow this"
+msgstr "%s. Melde dich ab und wieder an, um das zu erlauben"
+
+msgid "(no text)"
+msgstr "(kein Text)"
+
+msgid "(your vote)"
+msgstr "(deine Stimme)"
+
+msgid "Access wasn't allowed (%s). Scan the code to try again."
+msgstr "Der Zugriff wurde nicht erlaubt (%s). Scanne den Code, um es noch einmal zu versuchen."
+
+msgid "Accounts"
+msgstr "Konten"
+
+msgid "Add photo"
+msgstr "Foto hinzufügen"
+
+msgid "Almost done"
+msgstr "Fast fertig"
+
+msgid "Already done"
+msgstr "Schon erledigt"
+
+msgid "Audio, which this app doesn't play."
+msgstr "Audio, das diese App nicht abspielt."
+
+msgid "Authorization code"
+msgstr "Autorisierungscode"
+
+msgid "Block"
+msgstr "Blockieren"
+
+msgid "Block @%s? They can't see your posts and you won't see theirs. Follows between you are removed."
+msgstr "@%s blockieren? Ihr seht eure Beiträge dann gegenseitig nicht mehr. Folgebeziehungen zwischen euch werden entfernt."
+
+msgid "Blocked"
+msgstr "Blockiert"
+
+msgid "Blocks you"
+msgstr "Blockiert dich"
+
+msgid "Boost"
+msgstr "Teilen"
+
+msgid "Boosted"
+msgstr "Geteilt"
+
+msgid "Boosted by %s"
+msgstr "Geteilt von %s"
+
+msgid "Browse public posts"
+msgstr "Öffentliche Beiträge ansehen"
+
+msgid "Can't connect: check Wi-Fi and the server"
+msgstr "Keine Verbindung: Prüfe das WLAN und den Server"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Checking the account..."
+msgstr "Konto wird geprüft..."
+
+msgid "Choose an option first"
+msgstr "Wähle zuerst eine Option"
+
+msgid "Choose an option:"
+msgstr "Wähle eine Option:"
+
+msgid "Choose one or more options:"
+msgstr "Wähle eine oder mehrere Optionen:"
+
+msgid "Code"
+msgstr "Code"
+
+msgid "Compressed response is unsupported"
+msgstr "Komprimierte Antworten werden nicht unterstützt"
+
+msgid "Contacting the server..."
+msgstr "Server wird kontaktiert..."
+
+msgid "Content warning (optional)"
+msgstr "Inhaltswarnung (optional)"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Couldn't decode this picture"
+msgstr "Dieses Bild konnte nicht dekodiert werden"
+
+msgid "Couldn't download this picture"
+msgstr "Dieses Bild konnte nicht heruntergeladen werden"
+
+msgid "Couldn't open the file picker"
+msgstr "Die Dateiauswahl konnte nicht geöffnet werden"
+
+msgid "Describe this photo (optional)"
+msgstr "Beschreibe dieses Foto (optional)"
+
+msgid "Description: %s"
+msgstr "Beschreibung: %s"
+
+msgid "Enter the address of a Mastodon server, like mastodon.social"
+msgstr "Gib die Adresse eines Mastodon-Servers ein, z. B. mastodon.social"
+
+msgid "Enter the authorization code"
+msgstr "Gib den Autorisierungscode ein"
+
+msgid "Enter what to search for, up to 256 characters"
+msgstr "Gib einen Suchbegriff mit höchstens 256 Zeichen ein"
+
+msgid "Expected a timeline"
+msgstr "Eine Timeline wurde erwartet"
+
+msgid "Favourite"
+msgstr "Favorisieren"
+
+msgid "Favourited"
+msgstr "Favorisiert"
+
+msgid "Filtered"
+msgstr "Gefiltert"
+
+msgid "Filtered: %s"
+msgstr "Gefiltert: %s"
+
+msgid "Find"
+msgstr "Suchen"
+
+msgid "Follow"
+msgstr "Folgen"
+
+msgid "Followers: %u, following: %u, posts: %u"
+msgstr "Follower: %u, folgt: %u, Beiträge: %u"
+
+msgid "Following"
+msgstr "Folge ich"
+
+msgid "Follows you"
+msgstr "Folgt dir"
+
+msgid "Hide post"
+msgstr "Beitrag ausblenden"
+
+msgid "Home"
+msgstr "Startseite"
+
+msgid "Invalid HTTPS server origin"
+msgstr "Ungültige HTTPS-Serveradresse"
+
+msgid "Invalid account"
+msgstr "Ungültiges Konto"
+
+msgid "Invalid account response"
+msgstr "Ungültige Antwort zum Konto"
+
+msgid "Invalid app registration response"
+msgstr "Ungültige Antwort zur App-Registrierung"
+
+msgid "Invalid photo"
+msgstr "Ungültiges Foto"
+
+msgid "Invalid poll"
+msgstr "Ungültige Umfrage"
+
+msgid "Invalid poll response"
+msgstr "Ungültige Antwort zur Umfrage"
+
+msgid "Invalid post"
+msgstr "Ungültiger Beitrag"
+
+msgid "Invalid post response"
+msgstr "Ungültige Antwort zum Beitrag"
+
+msgid "Invalid relationship response"
+msgstr "Ungültige Antwort zur Beziehung"
+
+msgid "Invalid request"
+msgstr "Ungültige Anfrage"
+
+msgid "Invalid request headers"
+msgstr "Ungültige Header der Anfrage"
+
+msgid "Invalid search results"
+msgstr "Ungültige Suchergebnisse"
+
+msgid "Invalid server address"
+msgstr "Ungültige Serveradresse"
+
+msgid "Invalid status"
+msgstr "Ungültiger Beitrag in der Timeline"
+
+msgid "Invalid timeline JSON"
+msgstr "Ungültiges JSON der Timeline"
+
+msgid "Invalid timeline position"
+msgstr "Ungültige Position in der Timeline"
+
+msgid "Invalid token response"
+msgstr "Ungültige Antwort zum Token"
+
+msgid "Invalid upload response"
+msgstr "Ungültige Antwort zum Hochladen"
+
+msgid "Invalid visibility"
+msgstr "Ungültige Sichtbarkeit"
+
+msgid "Load newer posts"
+msgstr "Neuere Beiträge laden"
+
+msgid "Load older posts"
+msgstr "Ältere Beiträge laden"
+
+msgid "Loading picture..."
+msgstr "Bild wird geladen..."
+
+msgid "Loading..."
+msgstr "Wird geladen..."
+
+msgid "Media"
+msgstr "Medien"
+
+msgid "Mute"
+msgstr "Stummschalten"
+
+msgid "Muted"
+msgstr "Stummgeschaltet"
+
+msgid "My profile"
+msgstr "Mein Profil"
+
+msgid "Name, @account or text"
+msgstr "Name, @Konto oder Text"
+
+msgid "Network or response error"
+msgstr "Netzwerk- oder Antwortfehler"
+
+msgid "New post"
+msgstr "Neuer Beitrag"
+
+msgid "New posts"
+msgstr "Neue Beiträge"
+
+msgid "No longer available"
+msgstr "Nicht mehr verfügbar"
+
+msgid "No posts to show"
+msgstr "Keine Beiträge vorhanden"
+
+msgid "No secure random source: can't sign in"
+msgstr "Keine sichere Zufallsquelle: Anmeldung nicht möglich"
+
+msgid "No secure random source: the post was not sent"
+msgstr "Keine sichere Zufallsquelle: Der Beitrag wurde nicht gesendet"
+
+msgid "Not all saved data could be deleted from this device."
+msgstr "Nicht alle gespeicherten Daten konnten von diesem Gerät gelöscht werden."
+
+msgid "Not allowed by the server"
+msgstr "Vom Server nicht erlaubt"
+
+msgid "Not authorized: sign in again"
+msgstr "Nicht autorisiert: Melde dich neu an"
+
+msgid "Not enough memory to upload this photo"
+msgstr "Zu wenig Speicher, um dieses Foto hochzuladen"
+
+msgid "Not found on this server"
+msgstr "Auf diesem Server nicht gefunden"
+
+msgid "Not posted: %s"
+msgstr "Nicht veröffentlicht: %s"
+
+msgid "Not posted: the draft changed while its photos uploaded. Press Send again."
+msgstr "Nicht veröffentlicht: Der Entwurf wurde geändert, während die Fotos hochgeladen wurden. Drücke noch einmal auf Senden."
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "Only JPEG and PNG photos can be attached"
+msgstr "Nur JPEG- und PNG-Fotos können angehängt werden"
+
+msgid "Out of memory"
+msgstr "Zu wenig Speicher"
+
+msgid "Out of memory: could not start the request"
+msgstr "Zu wenig Speicher: Die Anfrage konnte nicht gestartet werden"
+
+msgid "Part of this post was too long to show."
+msgstr "Ein Teil dieses Beitrags war zu lang zum Anzeigen."
+
+msgid "Pin"
+msgstr "Anheften"
+
+msgid "Pinned"
+msgstr "Angeheftet"
+
+msgid "Pinned to your profile"
+msgstr "An dein Profil angeheftet"
+
+msgid "Poll"
+msgstr "Umfrage"
+
+msgid "Poll closed"
+msgstr "Umfrage beendet"
+
+msgid "Poll results"
+msgstr "Umfrageergebnis"
+
+msgid "Post"
+msgstr "Beitrag"
+
+msgid "Posted"
+msgstr "Veröffentlicht"
+
+msgid "Posted the earlier version. Your newer edits are still open."
+msgstr "Die frühere Fassung wurde veröffentlicht. Deine neueren Änderungen sind noch offen."
+
+msgid "Posts"
+msgstr "Beiträge"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Public"
+msgstr "Öffentlich"
+
+msgid "Rate limited: try again later"
+msgstr "Zu viele Anfragen: Versuche es später noch einmal"
+
+msgid "Refresh"
+msgstr "Aktualisieren"
+
+msgid "Refresh to start again from the newest posts"
+msgstr "Aktualisieren, um wieder bei den neuesten Beiträgen zu beginnen"
+
+msgid "Remove photo"
+msgstr "Foto entfernen"
+
+msgid "Reply"
+msgstr "Antworten"
+
+msgid "Request cancelled"
+msgstr "Anfrage abgebrochen"
+
+msgid "Requested"
+msgstr "Angefragt"
+
+msgid "Scan the code with a phone on the same Wi-Fi as this device. Sign in to %s and allow access: this device then signs in by itself."
+msgstr "Scanne den Code mit einem Handy im selben WLAN wie dieses Gerät. Melde dich bei %s an und erlaube den Zugriff: Dieses Gerät meldet sich dann selbst an."
+
+msgid "Scan the code, sign in to %s and allow access. Then type the authorization code that it shows."
+msgstr "Scanne den Code, melde dich bei %s an und erlaube den Zugriff. Gib dann den angezeigten Autorisierungscode ein."
+
+msgid "Search"
+msgstr "Suche"
+
+msgid "Searching..."
+msgstr "Suche läuft..."
+
+msgid "Send"
+msgstr "Senden"
+
+msgid "Sending..."
+msgstr "Wird gesendet..."
+
+msgid "Server"
+msgstr "Server"
+
+msgid "Server certificate not trusted"
+msgstr "Dem Zertifikat des Servers wird nicht vertraut"
+
+msgid "Server error"
+msgstr "Serverfehler"
+
+msgid "Server response too large"
+msgstr "Antwort des Servers ist zu groß"
+
+msgid "Server timed out"
+msgstr "Zeitüberschreitung beim Server"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Show media"
+msgstr "Medien anzeigen"
+
+msgid "Show post"
+msgstr "Beitrag anzeigen"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Sign in first"
+msgstr "Melde dich zuerst an"
+
+msgid "Sign in to vote in this poll. Results so far:"
+msgstr "Melde dich an, um abzustimmen. Bisheriges Ergebnis:"
+
+msgid "Sign out"
+msgstr "Abmelden"
+
+msgid "Sign out @%s on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "@%s auf %s abmelden? Das Token wird auf dem Server widerrufen und von diesem Gerät entfernt. Ein nicht gesendeter Entwurf wird verworfen."
+
+msgid "Sign out on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "Auf %s abmelden? Das Token wird auf dem Server widerrufen und von diesem Gerät entfernt. Ein nicht gesendeter Entwurf wird verworfen."
+
+msgid "Sign-in cancelled"
+msgstr "Anmeldung abgebrochen"
+
+msgid "Sign-in failed"
+msgstr "Anmeldung fehlgeschlagen"
+
+msgid "Signed in as @%s"
+msgstr "Angemeldet als @%s"
+
+msgid "Signed in as @%s on %s"
+msgstr "Angemeldet als @%s auf %s"
+
+msgid "Signed in as @%s, but the sign-in could not be saved: sign in again next time"
+msgstr "Angemeldet als @%s, aber die Anmeldung konnte nicht gespeichert werden: Melde dich beim nächsten Mal neu an"
+
+msgid "Signed out"
+msgstr "Abgemeldet"
+
+msgid "Signed out."
+msgstr "Abgemeldet."
+
+msgid "Signing in failed (%s). Scan the code again and type the code that the server shows."
+msgstr "Anmeldung fehlgeschlagen (%s). Scanne den Code noch einmal und gib den Code ein, den der Server anzeigt."
+
+msgid "Signing in..."
+msgstr "Anmeldung läuft..."
+
+msgid "Signing out..."
+msgstr "Abmeldung läuft..."
+
+msgid "The QR code is too large for this screen. Open the address on another device instead:"
+msgstr "Der QR-Code ist zu groß für diesen Bildschirm. Öffne die Adresse stattdessen auf einem anderen Gerät:"
+
+msgid "The account could not be checked (%s). Scan the code again and type the code that the server shows."
+msgstr "Das Konto konnte nicht geprüft werden (%s). Scanne den Code noch einmal und gib den Code ein, den der Server anzeigt."
+
+msgid "The account could not be checked: %s"
+msgstr "Das Konto konnte nicht geprüft werden: %s"
+
+msgid "The address doesn't fit in a QR code. Open it on another device instead:"
+msgstr "Die Adresse passt nicht in einen QR-Code. Öffne sie stattdessen auf einem anderen Gerät:"
+
+msgid "The address is too long."
+msgstr "Die Adresse ist zu lang."
+
+msgid "The post may have been published (%s). Check your profile before you send it again."
+msgstr "Der Beitrag wurde vielleicht veröffentlicht (%s). Prüfe dein Profil, bevor du ihn noch einmal sendest."
+
+msgid "The saved sign-in could not be read. Sign in again."
+msgstr "Die gespeicherte Anmeldung konnte nicht gelesen werden. Melde dich neu an."
+
+msgid "The server did not confirm that the token was revoked (%s). Revoke \"%s\" in your account's settings."
+msgstr "Der Server hat nicht bestätigt, dass das Token widerrufen wurde (%s). Widerrufe „%s“ in den Einstellungen deines Kontos."
+
+msgid "The server rejected the request"
+msgstr "Der Server hat die Anfrage abgelehnt"
+
+msgid "The server took too long to process the photo"
+msgstr "Der Server hat zu lange gebraucht, um das Foto zu verarbeiten"
+
+msgid "The server's answer to the post was invalid"
+msgstr "Die Antwort des Servers auf den Beitrag war ungültig"
+
+msgid "This device isn't connected to Wi-Fi with an address that a phone could reach, so type the code instead."
+msgstr "Dieses Gerät hat im WLAN keine Adresse, die ein Handy erreichen kann. Gib stattdessen den Code ein."
+
+msgid "This link isn't for the sign-in that your Tactility device is waiting for. Start again on the device."
+msgstr "Dieser Link gehört nicht zu der Anmeldung, auf die dein Tactility-Gerät wartet. Beginne auf dem Gerät von vorn."
+
+msgid "This photo could not be read"
+msgstr "Dieses Foto konnte nicht gelesen werden"
+
+msgid "This photo is larger than 4 MB"
+msgstr "Dieses Foto ist größer als 4 MB"
+
+msgid "This picture is too large for this device"
+msgstr "Dieses Bild ist zu groß für dieses Gerät"
+
+msgid "This picture's format isn't supported"
+msgstr "Das Format dieses Bildes wird nicht unterstützt"
+
+msgid "This server doesn't allow signing in over the local network, so type the code instead."
+msgstr "Dieser Server erlaubt keine Anmeldung über das lokale Netzwerk. Gib stattdessen den Code ein."
+
+msgid "This server only shows its public timeline to signed-in users"
+msgstr "Dieser Server zeigt seine öffentliche Timeline nur angemeldeten Personen"
+
+msgid "This sign-in was already received. Return to your Tactility device."
+msgstr "Diese Anmeldung ist schon angekommen. Kehre zu deinem Tactility-Gerät zurück."
+
+msgid "To @%s, visibility: %s"
+msgstr "An @%s, Sichtbarkeit: %s"
+
+msgid "To sign in, scan a QR code with a phone and allow access there. The access token is stored unencrypted on this device: anyone who can read its storage can use your account until you sign out."
+msgstr "Scanne zum Anmelden einen QR-Code mit einem Handy und erlaube dort den Zugriff. Das Zugriffstoken wird unverschlüsselt auf diesem Gerät gespeichert: Wer den Speicher lesen kann, kann dein Konto verwenden, bis du dich abmeldest."
+
+msgid "Too many statuses"
+msgstr "Zu viele Beiträge"
+
+msgid "Type a code instead"
+msgstr "Stattdessen einen Code eingeben"
+
+msgid "Unblock"
+msgstr "Nicht mehr blockieren"
+
+msgid "Unboost"
+msgstr "Nicht mehr teilen"
+
+msgid "Unexpected server response"
+msgstr "Unerwartete Antwort des Servers"
+
+msgid "Unfavourite"
+msgstr "Nicht mehr favorisieren"
+
+msgid "Unfollow"
+msgstr "Entfolgen"
+
+msgid "Unmute"
+msgstr "Stummschaltung aufheben"
+
+msgid "Unpin"
+msgstr "Lösen"
+
+msgid "Unpinned"
+msgstr "Vom Profil gelöst"
+
+msgid "Updating..."
+msgstr "Wird aktualisiert..."
+
+msgid "Uploading photo..."
+msgstr "Foto wird hochgeladen..."
+
+msgid "Video. Only its preview is shown."
+msgstr "Video. Nur die Vorschau wird angezeigt."
+
+msgid "Visible to: your account's default"
+msgstr "Sichtbarkeit: Standard deines Kontos"
+
+msgid "Vote"
+msgstr "Abstimmen"
+
+msgid "Voting..."
+msgstr "Stimme wird abgegeben..."
+
+msgid "Wait for the current request to finish"
+msgstr "Warte, bis die aktuelle Anfrage fertig ist"
+
+msgid "Wait for the sign-out to finish"
+msgstr "Warte, bis die Abmeldung fertig ist"
+
+msgid "Waiting for your phone..."
+msgstr "Warten auf dein Handy..."
+
+msgid "What's on your mind?"
+msgstr "Was gibt’s Neues?"
+
+msgid "Write something first"
+msgstr "Schreib zuerst etwas"
+
+msgid "Your Tactility device received the authorization and is signing in. You can close this page."
+msgstr "Dein Tactility-Gerät hat die Autorisierung erhalten und meldet sich an. Du kannst diese Seite schließen."
+
+msgid "Your Tactility device was told that access wasn't allowed."
+msgstr "Dein Tactility-Gerät weiß jetzt, dass der Zugriff nicht erlaubt wurde."
+
+msgid "followers only"
+msgstr "nur Follower"
+
+msgid "mentioned people only"
+msgstr "nur erwähnte Personen"
+
+msgid "public"
+msgstr "öffentlich"
+
+msgid "unlisted"
+msgstr "nicht gelistet"

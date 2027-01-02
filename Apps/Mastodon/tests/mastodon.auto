@@ -1,0 +1,20 @@
+# Mastodon: shows the sign-in page or the timeline, and builds it again after another app covered it
+# Signed out, the server that was typed is kept. Signed in, there is no such field and nothing is typed.
+timeout 10000
+start julieff.mastodon
+wait app julieff.mastodon
+wait 'button[text="Sign in"], label[text="Home"]'
+try settext textarea "automatron.test"
+start tactility.systeminfo
+wait app tactility.systeminfo
+stop tactility.systeminfo
+wait app julieff.mastodon
+wait 'button[text="Sign in"], label[text="Home"]'
+check exists 'textarea[text="automatron.test"], label[text="Home"]'
+# Close it while it is covered
+start tactility.systeminfo
+wait app tactility.systeminfo
+stop julieff.mastodon
+wait stopped julieff.mastodon
+check stopped julieff.mastodon
+stop tactility.systeminfo

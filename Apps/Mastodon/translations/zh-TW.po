@@ -1,0 +1,591 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s boosted"
+msgstr "%s 轉嘟了"
+
+msgid "%s. Sign out and sign in again to allow this"
+msgstr "%s。請登出後重新登入以允許此操作"
+
+msgid "(no text)"
+msgstr "（無文字）"
+
+msgid "(your vote)"
+msgstr "（您的投票）"
+
+msgid "Access wasn't allowed (%s). Scan the code to try again."
+msgstr "未允許存取（%s）。請掃描 QR 碼重試。"
+
+msgid "Accounts"
+msgstr "帳號"
+
+msgid "Add photo"
+msgstr "新增照片"
+
+msgid "Almost done"
+msgstr "即將完成"
+
+msgid "Already done"
+msgstr "已完成"
+
+msgid "Audio, which this app doesn't play."
+msgstr "音訊，此應用程式無法播放。"
+
+msgid "Authorization code"
+msgstr "授權碼"
+
+msgid "Block"
+msgstr "封鎖"
+
+msgid "Block @%s? They can't see your posts and you won't see theirs. Follows between you are removed."
+msgstr "要封鎖 @%s 嗎？你們將看不到彼此的嘟文，相互的跟隨也會移除。"
+
+msgid "Blocked"
+msgstr "已封鎖"
+
+msgid "Blocks you"
+msgstr "已封鎖您"
+
+msgid "Boost"
+msgstr "轉嘟"
+
+msgid "Boosted"
+msgstr "已轉嘟"
+
+msgid "Boosted by %s"
+msgstr "由 %s 轉嘟"
+
+msgid "Browse public posts"
+msgstr "瀏覽公開嘟文"
+
+msgid "Can't connect: check Wi-Fi and the server"
+msgstr "無法連線：請檢查 Wi-Fi 和伺服器"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Checking the account..."
+msgstr "正在檢查帳號..."
+
+msgid "Choose an option first"
+msgstr "請先選擇一個選項"
+
+msgid "Choose an option:"
+msgstr "請選擇一個選項："
+
+msgid "Choose one or more options:"
+msgstr "請選擇一個或多個選項："
+
+msgid "Code"
+msgstr "代碼"
+
+msgid "Compressed response is unsupported"
+msgstr "不支援壓縮的回應"
+
+msgid "Contacting the server..."
+msgstr "正在連線至伺服器..."
+
+msgid "Content warning (optional)"
+msgstr "內容警告（選填）"
+
+msgid "Continue"
+msgstr "繼續"
+
+msgid "Couldn't decode this picture"
+msgstr "無法解碼此圖片"
+
+msgid "Couldn't download this picture"
+msgstr "無法下載此圖片"
+
+msgid "Couldn't open the file picker"
+msgstr "無法開啟檔案選擇器"
+
+msgid "Describe this photo (optional)"
+msgstr "描述此照片（選填）"
+
+msgid "Description: %s"
+msgstr "描述：%s"
+
+msgid "Enter the address of a Mastodon server, like mastodon.social"
+msgstr "請輸入 Mastodon 伺服器位址，例如 mastodon.social"
+
+msgid "Enter the authorization code"
+msgstr "請輸入授權碼"
+
+msgid "Enter what to search for, up to 256 characters"
+msgstr "請輸入搜尋內容，最多 256 個字元"
+
+msgid "Expected a timeline"
+msgstr "回應不是時間軸"
+
+msgid "Favourite"
+msgstr "最愛"
+
+msgid "Favourited"
+msgstr "已加入最愛"
+
+msgid "Filtered"
+msgstr "已過濾"
+
+msgid "Filtered: %s"
+msgstr "已過濾：%s"
+
+msgid "Find"
+msgstr "尋找"
+
+msgid "Follow"
+msgstr "跟隨"
+
+msgid "Followers: %u, following: %u, posts: %u"
+msgstr "跟隨者：%u，正在跟隨：%u，嘟文：%u"
+
+msgid "Following"
+msgstr "正在跟隨"
+
+msgid "Follows you"
+msgstr "跟隨了您"
+
+msgid "Hide post"
+msgstr "隱藏嘟文"
+
+msgid "Home"
+msgstr "首頁"
+
+msgid "Invalid HTTPS server origin"
+msgstr "HTTPS 伺服器位址無效"
+
+msgid "Invalid account"
+msgstr "帳號無效"
+
+msgid "Invalid account response"
+msgstr "帳號回應無效"
+
+msgid "Invalid app registration response"
+msgstr "應用程式註冊回應無效"
+
+msgid "Invalid photo"
+msgstr "照片無效"
+
+msgid "Invalid poll"
+msgstr "投票無效"
+
+msgid "Invalid poll response"
+msgstr "投票回應無效"
+
+msgid "Invalid post"
+msgstr "嘟文無效"
+
+msgid "Invalid post response"
+msgstr "嘟文回應無效"
+
+msgid "Invalid relationship response"
+msgstr "關係回應無效"
+
+msgid "Invalid request"
+msgstr "要求無效"
+
+msgid "Invalid request headers"
+msgstr "要求標頭無效"
+
+msgid "Invalid search results"
+msgstr "搜尋結果無效"
+
+msgid "Invalid server address"
+msgstr "伺服器位址無效"
+
+msgid "Invalid status"
+msgstr "時間軸中的嘟文無效"
+
+msgid "Invalid timeline JSON"
+msgstr "時間軸 JSON 無效"
+
+msgid "Invalid timeline position"
+msgstr "時間軸位置無效"
+
+msgid "Invalid token response"
+msgstr "權杖回應無效"
+
+msgid "Invalid upload response"
+msgstr "上傳回應無效"
+
+msgid "Invalid visibility"
+msgstr "可見範圍無效"
+
+msgid "Load newer posts"
+msgstr "載入較新的嘟文"
+
+msgid "Load older posts"
+msgstr "載入較舊的嘟文"
+
+msgid "Loading picture..."
+msgstr "正在載入圖片..."
+
+msgid "Loading..."
+msgstr "載入中..."
+
+msgid "Media"
+msgstr "媒體"
+
+msgid "Mute"
+msgstr "靜音"
+
+msgid "Muted"
+msgstr "已靜音"
+
+msgid "My profile"
+msgstr "我的個人檔案"
+
+msgid "Name, @account or text"
+msgstr "名稱、@帳號或文字"
+
+msgid "Network or response error"
+msgstr "網路或回應錯誤"
+
+msgid "New post"
+msgstr "新嘟文"
+
+msgid "New posts"
+msgstr "新嘟文"
+
+msgid "No longer available"
+msgstr "已無法使用"
+
+msgid "No posts to show"
+msgstr "沒有可顯示的嘟文"
+
+msgid "No secure random source: can't sign in"
+msgstr "沒有安全的隨機來源：無法登入"
+
+msgid "No secure random source: the post was not sent"
+msgstr "沒有安全的隨機來源：嘟文未傳送"
+
+msgid "Not all saved data could be deleted from this device."
+msgstr "無法從此裝置刪除所有已儲存的資料。"
+
+msgid "Not allowed by the server"
+msgstr "伺服器不允許"
+
+msgid "Not authorized: sign in again"
+msgstr "未授權：請重新登入"
+
+msgid "Not enough memory to upload this photo"
+msgstr "記憶體不足，無法上傳此照片"
+
+msgid "Not found on this server"
+msgstr "在此伺服器上找不到"
+
+msgid "Not posted: %s"
+msgstr "未發布：%s"
+
+msgid "Not posted: the draft changed while its photos uploaded. Press Send again."
+msgstr "未發布：上傳照片時草稿已變更。請再按一次「傳送」。"
+
+msgid "Nothing found"
+msgstr "找不到結果"
+
+msgid "Only JPEG and PNG photos can be attached"
+msgstr "只能附加 JPEG 和 PNG 照片"
+
+msgid "Out of memory"
+msgstr "記憶體不足"
+
+msgid "Out of memory: could not start the request"
+msgstr "記憶體不足：無法開始要求"
+
+msgid "Part of this post was too long to show."
+msgstr "此嘟文有一部分太長，無法顯示。"
+
+msgid "Pin"
+msgstr "釘選"
+
+msgid "Pinned"
+msgstr "已釘選"
+
+msgid "Pinned to your profile"
+msgstr "已釘選至您的個人檔案"
+
+msgid "Poll"
+msgstr "投票"
+
+msgid "Poll closed"
+msgstr "投票已結束"
+
+msgid "Poll results"
+msgstr "投票結果"
+
+msgid "Post"
+msgstr "嘟文"
+
+msgid "Posted"
+msgstr "已發布"
+
+msgid "Posted the earlier version. Your newer edits are still open."
+msgstr "已發布較早的版本。您較新的編輯仍保持開啟。"
+
+msgid "Posts"
+msgstr "嘟文"
+
+msgid "Profile"
+msgstr "個人檔案"
+
+msgid "Public"
+msgstr "公開"
+
+msgid "Rate limited: try again later"
+msgstr "要求過於頻繁：請稍後再試"
+
+msgid "Refresh"
+msgstr "重新整理"
+
+msgid "Refresh to start again from the newest posts"
+msgstr "重新整理以從最新嘟文重新開始"
+
+msgid "Remove photo"
+msgstr "移除照片"
+
+msgid "Reply"
+msgstr "回覆"
+
+msgid "Request cancelled"
+msgstr "要求已取消"
+
+msgid "Requested"
+msgstr "已要求跟隨"
+
+msgid "Scan the code with a phone on the same Wi-Fi as this device. Sign in to %s and allow access: this device then signs in by itself."
+msgstr "請用與此裝置連線至同一個 Wi-Fi 的手機掃描 QR 碼。登入 %s 並允許存取，此裝置隨後會自動登入。"
+
+msgid "Scan the code, sign in to %s and allow access. Then type the authorization code that it shows."
+msgstr "掃描 QR 碼，登入 %s 並允許存取。然後輸入顯示的授權碼。"
+
+msgid "Search"
+msgstr "搜尋"
+
+msgid "Searching..."
+msgstr "搜尋中..."
+
+msgid "Send"
+msgstr "傳送"
+
+msgid "Sending..."
+msgstr "傳送中..."
+
+msgid "Server"
+msgstr "伺服器"
+
+msgid "Server certificate not trusted"
+msgstr "伺服器憑證不受信任"
+
+msgid "Server error"
+msgstr "伺服器錯誤"
+
+msgid "Server response too large"
+msgstr "伺服器回應過大"
+
+msgid "Server timed out"
+msgstr "伺服器逾時"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Show media"
+msgstr "顯示媒體"
+
+msgid "Show post"
+msgstr "顯示嘟文"
+
+msgid "Sign in"
+msgstr "登入"
+
+msgid "Sign in first"
+msgstr "請先登入"
+
+msgid "Sign in to vote in this poll. Results so far:"
+msgstr "登入後才能參與此投票。目前結果："
+
+msgid "Sign out"
+msgstr "登出"
+
+msgid "Sign out @%s on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "要登出 @%s（%s）嗎？權杖將在伺服器上撤銷並從此裝置移除。未傳送的草稿將會捨棄。"
+
+msgid "Sign out on %s? The token is revoked on the server and removed from this device. Any unsent draft is discarded."
+msgstr "要登出 %s 嗎？權杖將在伺服器上撤銷並從此裝置移除。未傳送的草稿將會捨棄。"
+
+msgid "Sign-in cancelled"
+msgstr "登入已取消"
+
+msgid "Sign-in failed"
+msgstr "登入失敗"
+
+msgid "Signed in as @%s"
+msgstr "已登入為 @%s"
+
+msgid "Signed in as @%s on %s"
+msgstr "已登入為 @%s（%s）"
+
+msgid "Signed in as @%s, but the sign-in could not be saved: sign in again next time"
+msgstr "已登入為 @%s，但無法儲存登入資訊：下次請重新登入"
+
+msgid "Signed out"
+msgstr "已登出"
+
+msgid "Signed out."
+msgstr "已登出。"
+
+msgid "Signing in failed (%s). Scan the code again and type the code that the server shows."
+msgstr "登入失敗（%s）。請重新掃描 QR 碼，並輸入伺服器顯示的代碼。"
+
+msgid "Signing in..."
+msgstr "登入中..."
+
+msgid "Signing out..."
+msgstr "登出中..."
+
+msgid "The QR code is too large for this screen. Open the address on another device instead:"
+msgstr "QR 碼對此螢幕來說太大。請在其他裝置上開啟此位址："
+
+msgid "The account could not be checked (%s). Scan the code again and type the code that the server shows."
+msgstr "無法檢查帳號（%s）。請重新掃描 QR 碼，並輸入伺服器顯示的代碼。"
+
+msgid "The account could not be checked: %s"
+msgstr "無法檢查帳號：%s"
+
+msgid "The address doesn't fit in a QR code. Open it on another device instead:"
+msgstr "位址太長，無法放入 QR 碼。請在其他裝置上開啟："
+
+msgid "The address is too long."
+msgstr "位址太長。"
+
+msgid "The post may have been published (%s). Check your profile before you send it again."
+msgstr "嘟文可能已發布（%s）。再次傳送前請檢查您的個人檔案。"
+
+msgid "The saved sign-in could not be read. Sign in again."
+msgstr "無法讀取已儲存的登入資訊。請重新登入。"
+
+msgid "The server did not confirm that the token was revoked (%s). Revoke \"%s\" in your account's settings."
+msgstr "伺服器未確認權杖已撤銷（%s）。請在帳號設定中撤銷「%s」。"
+
+msgid "The server rejected the request"
+msgstr "伺服器拒絕了要求"
+
+msgid "The server took too long to process the photo"
+msgstr "伺服器處理照片的時間過長"
+
+msgid "The server's answer to the post was invalid"
+msgstr "伺服器對嘟文的回應無效"
+
+msgid "This device isn't connected to Wi-Fi with an address that a phone could reach, so type the code instead."
+msgstr "此裝置沒有手機可以連線的 Wi-Fi 位址，請改為輸入代碼。"
+
+msgid "This link isn't for the sign-in that your Tactility device is waiting for. Start again on the device."
+msgstr "此連結不屬於您的 Tactility 裝置正在等待的登入。請在裝置上重新開始。"
+
+msgid "This photo could not be read"
+msgstr "無法讀取此照片"
+
+msgid "This photo is larger than 4 MB"
+msgstr "此照片大於 4 MB"
+
+msgid "This picture is too large for this device"
+msgstr "此圖片對此裝置來說太大"
+
+msgid "This picture's format isn't supported"
+msgstr "不支援此圖片的格式"
+
+msgid "This server doesn't allow signing in over the local network, so type the code instead."
+msgstr "此伺服器不允許透過區域網路登入，請改為輸入代碼。"
+
+msgid "This server only shows its public timeline to signed-in users"
+msgstr "此伺服器僅向已登入的使用者顯示公開時間軸"
+
+msgid "This sign-in was already received. Return to your Tactility device."
+msgstr "已收到此登入。請返回您的 Tactility 裝置。"
+
+msgid "To @%s, visibility: %s"
+msgstr "傳給 @%s，可見範圍：%s"
+
+msgid "To sign in, scan a QR code with a phone and allow access there. The access token is stored unencrypted on this device: anyone who can read its storage can use your account until you sign out."
+msgstr "若要登入，請用手機掃描 QR 碼並允許存取。存取權杖以未加密方式儲存在此裝置上：在您登出之前，任何能讀取其儲存空間的人都可以使用您的帳號。"
+
+msgid "Too many statuses"
+msgstr "嘟文過多"
+
+msgid "Type a code instead"
+msgstr "改為輸入代碼"
+
+msgid "Unblock"
+msgstr "解除封鎖"
+
+msgid "Unboost"
+msgstr "取消轉嘟"
+
+msgid "Unexpected server response"
+msgstr "非預期的伺服器回應"
+
+msgid "Unfavourite"
+msgstr "取消最愛"
+
+msgid "Unfollow"
+msgstr "取消跟隨"
+
+msgid "Unmute"
+msgstr "解除靜音"
+
+msgid "Unpin"
+msgstr "取消釘選"
+
+msgid "Unpinned"
+msgstr "已取消釘選"
+
+msgid "Updating..."
+msgstr "更新中..."
+
+msgid "Uploading photo..."
+msgstr "正在上傳照片..."
+
+msgid "Video. Only its preview is shown."
+msgstr "影片。僅顯示預覽。"
+
+msgid "Visible to: your account's default"
+msgstr "可見範圍：帳號預設值"
+
+msgid "Vote"
+msgstr "投票"
+
+msgid "Voting..."
+msgstr "投票中..."
+
+msgid "Wait for the current request to finish"
+msgstr "請等待目前的要求完成"
+
+msgid "Wait for the sign-out to finish"
+msgstr "請等待登出完成"
+
+msgid "Waiting for your phone..."
+msgstr "正在等待您的手機..."
+
+msgid "What's on your mind?"
+msgstr "正在想些什麼？"
+
+msgid "Write something first"
+msgstr "請先寫點內容"
+
+msgid "Your Tactility device received the authorization and is signing in. You can close this page."
+msgstr "您的 Tactility 裝置已收到授權並正在登入。您可以關閉此頁面。"
+
+msgid "Your Tactility device was told that access wasn't allowed."
+msgstr "已告知您的 Tactility 裝置存取未獲允許。"
+
+msgid "followers only"
+msgstr "僅限跟隨者"
+
+msgid "mentioned people only"
+msgstr "僅限提及的人"
+
+msgid "public"
+msgstr "公開"
+
+msgid "unlisted"
+msgstr "不公開列出"
