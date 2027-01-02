@@ -1,0 +1,13 @@
+# SSH: creates a key in the Terminal, reads it back and deletes it, and runs ssh without a server
+# The Terminal only exits when every step succeeded. ssh exits with 255 for wrong arguments, not with 127 (not found).
+timeout 5000
+start tactility.terminal
+wait app tactility.terminal
+# The Terminal finds new keyboards once a second
+type ""
+sleep 1500
+type "ssh-keygen -f automatron-ssh-key && ssh-keygen -y -f automatron-ssh-key && rm automatron-ssh-key automatron-ssh-key.pub && ssh\n"
+sleep 3000
+type "[ $? -eq 255 ] && exit\n"
+wait stopped tactility.terminal 20000
+check stopped tactility.terminal
