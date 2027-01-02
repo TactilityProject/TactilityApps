@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s, %u digits, %lu s"
+msgstr "%s, %u dígitos, %lu s"
+
+msgid "1. Join the hotspot"
+msgstr "1. Conéctate al punto de acceso"
+
+msgid "Account"
+msgstr "Cuenta"
+
+msgid "Add account"
+msgstr "Añadir cuenta"
+
+msgid "Added %u."
+msgstr "Añadidas: %u."
+
+msgid "Added %u. Skipped %d that aren't time-based."
+msgstr "Añadidas: %u. Omitidas por no basarse en el tiempo: %d."
+
+msgid "Added: "
+msgstr "Añadido: "
+
+msgid "Already in the list."
+msgstr "Ya está en la lista."
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Clock not synced. If a code is rejected, connect to Wi-Fi to sync the time."
+msgstr "Reloj sin sincronizar. Si se rechaza un código, conéctate al Wi-Fi para sincronizar la hora."
+
+msgid "Could not delete. Check the free space."
+msgstr "No se pudo eliminar. Comprueba el espacio libre."
+
+msgid "Could not open the camera."
+msgstr "No se pudo abrir la cámara."
+
+msgid "Could not save. Check the free space."
+msgstr "No se pudo guardar. Comprueba el espacio libre."
+
+msgid "Could not start the hotspot."
+msgstr "No se pudo iniciar el punto de acceso."
+
+msgid "Could not start the web server."
+msgstr "No se pudo iniciar el servidor web."
+
+msgid "Create"
+msgstr "Crear"
+
+msgid "Create PIN"
+msgstr "Crear PIN"
+
+msgid "Creating..."
+msgstr "Creando..."
+
+msgid "Delete"
+msgstr "Eliminar"
+
+msgid "Delete this account? Turn off 2FA on the site first, or you may be locked out."
+msgstr "¿Eliminar esta cuenta? Desactiva antes la 2FA en el sitio o podrías perder el acceso."
+
+msgid "Enter a name."
+msgstr "Introduce un nombre."
+
+msgid "Enter your PIN."
+msgstr "Introduce tu PIN."
+
+msgid "From phone or computer"
+msgstr "Desde el móvil u ordenador"
+
+msgid "Hotspot %s, password %s"
+msgstr "Punto de acceso %s, contraseña %s"
+
+msgid "Name, e.g. GitHub"
+msgstr "Nombre, p. ej. GitHub"
+
+msgid "New PIN"
+msgstr "Nuevo PIN"
+
+msgid "No accounts yet."
+msgstr "Aún no hay cuentas."
+
+msgid "Not connected to Wi-Fi. Connect, or start the hotspot."
+msgstr "Sin conexión Wi-Fi. Conéctate o inicia el punto de acceso."
+
+msgid "Not enough memory. Close other apps."
+msgstr "Memoria insuficiente. Cierra otras aplicaciones."
+
+msgid "On the same Wi-Fi, open:"
+msgstr "En la misma red Wi-Fi, abre:"
+
+msgid "Open on this computer:"
+msgstr "Abre en este ordenador:"
+
+msgid "PIN"
+msgstr "PIN"
+
+msgid "Point the camera at the QR code."
+msgstr "Apunta la cámara al código QR."
+
+msgid "Repeat the PIN"
+msgstr "Repite el PIN"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Scan QR code"
+msgstr "Escanear código QR"
+
+msgid "Secret key"
+msgstr "Clave secreta"
+
+msgid "Start hotspot"
+msgstr "Iniciar punto de acceso"
+
+msgid "Starting the hotspot..."
+msgstr "Iniciando el punto de acceso..."
+
+msgid "That isn't a valid secret key."
+msgstr "No es una clave secreta válida."
+
+msgid "There is no backup or export. If you forget the PIN, or lose or erase this device, your accounts are gone. Keep the recovery codes of your sites."
+msgstr "No hay copia de seguridad ni exportación. Si olvidas el PIN, o pierdes o borras este dispositivo, perderás tus cuentas. Guarda los códigos de recuperación de tus sitios."
+
+msgid "The PINs don't match."
+msgstr "Los PIN no coinciden."
+
+msgid "The list is full. %u not added."
+msgstr "La lista está llena. Sin añadir: %u."
+
+msgid "The stored accounts can't be read."
+msgstr "No se pueden leer las cuentas guardadas."
+
+msgid "The stored accounts can't be read. They may be from another device."
+msgstr "No se pueden leer las cuentas guardadas. Puede que sean de otro dispositivo."
+
+msgid "This QR code isn't a 2FA code."
+msgstr "Este código QR no es un código 2FA."
+
+msgid "Type it in"
+msgstr "Escribirla"
+
+msgid "Unlock"
+msgstr "Desbloquear"
+
+msgid "Unlocking..."
+msgstr "Desbloqueando..."
+
+msgid "Use at least 4 characters."
+msgstr "Usa al menos 4 caracteres."
+
+msgid "Wrong PIN."
+msgstr "PIN incorrecto."

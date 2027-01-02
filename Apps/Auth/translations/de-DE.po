@@ -1,0 +1,159 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "%s, %u digits, %lu s"
+msgstr "%s, %u Stellen, %lu s"
+
+msgid "1. Join the hotspot"
+msgstr "1. Mit dem Hotspot verbinden"
+
+msgid "Account"
+msgstr "Konto"
+
+msgid "Add account"
+msgstr "Konto hinzufügen"
+
+msgid "Added %u."
+msgstr "%u hinzugefügt."
+
+msgid "Added %u. Skipped %d that aren't time-based."
+msgstr "%u hinzugefügt. %d nicht zeitbasierte übersprungen."
+
+msgid "Added: "
+msgstr "Hinzugefügt: "
+
+msgid "Already in the list."
+msgstr "Schon in der Liste."
+
+msgid "Auth"
+msgstr "Auth"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Clock not synced. If a code is rejected, connect to Wi-Fi to sync the time."
+msgstr "Uhr nicht synchronisiert. Wird ein Code abgelehnt, mit dem WLAN verbinden, um die Zeit zu synchronisieren."
+
+msgid "Could not delete. Check the free space."
+msgstr "Löschen fehlgeschlagen. Prüfe den freien Speicherplatz."
+
+msgid "Could not open the camera."
+msgstr "Die Kamera konnte nicht geöffnet werden."
+
+msgid "Could not save. Check the free space."
+msgstr "Speichern fehlgeschlagen. Prüfe den freien Speicherplatz."
+
+msgid "Could not start the hotspot."
+msgstr "Der Hotspot konnte nicht gestartet werden."
+
+msgid "Could not start the web server."
+msgstr "Der Webserver konnte nicht gestartet werden."
+
+msgid "Create"
+msgstr "Erstellen"
+
+msgid "Create PIN"
+msgstr "PIN erstellen"
+
+msgid "Creating..."
+msgstr "Wird erstellt..."
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete this account? Turn off 2FA on the site first, or you may be locked out."
+msgstr "Dieses Konto löschen? Schalte 2FA zuerst auf der Website aus, sonst verlierst du vielleicht den Zugang."
+
+msgid "Enter a name."
+msgstr "Gib einen Namen ein."
+
+msgid "Enter your PIN."
+msgstr "Gib deine PIN ein."
+
+msgid "From phone or computer"
+msgstr "Von Handy oder Computer"
+
+msgid "Hotspot %s, password %s"
+msgstr "Hotspot %s, Passwort %s"
+
+msgid "Name, e.g. GitHub"
+msgstr "Name, z. B. GitHub"
+
+msgid "New PIN"
+msgstr "Neue PIN"
+
+msgid "No accounts yet."
+msgstr "Noch keine Konten."
+
+msgid "Not connected to Wi-Fi. Connect, or start the hotspot."
+msgstr "Nicht mit dem WLAN verbunden. Verbinde dich oder starte den Hotspot."
+
+msgid "Not enough memory. Close other apps."
+msgstr "Zu wenig Speicher. Schließe andere Apps."
+
+msgid "On the same Wi-Fi, open:"
+msgstr "Im selben WLAN öffnen:"
+
+msgid "Open on this computer:"
+msgstr "Auf diesem Computer öffnen:"
+
+msgid "PIN"
+msgstr "PIN"
+
+msgid "Point the camera at the QR code."
+msgstr "Richte die Kamera auf den QR-Code."
+
+msgid "Repeat the PIN"
+msgstr "PIN wiederholen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Scan QR code"
+msgstr "QR-Code scannen"
+
+msgid "Secret key"
+msgstr "Geheimer Schlüssel"
+
+msgid "Start hotspot"
+msgstr "Hotspot starten"
+
+msgid "Starting the hotspot..."
+msgstr "Hotspot wird gestartet..."
+
+msgid "That isn't a valid secret key."
+msgstr "Das ist kein gültiger geheimer Schlüssel."
+
+msgid "There is no backup or export. If you forget the PIN, or lose or erase this device, your accounts are gone. Keep the recovery codes of your sites."
+msgstr "Es gibt kein Backup und keinen Export. Wenn du die PIN vergisst oder dieses Gerät verlierst oder löschst, sind deine Konten weg. Bewahre die Wiederherstellungscodes deiner Websites auf."
+
+msgid "The PINs don't match."
+msgstr "Die PINs stimmen nicht überein."
+
+msgid "The list is full. %u not added."
+msgstr "Die Liste ist voll. %u nicht hinzugefügt."
+
+msgid "The stored accounts can't be read."
+msgstr "Die gespeicherten Konten können nicht gelesen werden."
+
+msgid "The stored accounts can't be read. They may be from another device."
+msgstr "Die gespeicherten Konten können nicht gelesen werden. Vielleicht stammen sie von einem anderen Gerät."
+
+msgid "This QR code isn't a 2FA code."
+msgstr "Dieser QR-Code ist kein 2FA-Code."
+
+msgid "Type it in"
+msgstr "Eintippen"
+
+msgid "Unlock"
+msgstr "Entsperren"
+
+msgid "Unlocking..."
+msgstr "Wird entsperrt..."
+
+msgid "Use at least 4 characters."
+msgstr "Verwende mindestens 4 Zeichen."
+
+msgid "Wrong PIN."
+msgstr "Falsche PIN."
